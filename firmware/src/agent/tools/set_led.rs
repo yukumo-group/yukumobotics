@@ -1,0 +1,39 @@
+//! 本地 set_led：只接受 r/g/b，通过 LedSink 写灯。
+
+use serde_json::{Value, json};
+
+use super::LedSink;
+use super::schema;
+
+pub const NAME: &str = "set_led";
+pub const DESCRIPTION: &str = "设置板载 RGB 灯颜色。仅在用户明确要求改灯时调用。";
+
+pub fn parameters() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["r", "g", "b"],
+        "properties": {
+            "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "b": { "type": "integer", "minimum": 0, "maximum": 255 }
+        }
+    })
+}
+
+pub fn execute(arguments: &str, led: &mut dyn LedSink) -> Result<String, String> {
+    let value = schema::validate(&parameters(), arguments)?;
+    let r = channel(&value, "r")?;
+    let g = channel(&value, "g")?;
+    let b = channel(&value, "b")?;
+    led.set_rgb(r, g, b)?;
+    Ok(format!("已设置 r={r} g={g} b={b}"))
+}
+
+fn channel(value: &Value, name: &str) -> Result<u8, String> {
+    value
+        .get(name)
+        .and_then(Value::as_u64)
+        .and_then(|n| u8::try_from(n).ok())
+        .ok_or_else(|| format!("{name} out of range"))
+}
