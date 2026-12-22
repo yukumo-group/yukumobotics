@@ -1,0 +1,38 @@
+# Rust needs a larger main task stack than C (default is 3 KiB)
+# Wi-Fi + HTTPS 与唤醒词推理需要更大的主任务栈
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=32768
+
+# HTTPS 校验证书。ASR WebSocket 不挂 CA bundle，配合下面两项跳过校验以加快握手。
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+CONFIG_ESP_TLS_INSECURE=y
+CONFIG_ESP_TLS_SKIP_SERVER_CERT_VERIFY=y
+
+# 双向流式识别 WebSocket
+CONFIG_ESP_WEBSOCKET_CLIENT_ENABLE=y
+# 握手响应头默认 1024 不够，openspeech 的 Upgrade 响应会超
+CONFIG_WS_BUFFER_SIZE=4096
+
+# FreeRTOS kernel tick frequency at 1000 Hz (1 ms resolution)
+CONFIG_FREERTOS_HZ=1000
+
+# Run ESP32-S3 at maximum 240 MHz CPU frequency
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# ESP32-S3 N16R8: 16 MB Flash + Octal SPI PSRAM
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y
+# AquesTalk10 的 2.36 MiB 数据镜像放在 PSRAM BSS，避免占满内部 RAM。
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# Larger default pthread stack for std::thread::spawn (used by full_duplex)
+CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
+
+# ESP-SR AFE：关闭官方唤醒词，NS/VAD 先用 WebRTC，避免第一版依赖 model 分区。
+CONFIG_SR_NSN_WEBRTC=y
+CONFIG_SR_VADN_WEBRTC=y
+# CONFIG_SR_WN_WN9_HIESP is not set
+# CONFIG_SR_WN_WN9_HILEXIN is not set

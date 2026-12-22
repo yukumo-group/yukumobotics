@@ -1,6 +1,7 @@
 # will have compiled files and executables
 debug/
 target/
+.embuild/
 
 # Editor configuration
 .vscode/
@@ -24,3 +25,18 @@ target/
 
 # Ignore .DS_Store file in mac
 **/.DS_Store
+
+# Local third-party reference and vendor screenshot
+/hardware/upstream/fumobotics/
+/hardware/electronics/esc.jpg
+
+# Local secrets baked into firmware at build time
+.env
+/firmware/.env
+
+# microWakeWord training workspace (datasets, venv, checkpoints)
+/firmware/.wakeword-train/
+/tools/wakeword/.venv/
+/tools/wakeword/vendor/**/__pycache__/
+/tools/wakeword/vendor/**/*.egg-info/
+

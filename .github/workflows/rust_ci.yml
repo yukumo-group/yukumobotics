@@ -15,6 +15,9 @@ env:
 
 jobs:
   rust-checks:
+    defaults:
+      run:
+        working-directory: firmware
     name: Rust Checks
     runs-on: ubuntu-latest
     strategy:
@@ -38,5 +41,7 @@ jobs:
           ldproxy: false
       - name: Enable caching
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: firmware
       - name: Run command
         run: cargo ${{ matrix.action.command }} ${{ matrix.action.args }}

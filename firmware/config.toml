@@ -1,0 +1,391 @@
+# 固件模块的编译期配置。改完后重新 cargo build，运行中不会再读这个文件。
+# 密钥和 Wi-Fi 账号仍放在 firmware/.env。
+# 寄存器地址、协议位标志这类硬件/协议常量仍留在对应驱动里。
+
+# GPIO 与 I2C 速率。编号要和各 bin 里实际取用的 pins.gpioN 一致。
+[pins]
+# 板载 WS2812 RGB 灯的数据脚。
+led = 48
+# BOOT 键，低电平按下。上电或复位前要松开。
+boot = 0
+# I2C 数据线，MPU6050 / MPR121 / PCA9685 共用。
+i2c_sda = 5
+# I2C 时钟线，MPU6050 / MPR121 / PCA9685 共用。
+i2c_scl = 4
+# I2C 总线速率，单位 kHz。当前板级实验用 50。
+i2c_baud_khz = 50
+# MPR121 触摸中断脚。当前主程序未使用。
+mpr121_irq = 3
+# MPU6050 数据就绪中断脚。
+mpu6050_int = 10
+# PCA9685 输出使能脚，高电平关闭全部舵机 PWM。
+pca9685_oe = 18
+# INMP441 I2S 位时钟。
+inmp441_sck = 15
+# INMP441 I2S 左右声道时钟。
+inmp441_ws = 16
+# INMP441 I2S 数据输出。
+inmp441_sd = 17
+# MAX98357A I2S 位时钟。
+max98357a_bclk = 6
+# MAX98357A I2S 左右声道时钟。
+max98357a_lrc = 7
+# MAX98357A I2S 数据输入。
+max98357a_din = 8
+
+# 麦克风、功放和共用采样参数。
+[audio]
+# 采集和播放共用的 PCM 采样率，单位 Hz。唤醒和 ASR 都按 16 kHz。
+sample_rate = 16000
+# INMP441 启动后丢弃的预热时长，单位 ms。用来跳过上电不稳定采样。
+inmp441_warmup_ms = 500
+# INMP441 I2S DMA 缓冲个数。边录边传时加大，避免主循环发 WebSocket 时丢采样。
+inmp441_dma_buffer_count = 12
+# 每个 DMA 缓冲的帧数。240 帧在 16 kHz 下约 15 ms。
+inmp441_frames_per_buffer = 240
+# MAX98357A 一次写入 I2S 的字节数。
+max98357a_tx_chunk_bytes = 2048
+
+# 唤醒后单句录音的 VAD 与时长。
+[utterance]
+# 唤醒后单句最长录音时间，单位秒。到点强制结束，防止一直说下去。
+max_record_seconds = 60
+# VAD 能量统计窗口，单位采样点。320 点在 16 kHz 下是 20 ms。
+block_samples = 320
+# 连续多少个超过起始阈值的窗口才判定开始说话。
+speech_blocks = 3
+# 待命时每次采样底噪用的窗口数。16 窗约 320 ms。唤醒后不再用这段时间估底噪。
+start_ignore_blocks = 16
+# 待命时每隔多久重估一次环境底噪，单位 ms。只统计接近当前底噪的窗口，避开说话和唤醒词。
+noise_sample_interval_ms = 500
+# 判定开始说话后，至少再录这么久才允许因静音结束，单位 ms。
+min_record_ms = 700
+# 说话后连续静音多久结束本句，单位 ms。
+silence_end_ms = 1400
+# 唤醒后一直没检测到说话则放弃本轮，单位 ms。
+no_speech_ms = 8000
+# 起始说话阈值相对底噪的最小抬升。实际阈值取 max(底噪/2, 该值)。
+min_speech_margin = 48
+# 说话过程中的继续阈值相对底噪的最小抬升。实际阈值取 max(底噪*2/5, 该值)。
+continue_margin = 52
+# ASR 转写已有文本且不再变化多久后结束本句，单位 ms。防止能量 VAD 把环境起伏当成还在说话。
+asr_stable_end_ms = 2200
+
+# fumofumo 唤醒词判定。
+[wake]
+# microWakeWord 量化概率阈值，0-255。204 约等于 0.80。
+probability_cutoff = 204
+# 滑动窗口长度。窗口内平均概率超过阈值才算唤醒。
+sliding_window = 5
+# 一次唤醒或一轮识别结束后的冷却时间，单位 ms。冷却期内忽略再次唤醒。
+cooldown_ms = 1500
+
+# STA 联网超时与重试。SSID 和密码在 .env。
+[wifi]
+# 有缓存时首次关联的等待上限，单位 ms。失败后不再指定信道。
+cached_connect_timeout_ms = 2000
+# 单次 STA 连接等待超时，单位 ms。超时后断开并重试。
+connect_timeout_ms = 6000
+# 连接失败后再次尝试前的等待，单位 ms。
+retry_delay_ms = 300
+
+# 豆包双向流式语音识别。
+[asr]
+# 豆包双向流式识别 WebSocket 地址。
+url = "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async"
+# 请求头 X-Api-Resource-Id，对应当前按时长计费的流式识别资源。
+resource_id = "volc.seedasr.sauc.duration"
+# 每次向云端发送的 PCM 时长，单位 ms。协议建议 200 ms 一包。
+chunk_ms = 200
+# WebSocket 握手等待上限，单位 ms。
+connect_timeout_ms = 10000
+# 发出最后一包后等待最终转写的上限，单位 ms。
+result_timeout_ms = 12000
+# WebSocket 底层网络读写超时，单位 ms。
+network_timeout_ms = 10000
+# WebSocket 客户端收发缓冲，单位字节。
+buffer_size = 8192
+# WebSocket 客户端任务栈，单位字节。
+task_stack = 8192
+# 单次回调允许的最大分片，单位字节。超过则丢弃该帧。
+max_ws_chunk = 16384
+# 拼起来的一整帧上限，单位字节。超过则丢弃。
+max_ws_frame = 262144
+# 唤醒后后台连接 ASR 的线程栈，单位字节。
+connect_thread_stack = 12288
+
+# DeepSeek 对话，第二种 workflow 第二步：把 ASR 文本送去流式生成。
+[deepseek]
+# DeepSeek Chat Completions 接口。官方文档：https://api-docs.deepseek.com/
+url = "https://api.deepseek.com/chat/completions"
+# 官方调用名 deepseek-flash，对应当前 DeepSeek V4.1 Flash。思考模式在请求里关闭。
+model = "deepseek-flash"
+# 发给 DeepSeek 的系统提示。口播、koe 和 AquesTalk10 要求在 agent/koe_spec.rs，编译时拼接。
+prompt = "你是fumo。用户看不到纯文本，所有回答都必须用 speak 说出。用简短中文组织要说的内容，再写成对应语言的假名交给 speak。假名按语句连续书写，不要用顿号把每个字隔开。不要一句一次调用，本地会按长度拆块。本轮内容一次 speak 完，工具返回已播报后结束，不要重复说同一件事。用户要求朗读或接着念时，尽可能一次 speak 大段内容。没听清就 speak 表示我在听。只有用户明确要求改灯时才调用 set_led，参数为 r、g、b，范围 0 到 255。"
+# HTTP 请求超时，单位 ms。长文朗读时单次流式回复可能边播边继续收包。
+timeout_ms = 180000
+# HTTP 客户端缓冲，单位字节。
+buffer_size = 4096
+# 累计回复上限，单位字节。超过后不再追加，避免串口和内存被长回复占满。
+max_reply_bytes = 8192
+
+# 对话历史、工具循环和启动自检。
+[agent]
+# 保留的完整对话轮次数。超出后丢掉最旧轮次，系统提示始终保留。
+max_turns = 8
+# 历史消息合计上限，单位字节。超出后按完整轮次继续裁剪。系统提示计入总量。
+max_history_bytes = 49152
+# 单条用户、助手或工具消息上限，单位字节。超过则截断后再写入历史。朗读会长段写入。
+max_message_bytes = 8192
+# 系统提示上限，单位字节。音声記号仕様比普通消息长，单独放宽。
+max_system_bytes = 6144
+# 单轮对话允许的工具调用次数，含后续回填后再调用。长文应尽量少次 speak，由本地拆块。
+max_tool_calls = 96
+# 单轮里允许的 speak 轮数。超过后结束本轮，防止已播报后反复重说。
+max_speak_rounds = 2
+# 单轮工具循环总耗时上限，单位 ms。含分块合成与播放排队。
+turn_timeout_ms = 300000
+# 单次工具参数 JSON 上限，单位字节。
+max_arg_bytes = 1024
+# 单次工具返回上限，单位字节。
+max_result_bytes = 1024
+# 启动时是否运行 SSE、历史和假执行器自检。
+self_check = true
+# 说完并等播放结束后，是否自动进入下一次语音捕获和对话。无人说话或识别为空则回到唤醒待命。
+follow_up = true
+
+# 分块语音合成与播放流水线。
+[speech]
+# 单次合成的 koe 上限，单位字节。超长输入由本地按标点切开后再合成。
+max_koe_bytes = 128
+# 单次 speak 参数上限，单位字节。允许模型一次交来较长假名，本地再分块。
+max_speak_arg_bytes = 8192
+# 待合成 koe 队列深度。满时提交端等待空位。
+koe_queue = 3
+# 待播 PCM 队列深度。满时合成 worker 等待空位。
+pcm_queue = 3
+# 合成 worker 栈，单位字节。与 aqtk10_demo 相同，保留 16 KiB。
+synth_stack = 16384
+# 播放线程栈，单位字节。只做 refill 和取样。
+play_stack = 8192
+# 等待播放队列排空的最长时间，单位 ms。长文朗读会积压多块 PCM。
+drain_timeout_ms = 300000
+# AquesTalk10 合成音量，范围 0-300。官方默认 100，当前降到一半。
+vol = 10
+# 每句合成音频后面追加的静音，单位 ms。用来隔开相邻句子。
+sentence_pause_ms = 200
+
+# 语音打断。阶段 1 先用 BOOT 停播，后续阶段改由 AFE VAD 触发。
+[barge_in]
+# 是否允许 Thinking / Speaking 期间打断当前回复。
+enabled = true
+# BOOT 键消抖时间，单位 ms。按下后先停播再取消本轮。
+boot_debounce_ms = 20
+# 持续检测到人声后才确认打断，单位 ms。用来抑制残留回声误触发。
+speech_confirm_ms = 120
+# 确认打断前保留的消回声音频，单位 ms。避免吞掉句首。
+pre_roll_ms = 300
+# 用户说完后的静音判定，单位 ms。截句比打断更容忍停顿。
+end_silence_ms = 700
+# 播放结束后继续忽略残余回声的时间，单位 ms。
+echo_tail_ms = 150
+# AFE feed 线程栈，单位字节。负责读麦、对齐参考并送入前端。
+capture_stack = 16384
+# AFE fetch 线程栈，单位字节。负责取出消回声 PCM 和 VAD。
+fetch_stack = 16384
+
+# 主程序 WS2812 状态颜色。
+[led]
+# 启动复位后的偏暗白灯，RGB，每通道 0-255。
+boot = [12, 12, 12]
+# 待命时是否做白灯呼吸。关闭后待命改用 idle 颜色。
+breathe = true
+# 一次呼吸周期，单位 ms。
+breathe_period_ms = 2400
+# 呼吸灯刷新间隔，单位 ms。
+breathe_step_ms = 40
+# 呼吸最低亮度，0-255。
+breathe_min = 3
+# 呼吸最高亮度，0-255。
+breathe_max = 18
+# 待命颜色，RGB，每通道 0-255。仅在关闭呼吸灯时使用。当前是暗蓝。
+idle = [0, 0, 24]
+# 已唤醒、正在听用户说话，暗绿。
+wake = [0, 32, 0]
+# 说话结束、等待最终识别结果，暗黄。
+busy = [32, 24, 0]
+# 识别或连接失败，暗红。
+error = [32, 0, 0]
+# 出错后红灯保持时间，单位 ms。
+error_hold_ms = 400
+
+# 板载器件的默认地址、采样率和舵机限位。
+[board]
+
+# PCA9685 舵机驱动板。
+[board.pca9685]
+# PCA9685 7 位 I2C 地址。A0-A5 全部断开时是 0x40。
+addr = 0x40
+# 片内振荡器标称频率，单位 Hz。用来计算 PWM 预分频。
+osc_hz = 25000000
+# 舵机 PWM 帧率，单位 Hz。SG90 用 50。
+servo_pwm_hz = 50
+
+# MPU6050 六轴 IMU。
+[board.mpu6050]
+# MPU6050 7 位 I2C 地址。AD0 接地时是 0x68。
+addr = 0x68
+# 姿态采样率，单位 Hz。DLPF 打开时最高 1000。
+sample_rate_hz = 100
+
+# MPR121 电容触摸。
+[board.mpr121]
+# MPR121 7 位 I2C 地址。ADDR 接 GND 时是 0x5A。
+addr = 0x5A
+# 触摸判定阈值。数值越大越不容易触发。
+touch_threshold = 12
+# 释放判定阈值。应小于 touch_threshold，形成回差。
+release_threshold = 6
+
+# SG90 舵机脉宽与逻辑角度。
+[board.sg90]
+# 这只试验舵机的最小脉宽，单位 µs，对应当前逻辑 0°。
+min_pulse_us = 500
+# 这只试验舵机的最大脉宽，单位 µs。2026-12-22 实测机械两端。
+max_pulse_us = 2800
+# 两端限位之间的逻辑刻度。不要把它当成真实 180° 齿程。
+max_angle_deg = 180
+# 驱动该舵机的 LEDC PWM 频率，单位 Hz。
+pwm_hz = 50
+
+# 各演示程序自己的可调参数。
+[demo]
+
+# inmp441_demo 声控灯。
+[demo.inmp441]
+# 声控灯 RMS 窗口，单位帧。800 帧在 16 kHz 下是 50 ms。
+window_frames = 800
+# 每隔多少个窗口打印一次电平。
+log_every_windows = 10
+# 低于该 RMS 视为环境噪声，灯保持最暗。
+noise_floor = 40000
+# 达到该 RMS 视为足够响，灯到最大亮度。用户校准：100000 -> 200000。
+loud_level = 200000
+# WS2812 最大亮度，0-255。
+max_brightness = 64
+# 声控灯色相，0-359。180 是青色。
+led_hue = 180
+# 声控灯饱和度，0-255。
+led_saturation = 255
+
+# max98357a_demo 音阶播放。
+[demo.max98357a]
+# 音阶实验正弦波幅度，PCM16。
+amplitude = 2048
+# 每个音持续时长，单位 ms。
+note_duration_ms = 250
+# 音阶频率，单位 Hz。C4 到 C5。
+notes = [262, 294, 330, 349, 392, 440, 494, 523]
+
+# full_duplex 同时采集和播放。
+[demo.full_duplex]
+# 全双工实验播放的正弦频率，单位 Hz。
+tone_hz = 500
+# 全双工实验正弦波幅度，PCM16。
+amplitude = 1000
+# 采集 RMS 窗口，单位帧。800 帧在 16 kHz 下是 50 ms。
+window_frames = 800
+# 低于该 RMS 视为环境噪声。
+noise_floor = 40000
+# 达到该 RMS 时灯到最大亮度。
+loud_level = 200000
+# WS2812 最大亮度，0-255。
+max_brightness = 64
+# 电平灯色相，0-359。
+led_hue = 180
+# 电平灯饱和度，0-255。
+led_saturation = 255
+# BOOT 键消抖时间，单位 ms。
+debounce_ms = 20
+# 主循环轮询间隔，单位 ms。
+poll_interval_ms = 10
+# 打印采集/播放统计的间隔，单位 ms。
+stats_interval_ms = 1000
+# 采集和播放线程栈，单位字节。
+task_stack = 8192
+
+# push_to_talk 按住录音、松开回放。
+[demo.push_to_talk]
+# 按住 BOOT 最长录音时间，单位秒。到点亮黄灯，提示松开播放。
+max_record_seconds = 30
+# 播放结束前额外送出的静音采样点数，避免最后几个采样被截断。
+drain_samples = 4096
+# BOOT 键消抖时间，单位 ms。
+debounce_ms = 20
+# 回放增益。只影响播放，太大容易削波；太响可改为 1。
+playback_gain = 4
+
+# pca9685_demo 多路舵机来回摆。
+[demo.pca9685]
+# 实验驱动的舵机通道数，使用 CH0 到 CH(n-1)。
+channel_count = 6
+# 上电后的中位脉宽，单位 µs。
+center_us = 1600
+# 来回摆动的最小脉宽，单位 µs。
+min_us = 500
+# 来回摆动的最大脉宽，单位 µs。
+max_us = 2800
+# 每次改变的脉宽步进，单位 µs。
+step_us = 100
+
+# mpu6050_demo 姿态灯。
+[demo.mpu6050]
+# 静止校零采样次数。100 次约 1 秒。
+calib_samples = 100
+# 串口打印姿态的间隔，单位 ms。
+log_every_ms = 200
+# 倾角一阶低通系数，越大越跟手、越小越稳。
+tilt_lpf = 0.18
+# 前倾进入阈值，单位度。
+lean_enter_deg = 22.0
+# 前倾退出阈值，单位度。低于进入阈值，形成回差。
+lean_exit_deg = 12.0
+# 侧倒进入阈值，单位度。
+fall_enter_deg = 40.0
+# 侧倒退出阈值，单位度。
+fall_exit_deg = 25.0
+# 抱起判定的加速度偏离，单位 g。
+pickup_accel_g = 0.28
+# 抱起判定的角速度，单位度/秒。
+pickup_gyro_dps = 40.0
+# 抱起状态需保持的时间，单位 ms。
+pickup_hold_ms = 900
+# 静止坐姿灯色，RGB。
+rest = [0, 0, 24]
+# 前倾灯色，RGB。
+lean = [0, 32, 0]
+# 侧倒灯色，RGB。
+fall = [32, 0, 0]
+# 抱起灯色，RGB。
+pickup = [32, 24, 0]
+
+# wifi_demo HTTP 访问。
+[demo.wifi]
+# wifi_demo 访问的 URL。SSID 和密码仍写在该 demo 源文件里。
+url = "https://www.baidu.com"
+# 串口预览响应正文的最大字节数。
+body_preview_bytes = 512
+
+# aqtk10_demo 本地合成并播放。
+[demo.aqtk10]
+# 合成用假名。AQTK10_DEV_KEY 留空时按评价版运行，ナ行和マ行读成ヌ。
+koe = "こんにちは"
+# 合成线程栈，单位字节。合成压测约 4 KiB，demo 合成加播放约 6.2 KiB，保留 16 KiB。
+task_stack = 16384
+
+# aqtk10_bench 只测合成，不播放。
+[demo.aqtk10_bench]
+# 每句预热 1 次后的计时重复次数。
+repeats = 8
+# 合成线程栈，单位字节。与 aqtk10_demo 相同。
+task_stack = 16384
