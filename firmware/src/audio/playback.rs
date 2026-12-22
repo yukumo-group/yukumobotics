@@ -1,0 +1,253 @@
+//! 播放线程：持续 refill，从有界队列取 PCM，空队列写静音。
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread;
+use std::time::Instant;
+
+use log::{error, info};
+
+use super::max98357a::Max98357a;
+use super::pcm::PcmChunk;
+use super::reference::PlaybackReference;
+use crate::config::speech;
+
+struct Shared {
+    queue: Mutex<VecDeque<PcmChunk>>,
+    cv: Condvar,
+    live_turn: AtomicU32,
+    playing: AtomicBool,
+    expecting: AtomicBool,
+    gap: AtomicBool,
+    underruns: AtomicU32,
+    first_audio: Mutex<Option<u128>>,
+    started: Instant,
+}
+
+#[derive(Clone)]
+pub struct PlaybackHandle {
+    shared: Arc<Shared>,
+}
+
+impl PlaybackHandle {
+    pub fn start(amp: Max98357a<'static>, reference: PlaybackReference) -> Result<Self, String> {
+        let shared = Arc::new(Shared {
+            queue: Mutex::new(VecDeque::new()),
+            cv: Condvar::new(),
+            live_turn: AtomicU32::new(0),
+            playing: AtomicBool::new(false),
+            expecting: AtomicBool::new(false),
+            gap: AtomicBool::new(false),
+            underruns: AtomicU32::new(0),
+            first_audio: Mutex::new(None),
+            started: Instant::now(),
+        });
+        let worker = Arc::clone(&shared);
+        thread::Builder::new()
+            .name("speech-play".into())
+            .stack_size(speech::PLAY_STACK as usize)
+            .spawn(move || play_loop(amp, worker, reference))
+            .map_err(|err| format!("play thread: {err}"))?;
+        Ok(Self { shared })
+    }
+
+    pub fn begin_turn(&self, turn_id: u32) {
+        self.shared.live_turn.store(turn_id, Ordering::Relaxed);
+        self.shared.expecting.store(false, Ordering::Relaxed);
+        self.shared.gap.store(false, Ordering::Relaxed);
+        if let Ok(mut first) = self.shared.first_audio.lock() {
+            *first = None;
+        }
+    }
+
+    pub fn interrupt(&self) {
+        self.shared.live_turn.store(0, Ordering::Relaxed);
+        if let Ok(mut queue) = self.shared.queue.lock() {
+            queue.clear();
+        }
+        self.shared.expecting.store(false, Ordering::Relaxed);
+        self.shared.playing.store(false, Ordering::Relaxed);
+        self.shared.cv.notify_all();
+        info!("play: interrupt");
+    }
+
+    pub fn live_turn(&self) -> u32 {
+        self.shared.live_turn.load(Ordering::Relaxed)
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.shared.playing.load(Ordering::Relaxed)
+    }
+
+    pub fn enqueue(&self, chunk: PcmChunk) -> Result<(), String> {
+        if chunk.samples.is_empty() {
+            return Err("empty pcm".into());
+        }
+        if chunk.turn_id == 0 || chunk.turn_id != self.live_turn() {
+            return Ok(());
+        }
+        self.shared.expecting.store(true, Ordering::Relaxed);
+        let mut queue = self
+            .shared
+            .queue
+            .lock()
+            .map_err(|_| "pcm queue poisoned".to_string())?;
+        while queue.len() >= speech::PCM_QUEUE as usize {
+            if chunk.turn_id != self.live_turn() {
+                return Ok(());
+            }
+            queue = self
+                .shared
+                .cv
+                .wait(queue)
+                .map_err(|_| "pcm queue poisoned".to_string())?;
+        }
+        if chunk.turn_id != self.live_turn() {
+            return Ok(());
+        }
+        queue.push_back(chunk);
+        self.shared.cv.notify_all();
+        Ok(())
+    }
+
+    pub fn wait_idle(&self, timeout_ms: u32) -> Result<(), String> {
+        let turn_id = self.live_turn();
+        let deadline = Instant::now() + std::time::Duration::from_millis(timeout_ms as u64);
+        let mut queue = self
+            .shared
+            .queue
+            .lock()
+            .map_err(|_| "pcm queue poisoned".to_string())?;
+        while turn_id != 0
+            && turn_id == self.live_turn()
+            && (!queue.is_empty() || self.shared.playing.load(Ordering::Relaxed))
+        {
+            let now = Instant::now();
+            if now >= deadline {
+                return Err("playback drain timeout".into());
+            }
+            let wait = deadline.saturating_duration_since(now);
+            let (next, timeout) = self
+                .shared
+                .cv
+                .wait_timeout(queue, wait)
+                .map_err(|_| "pcm queue poisoned".to_string())?;
+            queue = next;
+            if timeout.timed_out() && turn_id == self.live_turn() {
+                return Err("playback drain timeout".into());
+            }
+        }
+        if turn_id != self.live_turn() {
+            return Ok(());
+        }
+        self.shared.expecting.store(false, Ordering::Relaxed);
+        let first = self.shared.first_audio.lock().ok().and_then(|slot| *slot);
+        info!(
+            "play: idle underruns={} first_audio_ms={first:?}",
+            self.shared.underruns.load(Ordering::Relaxed)
+        );
+        Ok(())
+    }
+}
+
+fn play_loop(amp: Max98357a<'static>, shared: Arc<Shared>, reference: PlaybackReference) {
+    let mut source = PlaySource {
+        shared: Arc::clone(&shared),
+        reference,
+        current: Vec::new(),
+        current_turn: 0,
+        index: 0,
+    };
+    let mut stream = match amp.start_mono(move || source.next_sample()) {
+        Ok(stream) => stream,
+        Err(err) => {
+            error!("play start: {err}");
+            return;
+        }
+    };
+    loop {
+        if let Err(err) = stream.refill() {
+            error!("play refill: {err}");
+            thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+}
+
+struct PlaySource {
+    shared: Arc<Shared>,
+    reference: PlaybackReference,
+    current: Vec<i16>,
+    current_turn: u32,
+    index: usize,
+}
+
+impl PlaySource {
+    fn emit(&self, sample: i16) -> i16 {
+        self.reference.push(sample);
+        sample
+    }
+
+    fn next_sample(&mut self) -> i16 {
+        if self.current_turn != 0 && self.current_turn != self.shared.live_turn.load(Ordering::Relaxed)
+        {
+            self.drop_current();
+        }
+        if self.index < self.current.len() {
+            let sample = self.current[self.index];
+            self.index += 1;
+            return self.emit(sample);
+        }
+        self.finish_chunk();
+        if self.take_chunk() {
+            return self.next_sample();
+        }
+        if self.shared.expecting.load(Ordering::Relaxed)
+            && !self.shared.gap.swap(true, Ordering::Relaxed)
+        {
+            self.shared.underruns.fetch_add(1, Ordering::Relaxed);
+        }
+        self.emit(0)
+    }
+
+    fn drop_current(&mut self) {
+        self.current.clear();
+        self.index = 0;
+        self.current_turn = 0;
+        self.shared.playing.store(false, Ordering::Relaxed);
+        self.shared.cv.notify_all();
+    }
+
+    fn finish_chunk(&mut self) {
+        if self.current.is_empty() {
+            return;
+        }
+        self.drop_current();
+    }
+
+    fn take_chunk(&mut self) -> bool {
+        let Ok(mut queue) = self.shared.queue.try_lock() else {
+            return false;
+        };
+        let live = self.shared.live_turn.load(Ordering::Relaxed);
+        while let Some(chunk) = queue.pop_front() {
+            if chunk.turn_id == 0 || chunk.turn_id != live {
+                continue;
+            }
+            drop(queue);
+            self.shared.cv.notify_all();
+            self.shared.playing.store(true, Ordering::Relaxed);
+            self.shared.gap.store(false, Ordering::Relaxed);
+            if let Ok(mut first) = self.shared.first_audio.lock()
+                && first.is_none()
+            {
+                *first = Some(self.shared.started.elapsed().as_millis());
+            }
+            self.current = chunk.samples;
+            self.current_turn = chunk.turn_id;
+            self.index = 0;
+            return true;
+        }
+        false
+    }
+}

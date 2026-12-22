@@ -1,0 +1,147 @@
+use esp_idf_svc::hal::delay::BLOCK;
+use esp_idf_svc::hal::gpio::{AnyIOPin, InputPin, OutputPin};
+use esp_idf_svc::hal::i2s::config::{DataBitWidth, StdConfig};
+use esp_idf_svc::hal::i2s::{I2s, I2sDriver, I2sTx};
+use esp_idf_svc::sys::EspError;
+
+use crate::config::audio;
+
+const TX_CHUNK_BYTES: usize = audio::MAX98357A_TX_CHUNK_BYTES;
+
+/// MAX98357A 配置（默认 16 kHz、16 位双声道 I²S）。
+/// 功放为单声道输出；驱动将 mono PCM 复制到 L/R 两个时隙。
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Max98357aConfig {
+    pub sample_rate: u32,
+}
+
+impl Default for Max98357aConfig {
+    fn default() -> Self {
+        Self {
+            sample_rate: audio::SAMPLE_RATE,
+        }
+    }
+}
+
+impl Max98357aConfig {
+    /// 采样率须为功放及 I²S 外设支持的值。
+    pub const fn with_sample_rate(mut self, sample_rate: u32) -> Self {
+        self.sample_rate = sample_rate;
+        self
+    }
+
+    pub fn i2s_config(self) -> StdConfig {
+        StdConfig::philips(self.sample_rate, DataBitWidth::Bits16)
+    }
+}
+
+/// 一个 mono i16 采样点 -> 4 字节的 stereo LE PCM 帧。
+pub const fn encode_mono_sample(sample: i16) -> [u8; 4] {
+    let b = sample.to_le_bytes();
+    [b[0], b[1], b[0], b[1]]
+}
+
+/// 维护跨 DMA 块的 PCM 字节位置，确保每个采样点只生成一次。
+struct MonoPcm<F> {
+    source: F,
+    frame: [u8; 4],
+    offset: usize,
+}
+
+impl<F: FnMut() -> i16> MonoPcm<F> {
+    fn new(source: F) -> Self {
+        Self {
+            source,
+            frame: [0; 4],
+            offset: 4,
+        }
+    }
+
+    fn fill(&mut self, buf: &mut [u8]) -> usize {
+        for byte in buf.iter_mut() {
+            if self.offset == 4 {
+                self.frame = encode_mono_sample((self.source)());
+                self.offset = 0;
+            }
+            *byte = self.frame[self.offset];
+            self.offset += 1;
+        }
+        buf.len()
+    }
+}
+
+/// 基于 ESP-IDF I²S + DMA 的 MAX98357A 驱动。
+/// SD/GAIN 由模块硬件决定，不需要 I²C 或寄存器初始化。
+pub struct Max98357a<'d> {
+    tx: I2sDriver<'d, I2sTx>,
+    config: Max98357aConfig,
+}
+
+impl<'d> Max98357a<'d> {
+    /// BCLK -> BCLK、WS -> LRC、DOUT -> DIN。引脚在调用方指定。
+    pub fn new<I: I2s + 'd>(
+        i2s: I,
+        bclk: impl InputPin + OutputPin + 'd,
+        ws: impl InputPin + OutputPin + 'd,
+        dout: impl OutputPin + 'd,
+        config: Max98357aConfig,
+    ) -> Result<Self, EspError> {
+        let tx =
+            I2sDriver::new_std_tx(i2s, &config.i2s_config(), bclk, dout, AnyIOPin::none(), ws)?;
+        Ok(Self { tx, config })
+    }
+
+    pub const fn sample_rate(&self) -> u32 {
+        self.config.sample_rate
+    }
+
+    /// 使能 I²S TX 通道并开始连续播放。
+    /// `source` 每次返回一个 mono i16；暂时没有音频数据时返回 0。
+    pub fn start_mono<F: FnMut() -> i16>(
+        mut self,
+        source: F,
+    ) -> Result<Max98357aStream<'d, F>, EspError> {
+        self.tx.tx_enable()?;
+        Ok(Max98357aStream {
+            tx: self.tx,
+            pcm: MonoPcm::new(source),
+            config: self.config,
+            buf: [0u8; TX_CHUNK_BYTES],
+        })
+    }
+}
+
+/// 持有活动 I²S TX 通道及音频源；调用方可在独立线程内连续 refill。
+pub struct Max98357aStream<'d, F> {
+    tx: I2sDriver<'d, I2sTx>,
+    pcm: MonoPcm<F>,
+    config: Max98357aConfig,
+    buf: [u8; TX_CHUNK_BYTES],
+}
+
+impl<'d, F: FnMut() -> i16> Max98357aStream<'d, F> {
+    /// 生成一块 PCM 数据并写入 I²S DMA，返回本次写入的字节数。
+    pub fn refill(&mut self) -> Result<usize, EspError> {
+        let n = self.pcm.fill(&mut self.buf);
+        self.tx.write_all(&self.buf[..n], BLOCK)?;
+        Ok(n)
+    }
+
+    /// 访问音频源（例如调整闭包外部共享的控制状态）。
+    pub fn source_mut(&mut self) -> &mut F {
+        &mut self.pcm.source
+    }
+
+    /// 停止 TX 通道，取回驱动及音频源。
+    /// 需要无爆音停止时，应先输出静音或淡出。
+    pub fn stop(mut self) -> Result<(Max98357a<'d>, F), EspError> {
+        self.tx.tx_disable()?;
+        Ok((
+            Max98357a {
+                tx: self.tx,
+                config: self.config,
+            },
+            self.pcm.source,
+        ))
+    }
+}
