@@ -1,0 +1,150 @@
+//! 工具回合：先打印本轮纯文本，再执行 speak 等工具。超长 koe 由本地拆块。
+
+use std::collections::BTreeMap;
+
+use log::{info, warn};
+
+use super::cancel::CancelToken;
+use super::history::History;
+use super::message::Message;
+use super::tools::{LedSink, SpeakSink, ToolRegistry};
+use crate::cloud::deepseek::{self, ToolSpec};
+use crate::cloud::serial;
+
+mod collect;
+mod limits;
+mod recite;
+
+pub use collect::{CollectedTurn, StreamCollect};
+
+pub fn run_turn(
+    history: &mut History,
+    registry: &ToolRegistry,
+    led: &mut dyn LedSink,
+    speak: &mut dyn SpeakSink,
+    cancel: &CancelToken,
+) -> Result<String, String> {
+    let specs = registry.specs();
+    let mut limits = limits::TurnLimits::new();
+    let mut executed: BTreeMap<String, String> = BTreeMap::new();
+    let mut nudges = 0u32;
+    let mut extra_user = None;
+    let mut last_reply = String::new();
+    let mut spoke = false;
+    let mut speak_rounds = 0u32;
+
+    loop {
+        cancel.check()?;
+        limits.check_time()?;
+        let collected = stream_once(history, &specs, cancel, extra_user.take())?;
+        let line = collected.text.trim().to_string();
+        if !line.is_empty() {
+            print_lines(&line);
+            last_reply = line.clone();
+        }
+        if collected.tool_calls.is_empty() {
+            if !line.is_empty() {
+                history.push(Message::assistant_text(line.clone()));
+            }
+            if !spoke && nudges < recite::MAX_NUDGES {
+                nudges = nudges.saturating_add(1);
+                info!("speak nudge {nudges}");
+                extra_user = Some(recite::CONTINUE_PROMPT);
+                continue;
+            }
+            if spoke {
+                return Ok(last_reply);
+            }
+            return Err("speak required".into());
+        }
+
+        validate_all(registry, &collected)?;
+        let speaking = collected
+            .tool_calls
+            .iter()
+            .any(|call| call.function.name == crate::agent::tools::SPEAK);
+        if speaking && speak_rounds >= crate::config::agent::MAX_SPEAK_ROUNDS {
+            info!("speak rounds reached, stop turn");
+            history.push(Message::assistant_turn(
+                if line.is_empty() { None } else { Some(line) },
+                collected.tool_calls.clone(),
+            ));
+            for call in &collected.tool_calls {
+                history.push(Message::tool(
+                    call.id.clone(),
+                    "已播报。本轮结束。".to_string(),
+                ));
+            }
+            return Ok(last_reply);
+        }
+        history.push(Message::assistant_turn(
+            if line.is_empty() { None } else { Some(line) },
+            collected.tool_calls.clone(),
+        ));
+        for call in &collected.tool_calls {
+            cancel.check()?;
+            limits.note_calls(1)?;
+            let result = run_one(registry, call, led, speak, &mut executed);
+            info!("tool: {} -> {result}", call.function.name);
+            if call.function.name == crate::agent::tools::SPEAK && !result.starts_with("失败:") {
+                spoke = true;
+            }
+            history.push(Message::tool(call.id.clone(), result));
+        }
+        if speaking {
+            speak_rounds = speak_rounds.saturating_add(1);
+        }
+    }
+}
+
+fn stream_once(
+    history: &History,
+    specs: &[ToolSpec],
+    cancel: &CancelToken,
+    extra_user: Option<&str>,
+) -> Result<CollectedTurn, String> {
+    let mut messages = history.request_messages();
+    if let Some(text) = extra_user {
+        messages.push(Message::user(text));
+    }
+    let mut collect = StreamCollect::new();
+    deepseek::stream_chat(&messages, specs, cancel, |event| {
+        collect.push(event);
+    })?;
+    collect.finish()
+}
+
+fn run_one(
+    registry: &ToolRegistry,
+    call: &crate::agent::message::ToolCall,
+    led: &mut dyn LedSink,
+    speak: &mut dyn SpeakSink,
+    executed: &mut BTreeMap<String, String>,
+) -> String {
+    let raw = match registry.execute(&call.function.name, &call.function.arguments, led, speak) {
+        Ok(text) => text,
+        Err(err) => format!("失败: {err}"),
+    };
+    let clipped = limits::TurnLimits::clip_result(raw);
+    executed.insert(call.id.clone(), clipped.clone());
+    clipped
+}
+
+fn print_lines(text: &str) {
+    for line in text.lines() {
+        let line = line.trim();
+        if !line.is_empty() {
+            serial::print_final("llm", line);
+        }
+    }
+}
+
+fn validate_all(registry: &ToolRegistry, collected: &CollectedTurn) -> Result<(), String> {
+    for call in &collected.tool_calls {
+        if let Err(err) = registry.validate(&call.function.name, &call.function.arguments) {
+            warn!("tool reject {}: {err}", call.function.name);
+            return Err(err);
+        }
+    }
+    Ok(())
+}
