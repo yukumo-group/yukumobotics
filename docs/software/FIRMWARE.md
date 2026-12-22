@@ -1,0 +1,51 @@
+# ESP32-S3 固件实验
+
+在 `firmware` 目录使用 `esp` 工具链。目标 `xtensa-esp32s3-espidf`，基于 `esp-idf-svc` / `esp-idf-hal`（ESP-IDF `std` 环境）。构建参数见 [.cargo/config.toml](../../firmware/.cargo/config.toml)，ESP-IDF Kconfig 默认值见 [sdkconfig.defaults](../../firmware/sdkconfig.defaults)。模块可调常量集中在 [`config.toml`](../../firmware/config.toml)，每项都有注释，编译期写入固件。
+
+```sh
+source ~/export-esp.sh
+# 首次配置，保留已有凭据
+cp -n .env.example .env
+# 填入 VOICE_API_KEY、DEEPSEEK_API_KEY、WIFI_SSID、WIFI_PASS 后重新编译
+# AQTK10_DEV_KEY 可留空；有开发许可密钥时写入后再编译
+cargo build --bins
+cargo run --release --bin yukumobotics
+```
+
+首次构建会由 `embuild` 自动下载对应版本的 ESP-IDF 到 `firmware/.embuild/`。运行前需确保已安装 `ldproxy`（链接代理）与 `espflash`（烧录与串口日志监控）。按下表替换程序名，每次仅运行一个入口。`aqtk10_demo` 和 `aqtk10_bench` 需要仓库旁的 `../aquestalk`。
+
+| 程序 | 观察项 |
+|---|---|
+| yukumobotics | 说 `fumofumo` 后录音并识别，经多轮历史和工具循环调用 DeepSeek；可 `set_led` 和分块 `speak`。说完后可按配置自动再听下一句。播放或思考期间可直接插话打断。串口打印转写和确认后的纯文本，喇叭按对应语言音译后的假名块朗读 |
+| wifi_demo | 连接 2.4 GHz Wi-Fi 并 GET https://www.baidu.com |
+| aqtk10_demo | 本地 AquesTalk10 合成 `こんにちは` 并用 MAX98357A 播放，串口打印 WAV 大小、采样率、合成耗时和线程栈余量 |
+| aqtk10_bench | 本地 AquesTalk10 合成测速和栈压测，串口打印 init、逐句耗时、RTF、堆和栈余量。2026-12-22 上板结果见 [AQTK10-BENCH.md](AQTK10-BENCH.md) |
+| afe_demo | 播放提示音同时跑 ESP-SR AFE，串口打印消回声后的能量和 VAD |
+| inmp441_demo | 麦克风采集 |
+| max98357a_demo | 功放播放 |
+| full_duplex | 500 Hz 播放同时采集，BOOT 切换静音 |
+| push_to_talk | 按住 BOOT 录音，松开回放（PSRAM 缓冲） |
+| pca9685_demo | PCA9685 舵机通道 |
+| mpu6050_demo | 静止校零后打印加速度、角速度和俯仰/横滚；前倾绿灯、侧倒红灯、抱起黄灯 |
+
+当前 GPIO 与模块接线见 [WIRING.md](../hardware/WIRING.md)。I²C 为 SCL GPIO4、SDA GPIO5（50 kHz）。MPR121 IRQ 为 GPIO3， ADD 接地。MPU6050 AD0 接地，地址 0x68，INT 为 GPIO10。INMP441 的 SCK/WS/SD 为 15/16/17，L/R 接地。MAX98357A 的 BCLK/LRC/DIN 为 6/7/8，GAIN 接地。PCA9685 OE 为 GPIO18。GPIO48 驱动 WS2812。按当前代码保留 GPIO27–37（PSRAM 占用）。MPR121 与 MPU6050 用 3.3 V，检查上拉电压。
+
+固件模块按文件夹划分：`audio/` 采集、AFE、录音与播放，`tts/` AquesTalk10 合成与 koe 整理，`wake/` 唤醒，`cloud/` 网络与云端接口，`board/` 板载器件，`agent/` 历史、工具循环和轮次调度。AquesTalk10 源码默认取自仓库旁的 `../aquestalk/engines/aquestalk10`，也可用 `AQTK10_DIR` 覆盖。板上合成速度与资源占用见 [AQTK10-BENCH.md](AQTK10-BENCH.md)。`yukumobotics` 用 INMP441 做 16 kHz 采集，经 [`wake`](../../firmware/src/wake/mod.rs) 检测 `fumofumo`。模型文件是 [`firmware/models/fumofumo.tflite`](../../firmware/models/fumofumo.tflite)，判定阈值 204、滑动窗口 5。唤醒后一边录音一边连接 `wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async`，连上后立刻按 200 ms 把 PCM 送去识别，作为第二种 workflow 的第一步，经 [`cloud/asr.rs`](../../firmware/src/cloud/asr.rs) 把识别文本按行打到串口。识别结束后把最终文本交给 [`agent/dialog.rs`](../../firmware/src/agent/dialog.rs)：写入 RAM 历史，经 [`cloud/deepseek`](../../firmware/src/cloud/deepseek/mod.rs) 的 `stream_chat` 读取 `TextDelta` / `ToolDelta` / `Finished`。每轮先打印纯文本，再把 `speak` 送入唯一合成 worker，播放线程同时 `refill`。纯文本由 [`cloud/serial.rs`](../../firmware/src/cloud/serial.rs) 打印。本地工具目前是 `set_led` 和 `speak`。用户听不到纯文本，要传达的信息必须经 `speak` 说出。不必一句一次调用。中文和英语的假名也要标重音。每句合成后追加约 0.2 秒静音。单块 `koe` 上限见 `config.toml` 的 `[speech]`。假名按语句连续书写。模型一次交来的超长 `koe` 由本地拆块后再合成。待命时每隔约 0.5 秒采样环境底噪，唤醒后直接用这份基础音量做 VAD，录音过程中底噪不会降到这份基准以下。录音在说话后连续静音约 1.4 秒才结束；若 ASR 文本已稳定约 2.2 秒也会结束，最长约 60 秒。这些阈值可在 `config.toml` 里改。ASR 握手跳过服务端证书校验。`VOICE_API_KEY`、`DEEPSEEK_API_KEY`、`WIFI_SSID`、`WIFI_PASS` 放在 `firmware/.env`，`build.rs` 在编译期写入 flash。首次连上 Wi-Fi 后会把 AP 信道写入 NVS，下次启动从该信道 FastScan。启动后先复位 WS2812，再亮偏暗白灯；待命时可按 `[led]` 做呼吸灯。采集线程常驻运行，麦克风 PCM 与播放参考一并送入 ESP-SR AFE（AEC+NS+VAD），唤醒和识别改吃消回声后的音频。`[agent] follow_up` 打开时，说完后自动进入下一次语音捕获和对话；无人说话或识别为空则回到唤醒待命。Thinking / Speaking 期间可用 BOOT 或 AFE VAD 打断：先停播，再取消本轮，并把预录音频送入下一轮识别。参数见 `config.toml` 的 `[barge_in]`。训练在 [`tools/wakeword`](../../tools/wakeword/)：先 `uv run python generate_samples.py` 与 `uv run python generate_features.py`，再 `uv run python train.py`。大体量样本留在 `firmware/.wakeword-train/`。
+
+联合音频实验中，INMP441 使用 3.3 V，MAX98357A 使用稳定 5 V。扬声器跨接 SPK+ 和 SPK−，两端均不接地。断开舵机，复位前松开 GPIO0 的 BOOT。
+
+[舵机驱动](../../firmware/src/board/sg90.rs)的默认脉宽范围未经装机验证。四轴引脚尚未分配，先核对板型和资源占用。
+
+## 从串口回复迁移到运行时
+
+保留唤醒后录音与 ASR 建连并行的做法。当前已把解析与打印分离，并接上结构化历史、本地 `set_led`、分块语音流水线和 AFE 打断。对话在工作线程执行，主循环继续收消回声后的音频。说完后的跟听由 `[agent] follow_up` 控制。
+
+| 模块 | 现状 |
+|---|---|
+| `cloud/http.rs`、`cloud/sse.rs`、`cloud/deepseek/` | `stream_chat(messages, tools, cancel, emit)` 发送结构化事件。启动自检重放拆包 SSE |
+| `agent/history.rs`、`agent/tools/`、`agent/turn/` | 四种角色、按轮次裁剪、工具优先循环。串口可打印纯文本，用户侧信息必须经 `speak` 说出。超长 `koe` 由本地拆块。假执行器用于自检，真机走 WS2812 和合成队列 |
+| `tts/synth.rs`、`tts/speech.rs`、`audio/playback.rs` | 一个合成 worker，播放与合成并行。PCM 带轮次编号，打断后丢弃旧块。模型按句切块，固件在入队前整理标点并拒绝超长、汉字和非法记号 |
+| `agent/dispatcher.rs` | Idle / Listening / Thinking / Speaking。对话在工作线程跑，主循环继续收 AFE 帧并处理打断 |
+| `behavior/` | 仍待做：增量摘要和缓存 |
+
+接口语义和资源预算见[运行时设计](AGENT-RUNTIME.md)。每步在固件目录运行 `cargo check --locked --bins`，新增依赖时先同步锁文件。上板另测线程栈最低余量和多轮后的堆变化。
