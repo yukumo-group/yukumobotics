@@ -13,5 +13,9 @@ mod servo_defaults;
 mod store;
 pub(crate) mod validate;
 mod validate_pins;
+mod web;
+mod web_context;
+mod web_page;
 
 pub use runtime::{RuntimeConfig, ServoAxis, snapshot};
+pub use web::start as start_web;

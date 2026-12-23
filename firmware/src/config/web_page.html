@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fumo 配置</title>
+<style>
+html, body { background: #fff; color: #111; }
+body { font-family: sans-serif; margin: 16px auto; max-width: 920px; }
+h1 { font-size: 1.3rem; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 12px 0; align-items: flex-end; }
+.tab-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tab-group.advanced { display: none; }
+body.show-adv .tab-group.advanced { display: flex; }
+.tab-group-name { color: #666; font-size: 12px; margin-right: 2px; }
+.note { color: #8a3b00; font-size: 12px; line-height: 1.4; }
+.history-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
+.history { white-space: pre-wrap; font: inherit; font-size: 13px; max-height: 240px; overflow: auto; border: 1px solid #ccc; padding: 8px; margin: 0; background: #fafafa; }
+.tabs button, button, input, textarea {
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid #bbb;
+  background: #f4f4f4;
+  color: #111;
+  font: inherit;
+}
+.tabs button, button { margin: 0; cursor: pointer; }
+.tabs button.active { background: #222; color: #fff; border-color: #222; }
+.panel { display: none; border: 1px solid #ccc; padding: 12px; margin: 0 0 12px; }
+.panel.active { display: block; }
+label { display: block; margin: 10px 0; }
+.field-title { display: block; margin-bottom: 6px; }
+input, textarea { width: 100%; }
+input[type=checkbox] { width: auto; padding: 0; }
+textarea { min-height: 140px; max-width: 100%; resize: vertical; }
+.hint { display: block; margin-top: 4px; color: #666; font-size: 12px; line-height: 1.4; }
+.servo-table {
+  display: grid;
+  grid-template-columns: 3.6em 5.1em 5.1em minmax(72px, 0.7fr) minmax(88px, 0.9fr) minmax(12em, 3.2fr) 3.2em;
+  gap: 6px;
+  margin: 6px 0;
+  align-items: center;
+}
+.servo-head, .servo, #servos { display: contents; }
+.servo label { margin: 0; min-width: 0; }
+.servo-head { color: #444; font-size: 12px; }
+.servo-head span { display: block; min-width: 0; padding: 0 11px; box-sizing: border-box; overflow-wrap: anywhere; }
+.servo button { width: 100%; }
+.cell-label { display: none; margin-bottom: 4px; color: #666; font-size: 12px; }
+#actions { margin: 12px 0 0; display: flex; gap: 8px; }
+#status { margin-top: 8px; }
+@media (max-width: 720px) {
+  .servo-table { display: block; }
+  .servo-head { display: none; }
+  #servos { display: block; }
+  .servo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; align-items: start; }
+  .servo button { grid-column: 1 / -1; }
+  .cell-label { display: block; }
+}
+</style>
+</head>
+<body>
+<h1>fumo 局域网配置</h1>
+<p>保存后写入板上 NVS。超时和提示词下一轮生效。网页端口和针脚改完需重启。密钥留空表示保持原值。改 Wi-Fi 会先试连，失败则回到原来的网络。角色提示在 Agent 页。针脚、工具和上下文在高级设置里。</p>
+<div id="form"></div>
+<p id="actions">
+<button id="save">保存</button>
+<button id="reload">重新读取</button>
+</p>
+<p id="status"></p>

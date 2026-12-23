@@ -1,0 +1,176 @@
+const form = document.getElementById('form');
+const status = document.getElementById('status');
+let cfg = null;
+let tab = '';
+
+const LABELS = {
+  utterance: '语句',
+  wake: '唤醒',
+  wifi: 'Wi-Fi',
+  asr: 'ASR',
+  deepseek: 'DeepSeek',
+  agent: 'Agent',
+  speech: '语音',
+  led: 'LED',
+  web_port: '网页',
+  secrets: '密钥',
+  servos: '舵机',
+  pins: '针脚',
+  context: '上下文',
+  tools: '工具',
+};
+
+const TAB_GROUPS = [
+  { name: '接入', ids: ['secrets'] },
+  { name: '硬件', ids: ['servos', 'led'] },
+  { name: '对话', ids: ['deepseek', 'speech', 'agent'] },
+  { name: '听音', ids: ['utterance', 'wake', 'asr'] },
+  { name: '网络', ids: ['wifi', 'web_port'] },
+];
+
+function hint(id) {
+  const text = HINTS[id];
+  return text ? `<small class="hint">${escapeHtml(text)}</small>` : '';
+}
+
+function field(path, value) {
+  const id = path.join('.');
+  let input;
+  if (typeof value === 'boolean') {
+    input = `<input data-path="${id}" type="checkbox" ${value ? 'checked' : ''}>`;
+  } else if (typeof value === 'string' && (value.length > 80 || path[0] === 'prompts')) {
+    input = `<textarea data-path="${id}">${escapeHtml(value)}</textarea>`;
+  } else if (Array.isArray(value) && value.length === 3 && value.every(n => typeof n === 'number')) {
+    input = `<input data-path="${id}" value="${value.join(',')}">`;
+  } else {
+    input = `<input data-path="${id}" value="${escapeHtml(String(value))}">`;
+  }
+  const title = TITLES[id] || path[path.length - 1];
+  return `<label><span class="field-title">${escapeHtml(title)}</span>${input}${hint(id)}</label>`;
+}
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function labelOf(id) {
+  return LABELS[id] || id;
+}
+
+function showTab(id) {
+  tab = id;
+  form.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === id));
+  form.querySelectorAll('[data-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.panel === id));
+  if (id === 'context') loadContext();
+}
+
+function sectionBody(section, value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return Object.entries(value)
+      .filter(([key]) => !(section === 'deepseek' && key === 'prompt'))
+      .map(([key, item]) => field([section, key], item)).join('');
+  }
+  return field([section], value);
+}
+
+function panelHtml(section, data) {
+  if (section === 'secrets') return secretsPanel(data.secrets || {});
+  if (section === 'agent') {
+    return `<section class="panel" data-panel="agent"><h2>Agent</h2>${field(['prompts', 'role'], (data.prompts || {}).role || '')}${sectionBody('agent', data.agent)}</section>`;
+  }
+  if (section === 'servos') {
+    return `<section class="panel" data-panel="servos"><h2>舵机</h2><div class="servo-table">${servoHead()}<div id="servos"></div></div><button type="button" id="add">添加舵机</button></section>`;
+  }
+  return `<section class="panel" data-panel="${section}"><h2>${labelOf(section)}</h2>${sectionBody(section, data[section])}</section>`;
+}
+
+function render(data) {
+  cfg = data;
+  const ids = [];
+  let tabs = '';
+  let panels = '';
+  for (const group of TAB_GROUPS) {
+    const present = group.ids.filter(id => id === 'secrets' || id === 'servos' || id in data);
+    if (!present.length) continue;
+    tabs += `<div class="tab-group"><span class="tab-group-name">${group.name}</span>`;
+    for (const section of present) {
+      ids.push(section);
+      tabs += `<button type="button" data-tab="${section}">${labelOf(section)}</button>`;
+      panels += panelHtml(section, data);
+    }
+    tabs += '</div>';
+  }
+  const adv = advancedHtml(data);
+  ids.push(...adv.ids);
+  form.innerHTML = `<div class="tabs">${tabs}${adv.tabs}<button type="button" id="adv">高级设置</button></div>${panels}${adv.panels}`;
+  form.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => showTab(btn.dataset.tab));
+  renderServos(data.servos || []);
+  document.getElementById('add').onclick = () => {
+    cfg.servos.push({channel:0,min_us:500,max_us:2800,mid_us:1600,name:'axis',description:''});
+    renderServos(cfg.servos);
+  };
+  bindAdvanced();
+  showTab(ids.includes(tab) ? tab : ids[0]);
+}
+
+function secretsPanel(secrets) {
+  const row = (key, extra) =>
+    `<label><span class="field-title">${key}</span><input data-secret="${key}" ${extra}>${hint('secrets.' + key)}</label>`;
+  return `<section class="panel" data-panel="secrets"><h2>密钥</h2>
+    ${row('wifi_ssid', `value="${escapeHtml(secrets.wifi_ssid || '')}"`)}
+    ${row('wifi_pass', 'type="password" placeholder="留空则保持原密码" autocomplete="new-password"')}
+    ${row('voice_api_key', 'type="password" placeholder="留空则保持原密钥" autocomplete="new-password"')}
+    ${row('deepseek_api_key', 'type="password" placeholder="留空则保持原密钥" autocomplete="new-password"')}
+    ${row('aqtk10_dev_key', 'type="password" placeholder="留空则保持原密钥" autocomplete="new-password"')}
+  </section>`;
+}
+
+function setPath(obj, path, raw, sample) {
+  const keys = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]];
+  const key = keys[keys.length - 1];
+  if (typeof sample === 'boolean') cur[key] = raw;
+  else if (typeof sample === 'number') cur[key] = Number(raw);
+  else if (Array.isArray(sample)) cur[key] = String(raw).split(',').map(n => Number(n.trim()));
+  else cur[key] = raw;
+}
+
+function collect() {
+  const next = JSON.parse(JSON.stringify(cfg));
+  form.querySelectorAll('[data-path]').forEach(el => {
+    const path = el.dataset.path;
+    const sample = path.split('.').reduce((acc, key) => acc[key], cfg);
+    const raw = el.type === 'checkbox' ? el.checked : el.value;
+    setPath(next, path, raw, sample);
+  });
+  next.servos = [...form.querySelectorAll('.servo')].map(row => ({
+    channel: Number(row.querySelector('[data-servo$=".channel"]').value),
+    min_us: Number(row.querySelector('[data-servo$=".min_us"]').value),
+    max_us: Number(row.querySelector('[data-servo$=".max_us"]').value),
+    mid_us: Number(row.querySelector('[data-servo$=".mid_us"]').value),
+    name: row.querySelector('[data-servo$=".name"]').value,
+    description: row.querySelector('[data-servo$=".description"]').value,
+  }));
+  next.secrets = {
+    wifi_ssid: form.querySelector('[data-secret="wifi_ssid"]').value,
+    wifi_pass: form.querySelector('[data-secret="wifi_pass"]').value,
+    voice_api_key: form.querySelector('[data-secret="voice_api_key"]').value,
+    deepseek_api_key: form.querySelector('[data-secret="deepseek_api_key"]').value,
+    aqtk10_dev_key: form.querySelector('[data-secret="aqtk10_dev_key"]').value,
+  };
+  return next;
+}
+
+async function load() {
+  const res = await fetch('/api/config');
+  render(await res.json());
+  status.textContent = '已读取';
+}
+
+document.getElementById('save').onclick = async () => {
+  const res = await fetch('/api/config', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(collect()) });
+  status.textContent = await res.text();
+};
+document.getElementById('reload').onclick = load;
+load();

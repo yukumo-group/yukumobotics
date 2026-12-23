@@ -1,6 +1,7 @@
 //! 对话工作线程。主循环只投递文本、收取结果。
 
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::time::Duration;
 
 use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM};
 
@@ -27,11 +28,20 @@ impl DialogWorker {
             ThreadConfig::new("dialog", agent::DIALOG_STACK)
                 .with_stack_caps(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
             move || {
-                while let Ok(job) = job_rx.recv() {
-                    let mut led = job.led;
-                    let result = dialog.reply(&job.text, &mut led);
-                    if done_tx.send(result).is_err() {
-                        break;
+                loop {
+                    if crate::agent::context::take_clear() {
+                        dialog.clear_history();
+                    }
+                    match job_rx.recv_timeout(Duration::from_millis(200)) {
+                        Ok(job) => {
+                            let mut led = job.led;
+                            let result = dialog.reply(&job.text, &mut led);
+                            if done_tx.send(result).is_err() {
+                                break;
+                            }
+                        }
+                        Err(RecvTimeoutError::Timeout) => {}
+                        Err(RecvTimeoutError::Disconnected) => break,
                     }
                 }
             },

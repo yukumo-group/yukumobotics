@@ -4,7 +4,7 @@
 //! INMP441 (I2S0): VDD=3V3, GND/L/R=GND, SCK=GPIO15, WS=GPIO16, SD=GPIO17。
 //! MAX98357A (I2S1): VIN=稳定 5V, GND 共地, GAIN=GND, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
 //! 板载 RGB: GPIO48。启动时橙色呼吸，就绪后暗白光，听音绿光快呼吸。舵机可断开。
-//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，启动后以 NVS 中的运行时密钥为准。
+//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后可在局域网配置页改。
 
 use std::thread;
 use std::time::Duration;
@@ -78,6 +78,12 @@ fn main() {
     connect_wifi(&mut wifi, nvs, &sys_loop);
     let ip_info = wifi.wifi().sta_netif().get_ip_info().unwrap();
     info!("Wi-Fi ready, DHCP: {ip_info:?}");
+    yukumobotics::cloud::wifi_switch::hold(wifi, sys_loop.clone());
+    if let Err(err) = config::start_web() {
+        warn!("config web: {err}");
+    } else {
+        info!("config editor: http://{}/", ip_info.ip);
+    }
     diag::log_heap("after wifi");
 
     self_check::run();

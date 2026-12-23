@@ -56,6 +56,12 @@ impl Dialog {
         }
     }
 
+    pub fn clear_history(&mut self) {
+        self.history.clear_turns();
+        self.history.set_system(prompt::system_prompt());
+        super::context::publish(&self.history);
+    }
+
     pub fn interrupt_handle(&self) -> InterruptHandle {
         InterruptHandle {
             speech: self.speech.clone(),
@@ -68,6 +74,11 @@ impl Dialog {
         if user_text.is_empty() {
             return Err("empty transcript".into());
         }
+        if super::context::take_clear() {
+            self.history.clear_turns();
+        }
+        self.history.set_system(prompt::system_prompt());
+        super::context::publish(&self.history);
         let turn_id = self.next_turn.fetch_add(1, Ordering::Relaxed);
         let cancel = CancelToken::new();
         if let Ok(mut slot) = self.cancel_slot.lock() {
@@ -95,6 +106,7 @@ impl Dialog {
             return Err("cancelled".into());
         }
         self.finish_turn(&cancel, false);
+        super::context::publish(&self.history);
         info!("llm: done");
         Ok(text)
     }
@@ -103,6 +115,7 @@ impl Dialog {
         if failed || cancel.is_cancelled() {
             self.speech.interrupt();
             self.history.close_cancelled_turn();
+            super::context::publish(&self.history);
         }
         if let Ok(mut slot) = self.cancel_slot.lock() {
             *slot = None;

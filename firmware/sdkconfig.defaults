@@ -34,3 +34,6 @@ CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 
 # Larger default pthread stack for std::thread::spawn (used by full_duplex)
 CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
+
+# 局域网配置页。浏览器请求头可能超过默认 512 字节。
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
