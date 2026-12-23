@@ -88,47 +88,42 @@ impl AsrSession {
         let (tx, rx) = mpsc::channel();
         // 事件回调里立刻拷贝 payload，避免跨线程使用已失效的接收缓冲。
         let mut assembled = Vec::new();
-        let client = EspWebSocketClient::new(
-            ASR_URL,
-            &config,
-            connect_timeout(),
-            move |event| {
-                let Ok(event) = event else {
-                    return;
-                };
-                match event.event_type {
-                    WebSocketEventType::Connected => {
-                        let _ = tx.send(WsEvent::Connected);
-                    }
-                    WebSocketEventType::Binary(message) | WebSocketEventType::Text(message) => {
-                        let chunk = message.data();
-                        if chunk.len() > MAX_WS_CHUNK {
-                            warn!("asr websocket chunk too large: {}", chunk.len());
-                            assembled.clear();
-                            return;
-                        }
-                        if message.is_first() {
-                            assembled.clear();
-                        }
-                        if assembled.len().saturating_add(chunk.len()) > MAX_WS_FRAME {
-                            warn!("asr websocket frame too large");
-                            assembled.clear();
-                            return;
-                        }
-                        assembled.extend_from_slice(chunk);
-                        if message.is_last() {
-                            let _ = tx.send(WsEvent::Binary(assembled.clone()));
-                        }
-                    }
-                    WebSocketEventType::Close(_)
-                    | WebSocketEventType::Closed
-                    | WebSocketEventType::Disconnected => {
-                        let _ = tx.send(WsEvent::Closed);
-                    }
-                    _ => {}
+        let client = EspWebSocketClient::new(ASR_URL, &config, connect_timeout(), move |event| {
+            let Ok(event) = event else {
+                return;
+            };
+            match event.event_type {
+                WebSocketEventType::Connected => {
+                    let _ = tx.send(WsEvent::Connected);
                 }
-            },
-        )
+                WebSocketEventType::Binary(message) | WebSocketEventType::Text(message) => {
+                    let chunk = message.data();
+                    if chunk.len() > MAX_WS_CHUNK {
+                        warn!("asr websocket chunk too large: {}", chunk.len());
+                        assembled.clear();
+                        return;
+                    }
+                    if message.is_first() {
+                        assembled.clear();
+                    }
+                    if assembled.len().saturating_add(chunk.len()) > MAX_WS_FRAME {
+                        warn!("asr websocket frame too large");
+                        assembled.clear();
+                        return;
+                    }
+                    assembled.extend_from_slice(chunk);
+                    if message.is_last() {
+                        let _ = tx.send(WsEvent::Binary(assembled.clone()));
+                    }
+                }
+                WebSocketEventType::Close(_)
+                | WebSocketEventType::Closed
+                | WebSocketEventType::Disconnected => {
+                    let _ = tx.send(WsEvent::Closed);
+                }
+                _ => {}
+            }
+        })
         .map_err(|e| format!("websocket client: {e}"))?;
 
         wait_connected(&client, &rx)?;

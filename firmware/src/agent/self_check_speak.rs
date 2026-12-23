@@ -144,7 +144,8 @@ fn check_partial_speak() -> Result<(), String> {
         arguments: "{\"koe\":\"ニーハオ'。ウォー'ザイティン。\"}".into(),
     });
     let flush = collect.peek_speak_flush();
-    if flush.len() != 1 || flush[0].delta != "ウォー'ザイティン。" || !flush[0].json_complete {
+    if flush.len() != 1 || flush[0].delta != "ウォー'ザイティン。" || !flush[0].json_complete
+    {
         return Err("complete speak should flush remainder".into());
     }
     Ok(())

@@ -24,7 +24,11 @@ pub fn attach(server: &mut EspHttpServer<'_>) -> Result<(), String> {
         .fn_handler("/api/context", Method::Post, |request| {
             context::request_clear();
             request
-                .into_response(200, Some("OK"), &[("Content-Type", "text/plain; charset=utf-8")])?
+                .into_response(
+                    200,
+                    Some("OK"),
+                    &[("Content-Type", "text/plain; charset=utf-8")],
+                )?
                 .write_all("已请求清空".as_bytes())?;
             Ok::<(), esp_idf_svc::io::EspIOError>(())
         })

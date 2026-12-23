@@ -2,8 +2,8 @@
 
 use std::sync::Mutex;
 
-use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs};
 use super::defaults::RuntimeConfig;
+use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs};
 
 const NAMESPACE: &str = "runtime";
 const KEY: &str = "cfg";

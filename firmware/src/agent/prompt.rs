@@ -21,6 +21,11 @@ pub fn system_prompt() -> String {
     }
     format!(
         "{}\n\n{}\n\n{}\n\n{}\n\n{}\n\n{}",
-        cfg.prompts.role, cfg.prompts.speak, cfg.prompts.set_led, cfg.prompts.pose, cfg.prompts.animation, axes
+        cfg.prompts.role,
+        cfg.prompts.speak,
+        cfg.prompts.set_led,
+        cfg.prompts.pose,
+        cfg.prompts.animation,
+        axes
     )
 }

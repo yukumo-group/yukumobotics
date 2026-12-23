@@ -74,9 +74,12 @@ pub fn start(pca: Option<Pca9685<'static>>) -> Result<ServoHandle, String> {
     let (tx, rx) = mpsc::channel();
     let ready = Arc::new(Mutex::new(pca.is_some()));
     let ready_flag = Arc::clone(&ready);
-    fw_thread::spawn(ThreadConfig::new("servo-anim", 8192).with_prio(4), move || {
-        run(pca, rx, ready_flag);
-    })?;
+    fw_thread::spawn(
+        ThreadConfig::new("servo-anim", 8192).with_prio(4),
+        move || {
+            run(pca, rx, ready_flag);
+        },
+    )?;
     Ok(ServoHandle { tx, ready })
 }
 

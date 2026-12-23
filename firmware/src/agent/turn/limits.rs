@@ -16,7 +16,8 @@ impl TurnLimits {
     }
 
     pub fn check_time(&self) -> Result<(), String> {
-        if self.started.elapsed().as_millis() as u32 > crate::config::snapshot().agent.turn_timeout_ms
+        if self.started.elapsed().as_millis() as u32
+            > crate::config::snapshot().agent.turn_timeout_ms
         {
             Err("turn timeout".into())
         } else {

@@ -32,11 +32,7 @@ pub fn snapshot() -> Vec<ContextLine> {
 }
 
 pub fn publish(history: &History) {
-    let lines = history
-        .messages()
-        .iter()
-        .filter_map(line_of)
-        .collect();
+    let lines = history.messages().iter().filter_map(line_of).collect();
     let lock = VIEW.get_or_init(|| Mutex::new(Vec::new()));
     if let Ok(mut slot) = lock.lock() {
         *slot = lines;
@@ -46,7 +42,10 @@ pub fn publish(history: &History) {
 fn line_of(message: &Message) -> Option<ContextLine> {
     let (role, text) = match message {
         Message::User { content } => ("user", content.clone()),
-        Message::Assistant { content, tool_calls } => {
+        Message::Assistant {
+            content,
+            tool_calls,
+        } => {
             let mut text = content.clone().unwrap_or_default();
             for call in tool_calls {
                 text.push_str(&format!(" [{}]", call.function.name));

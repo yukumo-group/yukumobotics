@@ -20,10 +20,8 @@ koe 必须对应刚才写出的原文，不能另写一套，必须是对应语�
 
 pub const SET_LED: &str =
     "设置板载 RGB 灯颜色。仅在用户明确要求改灯时调用。参数为 r、g、b，范围 0 到 255。";
-pub const POSE: &str =
-    "设置一个或多个舵机的当前姿态。需要摆姿势时调用。axes 里每项是轴名称和脉宽 µs。轴名必须是配置里的 unique 名称。";
-pub const ANIMATION: &str =
-    "播放一段姿势动画。需要连续动作时调用。keyframes 每项包含时间 t_ms、轴名称 axis 和脉宽 us。t_ms 从动画开始计，单位毫秒。";
+pub const POSE: &str = "设置一个或多个舵机的当前姿态。需要摆姿势时调用。axes 里每项是轴名称和脉宽 µs。轴名必须是配置里的 unique 名称。";
+pub const ANIMATION: &str = "播放一段姿势动画。需要连续动作时调用。keyframes 每项包含时间 t_ms、轴名称 axis 和脉宽 us。t_ms 从动画开始计，单位毫秒。";
 
 pub const MAX_PROMPT: usize = 4096;
 pub const MAX_TOOL_PROMPT: usize = 1024;
@@ -67,7 +65,8 @@ pub fn normalize(prompts: &mut PromptsRuntime, legacy_prompt: &str) {
     }
     if prompts.speak.trim().is_empty() {
         prompts.speak = SPEAK.to_string();
-    } else if !prompts.context.trim().is_empty() && !prompts.speak.contains("用户听不到纯文本") {
+    } else if !prompts.context.trim().is_empty() && !prompts.speak.contains("用户听不到纯文本")
+    {
         let merged = format!("{}\n{}", prompts.speak.trim(), prompts.context.trim());
         if merged.len() <= MAX_PROMPT {
             prompts.speak = merged;

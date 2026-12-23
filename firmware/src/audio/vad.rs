@@ -351,7 +351,8 @@ impl<'a> VadCapture<'a> {
         }
         // 跟听里用户已经开口时，等能量静音或转写稳定，避免半句话被 4 秒无文本截断。
         // 能量一直起伏但始终没有识别文本时，仍按无人说话时限结束，防止跟听挂住。
-        if self.heard_speech && self.last_speech.elapsed() < silence_end() && elapsed < no_speech() {
+        if self.heard_speech && self.last_speech.elapsed() < silence_end() && elapsed < no_speech()
+        {
             return false;
         }
         true
