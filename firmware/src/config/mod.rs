@@ -5,6 +5,7 @@ include!(concat!(env!("OUT_DIR"), "/config_gen.rs"));
 
 mod defaults;
 mod defaults_parts;
+pub(crate) mod devices_cfg;
 pub(crate) mod gpio_cfg;
 pub mod live;
 pub(crate) mod prompts;

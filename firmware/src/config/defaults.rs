@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::devices_cfg::DevicesRuntime;
 use super::gpio_cfg::PinsRuntime;
 use super::prompts::PromptsRuntime;
 use super::{asr, deepseek, utterance, wake, wifi};
@@ -20,6 +21,8 @@ pub struct RuntimeConfig {
     pub web_port: u16,
     #[serde(default = "default_pins")]
     pub pins: PinsRuntime,
+    #[serde(default = "default_devices")]
+    pub devices: DevicesRuntime,
     #[serde(default = "default_prompts")]
     pub prompts: PromptsRuntime,
 }
@@ -96,6 +99,8 @@ pub struct LedRuntime {
     pub wake: [u8; 3],
     pub busy: [u8; 3],
     pub error: [u8; 3],
+    #[serde(default = "default_warn")]
+    pub warn: [u8; 3],
     pub boot_breathe_period_ms: u32,
     pub listen_breathe_period_ms: u32,
     pub breathe_step_ms: u32,
@@ -152,6 +157,7 @@ impl RuntimeConfig {
             servos: default_servos(),
             web_port: 80,
             pins: default_pins(),
+            devices: default_devices(),
             prompts: default_prompts(),
         }
     }
@@ -159,6 +165,14 @@ impl RuntimeConfig {
 
 fn default_pins() -> PinsRuntime {
     super::gpio_cfg::defaults()
+}
+
+fn default_devices() -> DevicesRuntime {
+    super::devices_cfg::defaults()
+}
+
+fn default_warn() -> [u8; 3] {
+    super::led::WARN
 }
 
 fn default_prompts() -> PromptsRuntime {

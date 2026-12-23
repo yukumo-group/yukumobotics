@@ -164,18 +164,16 @@ pub fn aqtk10_dev_key() -> String {
     snapshot().aqtk10_dev_key
 }
 
-pub fn require_runtime_secrets() {
+pub fn require_runtime_secrets() -> Result<(), String> {
     let secrets = snapshot();
-    assert!(
-        !secrets.wifi_ssid.is_empty(),
-        "WIFI_SSID missing: set it in firmware/.env or the config page"
-    );
-    assert!(
-        !secrets.voice_api_key.is_empty(),
-        "VOICE_API_KEY missing: set it in firmware/.env or the config page"
-    );
-    assert!(
-        !secrets.deepseek_api_key.is_empty(),
-        "DEEPSEEK_API_KEY missing: set it in firmware/.env or the config page"
-    );
+    if secrets.wifi_ssid.is_empty() {
+        return Err("WIFI_SSID missing: set it in firmware/.env or the config page".into());
+    }
+    if secrets.voice_api_key.is_empty() {
+        return Err("VOICE_API_KEY missing: set it in firmware/.env or the config page".into());
+    }
+    if secrets.deepseek_api_key.is_empty() {
+        return Err("DEEPSEEK_API_KEY missing: set it in firmware/.env or the config page".into());
+    }
+    Ok(())
 }

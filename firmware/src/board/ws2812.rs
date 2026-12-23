@@ -131,9 +131,10 @@ enum LedCmd {
 }
 
 /// 后台刷新 WS2812。启动呼吸和听音快呼吸不依赖主循环。
+/// 灯珠不可用时用 [`LedHandle::offline`]，所有灯效变成空操作。
 #[derive(Clone)]
 pub struct LedHandle {
-    tx: Sender<LedCmd>,
+    tx: Option<Sender<LedCmd>>,
 }
 
 impl LedHandle {
@@ -144,21 +145,29 @@ impl LedHandle {
             .stack_size(4096)
             .spawn(move || led_loop(&mut led, rx))
             .map_err(|err| format!("ws2812 thread: {err}"))?;
-        Ok(Self { tx })
+        Ok(Self { tx: Some(tx) })
+    }
+
+    pub fn offline() -> Self {
+        Self { tx: None }
     }
 
     pub fn solid(&self, color: Rgb) {
-        let _ = self.tx.send(LedCmd::Solid(color));
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(LedCmd::Solid(color));
+        }
     }
 
     pub fn breathe(&self, color: Rgb, period_ms: u32, min: u8, max: u8, step_ms: u32) {
-        let _ = self.tx.send(LedCmd::Breathe {
-            color,
-            period_ms,
-            min,
-            max,
-            step_ms,
-        });
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(LedCmd::Breathe {
+                color,
+                period_ms,
+                min,
+                max,
+                step_ms,
+            });
+        }
     }
 }
 

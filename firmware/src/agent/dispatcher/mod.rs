@@ -23,7 +23,12 @@ fn rgb(channels: [u8; 3]) -> Rgb {
 }
 
 fn idle_color() -> Rgb {
-    rgb(crate::config::snapshot().led.idle)
+    let led = crate::config::snapshot().led;
+    if crate::board::bringup::is_degraded() {
+        rgb(led.warn)
+    } else {
+        rgb(led.idle)
+    }
 }
 
 fn wake_color() -> Rgb {

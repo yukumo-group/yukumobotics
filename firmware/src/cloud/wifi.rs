@@ -30,17 +30,17 @@ fn cached_timeout() -> Duration {
     Duration::from_millis(crate::config::snapshot().wifi.cached_connect_timeout_ms as u64)
 }
 const DHCP_TIMEOUT: Duration = Duration::from_secs(15);
+const STARTUP_ATTEMPTS: u32 = 8;
 
 pub fn connect_wifi(
     wifi: &mut BlockingWifi<EspWifi<'static>>,
     nvs: EspDefaultNvsPartition,
     sys_loop: &EspSystemEventLoop,
-) {
+) -> Result<(), String> {
     let ssid = secrets::wifi_ssid();
-    assert!(
-        !ssid.is_empty(),
-        "WIFI_SSID missing: copy firmware/.env.example to firmware/.env and rebuild"
-    );
+    if ssid.is_empty() {
+        return Err("WIFI_SSID missing: set it in firmware/.env or the config page".into());
+    }
 
     let mut cache = ApCache::open(nvs);
     let mut channel = cache.load_channel();
@@ -54,13 +54,13 @@ pub fn connect_wifi(
                 event_reason.store(details.reason().into(), Ordering::Relaxed);
             }
         })
-        .unwrap();
+        .map_err(|err| format!("wifi subscribe: {err}"))?;
     let wait = Wait::new::<WifiEvent>(sys_loop)
-        .unwrap()
+        .map_err(|err| format!("wifi wait: {err}"))?
         .also::<IpEvent>(sys_loop)
-        .unwrap();
-    apply_config(wifi, channel);
-    wifi.start().unwrap();
+        .map_err(|err| format!("ip wait: {err}"))?;
+    apply_config(wifi, channel).map_err(|err| format!("wifi config: {err}"))?;
+    wifi.start().map_err(|err| format!("wifi start: {err}"))?;
     if let Err(err) = wifi.wifi_mut().set_power_save(PowerSaveMode::None) {
         warn!("Wi-Fi power save disable failed: {err}");
     }
@@ -113,23 +113,35 @@ pub fn connect_wifi(
                 started.elapsed()
             );
             remember_ap(wifi, &mut cache);
-            return;
+            return Ok(());
         }
 
+        if attempt >= STARTUP_ATTEMPTS {
+            return Err(format!("Wi-Fi failed after {attempt} attempts"));
+        }
         thread::sleep(retry_delay());
         if channel.take().is_some() {
             info!("Wi-Fi retry without cached channel");
-            apply_config(wifi, None);
+            apply_config(wifi, None).map_err(|err| format!("wifi config: {err}"))?;
         }
     }
 }
 
-pub(crate) fn apply_config(wifi: &mut BlockingWifi<EspWifi<'static>>, channel: Option<u8>) {
+pub(crate) fn apply_config(
+    wifi: &mut BlockingWifi<EspWifi<'static>>,
+    channel: Option<u8>,
+) -> Result<(), String> {
     let ssid = secrets::wifi_ssid();
     let pass = secrets::wifi_pass();
     let configuration = Configuration::Client(ClientConfiguration {
-        ssid: ssid.as_str().try_into().expect("SSID 最长 32 字节"),
-        password: pass.as_str().try_into().expect("密码最长 64 字节"),
+        ssid: ssid
+            .as_str()
+            .try_into()
+            .map_err(|_| "SSID longer than 32 bytes".to_string())?,
+        password: pass
+            .as_str()
+            .try_into()
+            .map_err(|_| "WIFI_PASS longer than 64 bytes".to_string())?,
         auth_method: if pass.is_empty() {
             AuthMethod::None
         } else {
@@ -139,7 +151,8 @@ pub(crate) fn apply_config(wifi: &mut BlockingWifi<EspWifi<'static>>, channel: O
         scan_method: ScanMethod::FastScan,
         ..Default::default()
     });
-    wifi.set_configuration(&configuration).unwrap();
+    wifi.set_configuration(&configuration)
+        .map_err(|err| format!("wifi set_configuration: {err}"))
 }
 
 fn remember_ap(wifi: &BlockingWifi<EspWifi<'static>>, cache: &mut ApCache) {

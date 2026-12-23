@@ -35,7 +35,11 @@ pub fn start() -> Result<(), String> {
     server
         .fn_handler("/", Method::Get, |request| {
             request
-                .into_response(200, Some("OK"), &[("Content-Type", "text/html; charset=utf-8")])?
+                .into_response(
+                    200,
+                    Some("OK"),
+                    &[("Content-Type", "text/html; charset=utf-8")],
+                )?
                 .write_all(PAGE.as_bytes())?;
             Ok::<(), esp_idf_svc::io::EspIOError>(())
         })
@@ -73,7 +77,11 @@ pub fn start() -> Result<(), String> {
             match apply_json(&body) {
                 Ok(message) => {
                     request
-                        .into_response(200, Some("OK"), &[("Content-Type", "text/plain; charset=utf-8")])?
+                        .into_response(
+                            200,
+                            Some("OK"),
+                            &[("Content-Type", "text/plain; charset=utf-8")],
+                        )?
                         .write_all(message.as_bytes())?;
                 }
                 Err(err) => {
@@ -101,7 +109,8 @@ fn current_web() -> WebConfig {
 fn apply_json(body: &[u8]) -> Result<String, String> {
     let next: WebConfig = serde_json::from_slice(body).map_err(|err| format!("json: {err}"))?;
     super::validate::check(&next.runtime)?;
-    let pins_changed = runtime::snapshot().pins != next.runtime.pins;
+    let live = runtime::snapshot();
+    let reboot_needed = live.pins != next.runtime.pins || live.devices != next.runtime.devices;
     let old_secrets = secrets::snapshot();
     let merged = old_secrets.merge_form(&next.secrets)?;
     let wifi_changed = old_secrets.wifi_changed(&merged);
@@ -122,8 +131,8 @@ fn apply_json(body: &[u8]) -> Result<String, String> {
     }
     runtime::replace(next.runtime)?;
     aqtk10::apply_dev_key_now();
-    if pins_changed {
-        Ok("已保存，针脚需重启".into())
+    if reboot_needed {
+        Ok("已保存，针脚和硬件开关需重启".into())
     } else {
         Ok("已保存".into())
     }

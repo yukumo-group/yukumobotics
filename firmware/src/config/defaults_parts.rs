@@ -38,6 +38,7 @@ pub fn led_defaults() -> LedRuntime {
         wake: led::WAKE,
         busy: led::BUSY,
         error: led::ERROR,
+        warn: led::WARN,
         boot_breathe_period_ms: led::BOOT_BREATHE_PERIOD_MS,
         listen_breathe_period_ms: led::LISTEN_BREATHE_PERIOD_MS,
         breathe_step_ms: led::BREATHE_STEP_MS,

@@ -86,6 +86,8 @@ function panelHtml(section, data) {
 
 function render(data) {
   cfg = data;
+  cfg.devices = cfg.devices || {};
+  cfg.pins = cfg.pins || {};
   const ids = [];
   let tabs = '';
   let panels = '';

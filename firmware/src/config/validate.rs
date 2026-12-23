@@ -15,7 +15,7 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     if cfg.web_port == 0 {
         return Err("web_port must be 1-65535".into());
     }
-    validate_pins::check(&cfg.pins)?;
+    validate_pins::check(&cfg.pins, &cfg.devices)?;
     check_prompts(cfg)?;
     if cfg.deepseek.model.trim().is_empty() {
         return Err("model empty".into());

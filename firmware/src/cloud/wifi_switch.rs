@@ -38,7 +38,7 @@ pub fn reconnect() -> Result<(), String> {
     let mut last = "wifi connect failed".to_string();
     for attempt in 1..=ATTEMPTS {
         let _ = slot.disconnect();
-        apply_config(&mut slot, None);
+        apply_config(&mut slot, None)?;
         let _ = slot.start();
         match try_connect(&mut slot, sys_loop) {
             Ok(()) => {

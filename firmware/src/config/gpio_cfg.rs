@@ -41,20 +41,39 @@ pub fn defaults() -> PinsRuntime {
     }
 }
 
-pub fn assigned(pins: &PinsRuntime) -> [(&'static str, u8, bool); 13] {
-    [
-        ("led", pins.led, true),
-        ("boot", pins.boot, false),
-        ("i2c_sda", pins.i2c_sda, true),
-        ("i2c_scl", pins.i2c_scl, true),
-        ("mpr121_irq", pins.mpr121_irq, false),
-        ("mpu6050_int", pins.mpu6050_int, false),
-        ("pca9685_oe", pins.pca9685_oe, true),
-        ("inmp441_sck", pins.inmp441_sck, true),
-        ("inmp441_ws", pins.inmp441_ws, true),
-        ("inmp441_sd", pins.inmp441_sd, false),
-        ("max98357a_bclk", pins.max98357a_bclk, true),
-        ("max98357a_lrc", pins.max98357a_lrc, true),
-        ("max98357a_din", pins.max98357a_din, true),
-    ]
+pub fn assigned(
+    pins: &PinsRuntime,
+    devices: &super::devices_cfg::DevicesRuntime,
+) -> Vec<(&'static str, u8, bool)> {
+    let mut pins_out = Vec::new();
+    if devices.ws2812 {
+        pins_out.push(("led", pins.led, true));
+    }
+    if devices.boot {
+        pins_out.push(("boot", pins.boot, false));
+    }
+    if devices.i2c_needed() {
+        pins_out.push(("i2c_sda", pins.i2c_sda, true));
+        pins_out.push(("i2c_scl", pins.i2c_scl, true));
+    }
+    if devices.mpr121 {
+        pins_out.push(("mpr121_irq", pins.mpr121_irq, false));
+    }
+    if devices.mpu6050 {
+        pins_out.push(("mpu6050_int", pins.mpu6050_int, false));
+    }
+    if devices.pca9685 {
+        pins_out.push(("pca9685_oe", pins.pca9685_oe, true));
+    }
+    if devices.inmp441 {
+        pins_out.push(("inmp441_sck", pins.inmp441_sck, true));
+        pins_out.push(("inmp441_ws", pins.inmp441_ws, true));
+        pins_out.push(("inmp441_sd", pins.inmp441_sd, false));
+    }
+    if devices.max98357a {
+        pins_out.push(("max98357a_bclk", pins.max98357a_bclk, true));
+        pins_out.push(("max98357a_lrc", pins.max98357a_lrc, true));
+        pins_out.push(("max98357a_din", pins.max98357a_din, true));
+    }
+    pins_out
 }

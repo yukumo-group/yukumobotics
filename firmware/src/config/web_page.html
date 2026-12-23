@@ -15,6 +15,14 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 body.show-adv .tab-group.advanced { display: flex; }
 .tab-group-name { color: #666; font-size: 12px; margin-right: 2px; }
 .note { color: #8a3b00; font-size: 12px; line-height: 1.4; }
+.device-group { border: 1px solid #ddd; padding: 8px 10px; margin: 10px 0; }
+.device-group.off { background: #e6e6e6; color: #555; }
+.device-group.off input:not([type=checkbox]) { background: #f0f0f0; color: #555; }
+.device-off { display: none; margin: 0 0 8px; color: #666; font-size: 12px; line-height: 1.4; }
+.device-group.off .device-off { display: block; }
+.device-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.device-head h3 { font-size: 1rem; margin: 0; flex: 1; }
+.device-head label { display: flex; align-items: center; gap: 6px; margin: 0; }
 .history-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
 .history { white-space: pre-wrap; font: inherit; font-size: 13px; max-height: 240px; overflow: auto; border: 1px solid #ccc; padding: 8px; margin: 0; background: #fafafa; }
 .tabs button, button, input, textarea {
@@ -62,7 +70,7 @@ textarea { min-height: 140px; max-width: 100%; resize: vertical; }
 </head>
 <body>
 <h1>fumo 局域网配置</h1>
-<p>保存后写入板上 NVS。超时和提示词下一轮生效。网页端口和针脚改完需重启。密钥留空表示保持原值。改 Wi-Fi 会先试连，失败则回到原来的网络。角色提示在 Agent 页。针脚、工具和上下文在高级设置里。</p>
+<p>保存后写入板上 NVS。超时和提示词下一轮生效。网页端口、针脚和硬件开关保存完需重启。密钥留空表示保持原值。改 Wi-Fi 会先试连，失败则回到原来的网络。角色提示在 Agent 页。针脚、工具和上下文在高级设置里。</p>
 <div id="form"></div>
 <p id="actions">
 <button id="save">保存</button>

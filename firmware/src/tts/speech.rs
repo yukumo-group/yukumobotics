@@ -9,8 +9,8 @@ use crate::audio::playback::PlaybackHandle;
 
 #[derive(Clone)]
 pub struct SpeechEngine {
-    playback: PlaybackHandle,
-    synth: SynthHandle,
+    playback: Option<PlaybackHandle>,
+    synth: Option<SynthHandle>,
     live_turn: Arc<AtomicU32>,
 }
 
@@ -19,22 +19,38 @@ impl SpeechEngine {
         let playback = PlaybackHandle::start(amp)?;
         let synth = SynthHandle::start(playback.clone())?;
         Ok(Self {
-            playback,
-            synth,
+            playback: Some(playback),
+            synth: Some(synth),
             live_turn: Arc::new(AtomicU32::new(0)),
         })
     }
 
+    pub fn offline() -> Self {
+        Self {
+            playback: None,
+            synth: None,
+            live_turn: Arc::new(AtomicU32::new(0)),
+        }
+    }
+
     pub fn begin_turn(&self, turn_id: u32) {
         self.live_turn.store(turn_id, Ordering::Relaxed);
-        self.playback.begin_turn(turn_id);
-        self.synth.begin_turn(turn_id);
+        if let Some(playback) = &self.playback {
+            playback.begin_turn(turn_id);
+        }
+        if let Some(synth) = &self.synth {
+            synth.begin_turn(turn_id);
+        }
     }
 
     pub fn interrupt(&self) {
         self.live_turn.store(0, Ordering::Relaxed);
-        self.playback.interrupt();
-        self.synth.interrupt();
+        if let Some(playback) = &self.playback {
+            playback.interrupt();
+        }
+        if let Some(synth) = &self.synth {
+            synth.interrupt();
+        }
     }
 
     pub fn live_turn(&self) -> u32 {
@@ -42,20 +58,28 @@ impl SpeechEngine {
     }
 
     pub fn is_playing(&self) -> bool {
-        self.playback.is_playing()
+        self.playback
+            .as_ref()
+            .is_some_and(PlaybackHandle::is_playing)
     }
 
     pub fn submit_koe(&self, koe: &str) -> Result<(), String> {
-        self.synth.submit(self.live_turn(), koe)
+        let Some(synth) = &self.synth else {
+            return Err("amplifier unavailable".into());
+        };
+        synth.submit(self.live_turn(), koe)
     }
 
     pub fn wait_done(&self) -> Result<(), String> {
+        let (Some(synth), Some(playback)) = (&self.synth, &self.playback) else {
+            return Ok(());
+        };
         let turn_id = self.live_turn();
         let timeout = crate::config::live::drain_timeout_ms();
-        self.synth.wait_idle(timeout)?;
+        synth.wait_idle(timeout)?;
         if turn_id == 0 || turn_id != self.live_turn() {
             return Ok(());
         }
-        self.playback.wait_idle(timeout)
+        playback.wait_idle(timeout)
     }
 }
