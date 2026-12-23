@@ -40,6 +40,11 @@ path = "./src/bin/mpu6050_demo.rs"
 harness = false
 
 [[bin]]
+name = "ld017_demo"
+path = "./src/bin/ld017_demo.rs"
+harness = false
+
+[[bin]]
 name = "wifi_demo"
 path = "./src/bin/wifi_demo.rs"
 harness = false

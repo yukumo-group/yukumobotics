@@ -1,6 +1,7 @@
 pub mod boot;
 pub mod bringup;
 pub mod gpio_map;
+pub mod ld017;
 pub mod mpr121;
 pub mod mpu6050;
 pub mod pca9685;

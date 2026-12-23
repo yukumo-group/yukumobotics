@@ -1,4 +1,4 @@
-# 当前接线 · 2026-12-22
+# 当前接线 · 2026-12-23
 
 台架与固件按本表连接。数字为 ESP32-S3 GPIO。模块针序以实物丝印为准。Rev.A KiCad 仍保留上一版网络，投板前按本表改原理图。
 
@@ -80,6 +80,28 @@ SD 按模块默认偏置，本表不另接。
 
 模块标称 3–5 V，板载 LDO。台架用 3.3 V。参数见 [板级说明](MODULES.md#gy-521--mpu-6050--mk024779)。
 
+## HLK-LD017
+
+两颗模块的 I²C 地址都是 0x28，不能挂在同一条总线上。雷达 A 复用现有 SCL GPIO4、SDA GPIO5，可与 MPU6050、MPR121、PCA9685 同线。雷达 B 使用独立 I2C1。OUT 和雷达 B 的 I²C 避开已占用针脚。供电只用 3.3 V，不要接 5 V。两颗天线保持平行，不要对射，间距大于 1 m。
+
+### 雷达 A
+
+| 模块脚 | 连接 |
+|---|---|
+| VIN / GND | 3.3 V / GND |
+| OUT | GPIO11 |
+| P2/SCK | GPIO4，共用 SCL |
+| P3/SDA | GPIO5，共用 SDA |
+
+### 雷达 B
+
+| 模块脚 | 连接 |
+|---|---|
+| VIN / GND | 3.3 V / GND |
+| OUT | GPIO14 |
+| P2/SCK | GPIO12，I2C1 SCL |
+| P3/SDA | GPIO13，I2C1 SDA |
+
 ## 按程序核对
 
 | 程序 | 使用的接口 |
@@ -92,5 +114,6 @@ SD 按模块默认偏置，本表不另接。
 | push_to_talk | INMP441、MAX98357A、BOOT、WS2812 |
 | pca9685_demo | I²C、PCA9685 OE |
 | mpu6050_demo | I²C、MPU6050 INT、WS2812 |
+| ld017_demo | 雷达 A 共用 I²C 与 GPIO11；雷达 B 用 I2C1 与 GPIO12/13/14；WS2812 |
 
 固件入口说明见 [FIRMWARE.md](../software/FIRMWARE.md)。

@@ -50,6 +50,14 @@ max98357a_bclk = 6
 max98357a_lrc = 7
 # MAX98357A I2S 数据输入。
 max98357a_din = 8
+# 雷达 A 感应输出。高电平表示有移动。避开已占用针脚。
+ld017_a_out = 11
+# 雷达 B 感应输出。高电平表示有移动。
+ld017_b_out = 14
+# 雷达 B 独立 I2C 数据线。两颗 LD017 地址都是 0x28，不能共用现有总线。
+ld017_b_sda = 13
+# 雷达 B 独立 I2C 时钟线。
+ld017_b_scl = 12
 
 # 麦克风、功放和共用采样参数。
 [audio]
@@ -285,6 +293,25 @@ touch_threshold = 12
 # 释放判定阈值。应小于 touch_threshold，形成回差。
 release_threshold = 6
 
+# HLK-LD017 5.8 GHz 雷达。片内 AT5812，地址固定 0x28。
+[board.ld017]
+# LD017 7 位 I2C 地址。协议固定为 0x28，两颗不能挂同一总线。
+addr = 0x28
+# 感应阈值，范围 11-1023。数值越大，感应距离越近。低于 11 容易自激。
+delta = 200
+# 第一级增益档，范围 0-12。数值越大，增益越小。手册建议 3-9。
+gain = 3
+# 感应基底时间，单位 ms。总高电平约等于该值加 keep_ms。
+trigger_base_ms = 500
+# 感应保持时间，单位 ms。手册默认感应输出约 2 s。
+trigger_keep_ms = 2000
+# 输出回低后的保护时间，单位 ms。这段时间不再感应。
+protect_ms = 1000
+# 上电自检时间，单位 ms。手册默认约 2 s。
+self_check_ms = 2000
+# 雷达 B 独立 I2C 速率，单位 kHz。模块最高 400。
+i2c_baud_khz = 100
+
 # SG90 舵机脉宽与逻辑角度。
 [board.sg90]
 # 这只试验舵机的最小脉宽，单位 µs，对应当前逻辑 0°。
@@ -427,6 +454,23 @@ task_stack = 16384
 repeats = 8
 # 合成线程栈，单位字节。与 aqtk10_demo 相同。
 task_stack = 16384
+
+# ld017_demo 双雷达感应灯。
+[demo.ld017]
+# 轮询两颗 OUT 的间隔，单位 ms。
+poll_interval_ms = 50
+# 串口打印两颗 OUT 电平的间隔，单位 ms。
+log_every_ms = 500
+# 等待上电自检结束的上限，单位 ms。超时后仍继续轮询。
+self_check_wait_ms = 3500
+# 两颗都静默时的灯色，RGB。
+idle = [0, 0, 24]
+# 仅雷达 A 感应时的灯色，RGB。
+radar_a = [0, 32, 0]
+# 仅雷达 B 感应时的灯色，RGB。
+radar_b = [0, 0, 32]
+# 两颗同时感应时的灯色，RGB。
+both = [0, 32, 32]
 
 # 可操作舵机列表。运行时网页可改，最多 16 项。默认四轴对应 Fumobotics 样例。
 # 脉宽限位与 pca9685_demo 相同：500 / 1600 / 2800 µs。
