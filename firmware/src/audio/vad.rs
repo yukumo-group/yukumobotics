@@ -1,20 +1,13 @@
-//! 唤醒后按能量 VAD 截取一句 PCM16，缓冲放在 PSRAM。
+//! 能量 VAD：待命估底噪，唤醒后按静音、转写稳定或超时截句。
 
-use std::mem::{align_of, size_of};
-use std::ops::{Deref, DerefMut};
-use std::ptr::NonNull;
-use std::slice;
 use std::time::{Duration, Instant};
 
-use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM, heap_caps_free, heap_caps_malloc};
 use log::info;
 
-use super::inmp441::{Inmp441Stream, pcm24_to_pcm16};
-use crate::config::{audio, utterance};
+use super::record::{SAMPLE_RATE, SharedPcm};
+use crate::config::utterance;
 
-pub const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
 const MAX_RECORD_SECONDS: usize = utterance::MAX_RECORD_SECONDS;
-pub const MAX_SAMPLES: usize = SAMPLE_RATE as usize * MAX_RECORD_SECONDS;
 const BLOCK_SAMPLES: usize = utterance::BLOCK_SAMPLES;
 const SPEECH_BLOCKS: u32 = utterance::SPEECH_BLOCKS as u32;
 const START_IGNORE_BLOCKS: usize = utterance::START_IGNORE_BLOCKS;
@@ -23,57 +16,9 @@ const MIN_RECORD: Duration = Duration::from_millis(utterance::MIN_RECORD_MS as u
 const SILENCE_END: Duration = Duration::from_millis(utterance::SILENCE_END_MS as u64);
 const ASR_STABLE_END: Duration = Duration::from_millis(utterance::ASR_STABLE_END_MS as u64);
 const NO_SPEECH: Duration = Duration::from_millis(utterance::NO_SPEECH_MS as u64);
+const FOLLOW_UP_NO_TEXT: Duration = Duration::from_millis(utterance::FOLLOW_UP_NO_TEXT_MS as u64);
 const MIN_SPEECH_MARGIN: u32 = utterance::MIN_SPEECH_MARGIN;
 const CONTINUE_MARGIN: u32 = utterance::CONTINUE_MARGIN;
-
-pub struct PsramPcmBuffer {
-    ptr: NonNull<i16>,
-    len: usize,
-}
-
-impl PsramPcmBuffer {
-    pub fn allocate(max_samples: usize) -> Option<Self> {
-        let bytes = max_samples.checked_mul(size_of::<i16>())?;
-        let raw = unsafe { heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) };
-        if raw.is_null() {
-            return None;
-        }
-        assert!(
-            (raw as usize).is_multiple_of(align_of::<i16>()),
-            "unaligned PSRAM allocation"
-        );
-        unsafe {
-            std::ptr::write_bytes(raw.cast::<u8>(), 0, bytes);
-        }
-        let ptr = NonNull::new(raw.cast::<i16>())?;
-        Some(Self {
-            ptr,
-            len: max_samples,
-        })
-    }
-}
-
-impl Deref for PsramPcmBuffer {
-    type Target = [i16];
-
-    fn deref(&self) -> &[i16] {
-        unsafe { slice::from_raw_parts(self.ptr.as_ptr(), self.len) }
-    }
-}
-
-impl DerefMut for PsramPcmBuffer {
-    fn deref_mut(&mut self) -> &mut [i16] {
-        unsafe { slice::from_raw_parts_mut(self.ptr.as_ptr(), self.len) }
-    }
-}
-
-impl Drop for PsramPcmBuffer {
-    fn drop(&mut self) {
-        unsafe {
-            heap_caps_free(self.ptr.as_ptr().cast());
-        }
-    }
-}
 
 pub struct Utterance {
     pub samples: usize,
@@ -90,6 +35,7 @@ pub struct AmbientNoise {
     blocks_since_sample: usize,
     sample_every_blocks: usize,
     sampled_once: bool,
+    idle_floor: u32,
 }
 
 impl AmbientNoise {
@@ -106,6 +52,7 @@ impl AmbientNoise {
             blocks_since_sample: 0,
             sample_every_blocks,
             sampled_once: false,
+            idle_floor: MIN_SPEECH_MARGIN,
         }
     }
 
@@ -130,6 +77,7 @@ impl AmbientNoise {
             && self.window_count == START_IGNORE_BLOCKS
         {
             self.noise = noise_from_ignore(&self.window);
+            self.idle_floor = self.noise;
             self.window_count = 0;
             self.blocks_since_sample = 0;
             self.sampled_once = true;
@@ -137,7 +85,7 @@ impl AmbientNoise {
     }
 
     pub fn level(&self) -> u32 {
-        self.noise.max(1)
+        self.noise.max(self.idle_floor).max(1)
     }
 
     fn is_ambient(&self, mean_abs: u32) -> bool {
@@ -175,6 +123,8 @@ pub struct VadCapture<'a> {
     threshold: u32,
     finished: bool,
     end_reason: &'static str,
+    publisher: Option<SharedPcm>,
+    no_text_limit: Option<Duration>,
 }
 
 impl<'a> VadCapture<'a> {
@@ -198,11 +148,18 @@ impl<'a> VadCapture<'a> {
             threshold: speech_threshold(noise),
             finished: false,
             end_reason: "max",
+            publisher: None,
+            no_text_limit: None,
         }
     }
 
-    pub fn push_pcm24(&mut self, sample: i32) {
-        self.push_pcm16(pcm24_to_pcm16(sample));
+    pub fn set_follow_up(&mut self, follow_up: bool) {
+        self.no_text_limit = follow_up.then_some(FOLLOW_UP_NO_TEXT);
+    }
+
+    pub fn set_publisher(&mut self, publisher: SharedPcm) {
+        self.publisher = Some(publisher);
+        self.publish_written();
     }
 
     pub fn push_pcm16(&mut self, pcm: i16) {
@@ -211,6 +168,7 @@ impl<'a> VadCapture<'a> {
         }
         self.buf[self.recorded] = pcm;
         self.recorded += 1;
+        self.publish_written();
         self.block_sum = self.block_sum.saturating_add(pcm.unsigned_abs() as u32);
         self.block_len += 1;
         if self.block_len < BLOCK_SAMPLES {
@@ -225,12 +183,10 @@ impl<'a> VadCapture<'a> {
         }
     }
 
-    /// AFE VAD 已确认说话时，直接记为听到人声，避免能量阈值漏掉轻声。
-    pub fn note_afe_speech(&mut self, speech: bool) {
-        if speech {
-            self.heard_speech = true;
-            self.last_speech = Instant::now();
-        }
+    /// 唤醒预卷标记本轮已开始。句尾静音仍由能量 VAD 判断。
+    pub fn mark_started(&mut self) {
+        self.heard_speech = true;
+        self.last_speech = Instant::now();
     }
 
     pub fn poll_timeout(&mut self) {
@@ -244,6 +200,8 @@ impl<'a> VadCapture<'a> {
             self.mark_finished("silence");
         } else if self.asr_stable_elapsed() {
             self.mark_finished("asr");
+        } else if self.no_text_elapsed() {
+            self.mark_finished("notext");
         } else if elapsed >= Duration::from_secs(MAX_RECORD_SECONDS as u64)
             || self.recorded >= self.buf.len()
         {
@@ -268,12 +226,12 @@ impl<'a> VadCapture<'a> {
         self.finished
     }
 
-    pub fn heard_speech(&self) -> bool {
-        self.heard_speech
+    pub fn recorded(&self) -> usize {
+        self.recorded
     }
 
-    pub fn pcm(&self) -> &[i16] {
-        &self.buf[..self.recorded]
+    pub fn heard_speech(&self) -> bool {
+        self.heard_speech
     }
 
     pub fn finish(self) -> Utterance {
@@ -297,6 +255,12 @@ impl<'a> VadCapture<'a> {
         if !self.finished {
             self.finished = true;
             self.end_reason = reason;
+        }
+    }
+
+    fn publish_written(&self) {
+        if let Some(publisher) = &self.publisher {
+            publisher.publish(self.recorded);
         }
     }
 
@@ -345,11 +309,32 @@ impl<'a> VadCapture<'a> {
             self.mark_finished("silence");
         } else if self.asr_stable_elapsed() {
             self.mark_finished("asr");
+        } else if self.no_text_elapsed() {
+            self.mark_finished("notext");
         } else if !self.heard_speech && elapsed >= NO_SPEECH {
             self.mark_finished("nospeech");
         } else if elapsed >= Duration::from_secs(MAX_RECORD_SECONDS as u64) {
             self.mark_finished("max");
         }
+    }
+
+    fn no_text_elapsed(&self) -> bool {
+        if !self.asr_text.is_empty() {
+            return false;
+        }
+        let Some(limit) = self.no_text_limit else {
+            return false;
+        };
+        let elapsed = self.started.elapsed();
+        if elapsed < limit {
+            return false;
+        }
+        // 跟听里用户已经开口时，等能量静音或转写稳定，避免半句话被 4 秒无文本截断。
+        // 能量一直起伏但始终没有识别文本时，仍按无人说话时限结束，防止跟听挂住。
+        if self.heard_speech && self.last_speech.elapsed() < SILENCE_END && elapsed < NO_SPEECH {
+            return false;
+        }
+        true
     }
 
     fn asr_stable_elapsed(&self) -> bool {
@@ -361,22 +346,6 @@ impl<'a> VadCapture<'a> {
         };
         self.started.elapsed() >= MIN_RECORD && changed.elapsed() >= ASR_STABLE_END
     }
-}
-
-/// 从当前麦克风流录音，直到静音、超时或缓冲写满。
-pub fn record_utterance(
-    stream: &mut Inmp441Stream<'_>,
-    scratch: &mut [u8],
-    buf: &mut [i16],
-) -> Utterance {
-    let mut capture = VadCapture::new(buf, MIN_SPEECH_MARGIN);
-    while !capture.finished() {
-        stream
-            .read_samples(scratch, |sample| capture.push_pcm24(sample))
-            .unwrap();
-        capture.poll_timeout();
-    }
-    capture.finish()
 }
 
 fn noise_from_ignore(levels: &[u32; START_IGNORE_BLOCKS]) -> u32 {

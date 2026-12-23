@@ -54,11 +54,6 @@ name = "aqtk10_bench"
 path = "./src/bin/aqtk10_bench.rs"
 harness = false
 
-[[bin]]
-name = "afe_demo"
-path = "./src/bin/afe_demo.rs"
-harness = false
-
 [lib]
 harness = false
 
@@ -82,7 +77,6 @@ extra_components = [
     { remote_component = { name = "espressif/esp_websocket_client", version = "1.4.0" } },
     { component_dirs = ["components/micro_wake_word"] },
     { component_dirs = ["components/aquestalk10"] },
-    { component_dirs = ["components/esp_afe"] },
 ]
 
 [profile.release]

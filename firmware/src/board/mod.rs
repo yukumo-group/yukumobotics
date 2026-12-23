@@ -1,3 +1,4 @@
+pub mod boot;
 pub mod mpr121;
 pub mod mpu6050;
 pub mod pca9685;

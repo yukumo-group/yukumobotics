@@ -77,13 +77,7 @@ impl Dialog {
         self.history.push(Message::user(user_text));
         let text = {
             let mut speak = EngineSpeak(&self.speech);
-            turn::run_turn(
-                &mut self.history,
-                &self.registry,
-                led,
-                &mut speak,
-                &cancel,
-            )
+            turn::run_turn(&mut self.history, &self.registry, led, &mut speak, &cancel)
         };
         let text = match text {
             Ok(text) => text,

@@ -1,3 +1,7 @@
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::thread;
+use std::time::{Duration, Instant};
+
 use esp_idf_svc::hal::gpio::OutputPin;
 use esp_idf_svc::hal::rmt::config::{TransmitConfig, TxChannelConfig};
 use esp_idf_svc::hal::rmt::encoder::{BytesEncoder, BytesEncoderConfig};
@@ -51,6 +55,9 @@ pub struct Ws2812<'d> {
     channel: TxChannelDriver<'d>,
     encoder: BytesEncoder,
 }
+
+// RMT encoder 里有裸指针。启动后只由灯效线程独占使用，因此可以移到该线程。
+unsafe impl Send for Ws2812<'_> {}
 
 impl<'d> Ws2812<'d> {
     /// 使用 20 MHz RMT 时钟（1 tick = 50 ns）初始化 WS2812 驱动：
@@ -109,6 +116,98 @@ impl<'d> Ws2812<'d> {
         std::thread::sleep(std::time::Duration::from_millis(1));
         Ok(())
     }
+}
+
+#[derive(Clone, Copy)]
+enum LedCmd {
+    Solid(Rgb),
+    Breathe {
+        color: Rgb,
+        period_ms: u32,
+        min: u8,
+        max: u8,
+        step_ms: u32,
+    },
+}
+
+/// 后台刷新 WS2812。启动呼吸和听音快呼吸不依赖主循环。
+#[derive(Clone)]
+pub struct LedHandle {
+    tx: Sender<LedCmd>,
+}
+
+impl LedHandle {
+    pub fn start(mut led: Ws2812<'static>) -> Result<Self, String> {
+        let (tx, rx) = mpsc::channel();
+        thread::Builder::new()
+            .name("ws2812".into())
+            .stack_size(4096)
+            .spawn(move || led_loop(&mut led, rx))
+            .map_err(|err| format!("ws2812 thread: {err}"))?;
+        Ok(Self { tx })
+    }
+
+    pub fn solid(&self, color: Rgb) {
+        let _ = self.tx.send(LedCmd::Solid(color));
+    }
+
+    pub fn breathe(&self, color: Rgb, period_ms: u32, min: u8, max: u8, step_ms: u32) {
+        let _ = self.tx.send(LedCmd::Breathe {
+            color,
+            period_ms,
+            min,
+            max,
+            step_ms,
+        });
+    }
+}
+
+fn led_loop(led: &mut Ws2812<'static>, rx: Receiver<LedCmd>) {
+    let mut cmd = LedCmd::Solid(Rgb::OFF);
+    let mut started = Instant::now();
+    apply_led(led, cmd, started);
+    loop {
+        let wait = match cmd {
+            LedCmd::Solid(_) => Duration::from_millis(200),
+            LedCmd::Breathe { step_ms, .. } => Duration::from_millis(step_ms.max(1) as u64),
+        };
+        match rx.recv_timeout(wait) {
+            Ok(next) => {
+                cmd = next;
+                started = Instant::now();
+                apply_led(led, cmd, started);
+            }
+            Err(RecvTimeoutError::Timeout) => apply_led(led, cmd, started),
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
+    }
+}
+
+fn apply_led(led: &mut Ws2812<'static>, cmd: LedCmd, started: Instant) {
+    let color = match cmd {
+        LedCmd::Solid(color) => color,
+        LedCmd::Breathe {
+            color,
+            period_ms,
+            min,
+            max,
+            ..
+        } => {
+            let level = breathe_level(started.elapsed().as_millis() as u32, period_ms, min, max);
+            scale_rgb(color, level, max)
+        }
+    };
+    let _ = led.set_rgb(color);
+}
+
+fn scale_rgb(color: Rgb, level: u8, max: u8) -> Rgb {
+    let max = u16::from(max.max(1));
+    let level = u16::from(level);
+    Rgb::new(
+        ((u16::from(color.r) * level) / max) as u8,
+        ((u16::from(color.g) * level) / max) as u8,
+        ((u16::from(color.b) * level) / max) as u8,
+    )
 }
 
 /// 三角波呼吸亮度。`elapsed_ms` 为启动后经过的毫秒。

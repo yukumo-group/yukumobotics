@@ -1,9 +1,9 @@
-pub mod afe;
 pub mod capture;
+pub mod frame;
 pub mod inmp441;
 pub mod level;
 pub mod max98357a;
 pub mod pcm;
 pub mod playback;
-pub mod reference;
-pub mod utterance;
+pub mod record;
+pub mod vad;

@@ -4,14 +4,14 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use log::{error, info};
 
 use super::max98357a::Max98357a;
 use super::pcm::PcmChunk;
-use super::reference::PlaybackReference;
 use crate::config::speech;
+use crate::thread::{self as fw_thread, ThreadConfig};
 
 struct Shared {
     queue: Mutex<VecDeque<PcmChunk>>,
@@ -31,7 +31,7 @@ pub struct PlaybackHandle {
 }
 
 impl PlaybackHandle {
-    pub fn start(amp: Max98357a<'static>, reference: PlaybackReference) -> Result<Self, String> {
+    pub fn start(amp: Max98357a<'static>) -> Result<Self, String> {
         let shared = Arc::new(Shared {
             queue: Mutex::new(VecDeque::new()),
             cv: Condvar::new(),
@@ -44,11 +44,12 @@ impl PlaybackHandle {
             started: Instant::now(),
         });
         let worker = Arc::clone(&shared);
-        thread::Builder::new()
-            .name("speech-play".into())
-            .stack_size(speech::PLAY_STACK as usize)
-            .spawn(move || play_loop(amp, worker, reference))
-            .map_err(|err| format!("play thread: {err}"))?;
+        fw_thread::spawn(
+            ThreadConfig::new("speech-play", speech::PLAY_STACK as usize)
+                .with_core(speech::PLAY_CORE as i32)
+                .with_prio(speech::PLAY_PRIO as usize),
+            move || play_loop(amp, worker),
+        )?;
         Ok(Self { shared })
     }
 
@@ -142,6 +143,12 @@ impl PlaybackHandle {
             return Ok(());
         }
         self.shared.expecting.store(false, Ordering::Relaxed);
+        drop(queue);
+        // 软件队列排空后，I2S DMA 里还有尾音。等喇叭播完再进入跟听。
+        thread::sleep(Duration::from_millis(speech::DMA_DRAIN_MS as u64));
+        if turn_id != self.live_turn() {
+            return Ok(());
+        }
         let first = self.shared.first_audio.lock().ok().and_then(|slot| *slot);
         info!(
             "play: idle underruns={} first_audio_ms={first:?}",
@@ -151,10 +158,9 @@ impl PlaybackHandle {
     }
 }
 
-fn play_loop(amp: Max98357a<'static>, shared: Arc<Shared>, reference: PlaybackReference) {
+fn play_loop(amp: Max98357a<'static>, shared: Arc<Shared>) {
     let mut source = PlaySource {
         shared: Arc::clone(&shared),
-        reference,
         current: Vec::new(),
         current_turn: 0,
         index: 0,
@@ -167,36 +173,36 @@ fn play_loop(amp: Max98357a<'static>, shared: Arc<Shared>, reference: PlaybackRe
         }
     };
     loop {
+        let started = Instant::now();
         if let Err(err) = stream.refill() {
             error!("play refill: {err}");
-            thread::sleep(std::time::Duration::from_millis(10));
+            thread::sleep(Duration::from_millis(10));
+            continue;
+        }
+        if started.elapsed() < Duration::from_millis(2) {
+            thread::sleep(Duration::from_millis(1));
         }
     }
 }
 
 struct PlaySource {
     shared: Arc<Shared>,
-    reference: PlaybackReference,
     current: Vec<i16>,
     current_turn: u32,
     index: usize,
 }
 
 impl PlaySource {
-    fn emit(&self, sample: i16) -> i16 {
-        self.reference.push(sample);
-        sample
-    }
-
     fn next_sample(&mut self) -> i16 {
-        if self.current_turn != 0 && self.current_turn != self.shared.live_turn.load(Ordering::Relaxed)
+        if self.current_turn != 0
+            && self.current_turn != self.shared.live_turn.load(Ordering::Relaxed)
         {
             self.drop_current();
         }
         if self.index < self.current.len() {
             let sample = self.current[self.index];
             self.index += 1;
-            return self.emit(sample);
+            return sample;
         }
         self.finish_chunk();
         if self.take_chunk() {
@@ -207,7 +213,7 @@ impl PlaySource {
         {
             self.shared.underruns.fetch_add(1, Ordering::Relaxed);
         }
-        self.emit(0)
+        0
     }
 
     fn drop_current(&mut self) {
@@ -226,7 +232,7 @@ impl PlaySource {
     }
 
     fn take_chunk(&mut self) -> bool {
-        let Ok(mut queue) = self.shared.queue.try_lock() else {
+        let Ok(mut queue) = self.shared.queue.lock() else {
             return false;
         };
         let live = self.shared.live_turn.load(Ordering::Relaxed);
@@ -234,14 +240,16 @@ impl PlaySource {
             if chunk.turn_id == 0 || chunk.turn_id != live {
                 continue;
             }
-            drop(queue);
-            self.shared.cv.notify_all();
+            // 先标正在播放再放锁，避免 wait_idle 在空队列且 playing=false 时提前返回。
             self.shared.playing.store(true, Ordering::Relaxed);
             self.shared.gap.store(false, Ordering::Relaxed);
+            drop(queue);
+            self.shared.cv.notify_all();
             if let Ok(mut first) = self.shared.first_audio.lock()
                 && first.is_none()
             {
                 *first = Some(self.shared.started.elapsed().as_millis());
+                crate::timing::log_first_audio();
             }
             self.current = chunk.samples;
             self.current_turn = chunk.turn_id;

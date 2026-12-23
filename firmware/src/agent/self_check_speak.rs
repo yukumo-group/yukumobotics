@@ -79,6 +79,13 @@ pub fn check_speak() -> Result<(), String> {
 
 pub fn check_stream_speak() -> Result<(), String> {
     let mut collect = StreamCollect::new();
+    if !collect.spoken_text().is_empty() {
+        return Err("spoken text should start empty".into());
+    }
+    collect.push(ChatEvent::TextDelta("你好。".into()));
+    if collect.spoken_text() != "你好。" {
+        return Err("spoken text missing".into());
+    }
     collect.push(ChatEvent::ToolDelta {
         index: 0,
         id: "call_a".into(),
@@ -94,8 +101,9 @@ pub fn check_stream_speak() -> Result<(), String> {
         name: String::new(),
         arguments: "{\"koe\":\"こんにちは。\"}".into(),
     });
-    if !collect.take_ready_speak().is_empty() {
-        return Err("speak submitted before next index".into());
+    let ready = collect.take_ready_speak();
+    if ready.len() != 1 || ready[0].id != "call_a" {
+        return Err("complete speak json should be ready".into());
     }
     collect.push(ChatEvent::ToolDelta {
         index: 1,
@@ -104,15 +112,42 @@ pub fn check_stream_speak() -> Result<(), String> {
         arguments: "{\"koe\":\"わたしわ。\"}".into(),
     });
     let ready = collect.take_ready_speak();
-    if ready.len() != 1 || ready[0].id != "call_a" {
-        return Err("previous speak not ready".into());
+    if ready.len() != 1 || ready[0].id != "call_b" {
+        return Err("second speak not ready".into());
     }
     collect.push(ChatEvent::Finished {
         reason: "tool_calls".into(),
     });
-    let ready = collect.take_ready_speak();
-    if ready.len() != 1 || ready[0].id != "call_b" {
-        return Err("final speak not ready".into());
+    if !collect.take_ready_speak().is_empty() {
+        return Err("speak submitted twice".into());
+    }
+    check_partial_speak()?;
+    Ok(())
+}
+
+fn check_partial_speak() -> Result<(), String> {
+    let mut collect = StreamCollect::new();
+    collect.push(ChatEvent::TextDelta("你好。".into()));
+    collect.push(ChatEvent::ToolDelta {
+        index: 0,
+        id: "call_p".into(),
+        name: "speak".into(),
+        arguments: "{\"koe\":\"ニーハオ'。ウォー".into(),
+    });
+    let flush = collect.peek_speak_flush();
+    if flush.len() != 1 || flush[0].delta != "ニーハオ'。" || flush[0].json_complete {
+        return Err("partial speak should flush first sentence".into());
+    }
+    collect.commit_speak_flush("call_p", flush[0].delta.len(), 1, false);
+    collect.push(ChatEvent::ToolDelta {
+        index: 0,
+        id: String::new(),
+        name: String::new(),
+        arguments: "{\"koe\":\"ニーハオ'。ウォー'ザイティン。\"}".into(),
+    });
+    let flush = collect.peek_speak_flush();
+    if flush.len() != 1 || flush[0].delta != "ウォー'ザイティン。" || !flush[0].json_complete {
+        return Err("complete speak should flush remainder".into());
     }
     Ok(())
 }

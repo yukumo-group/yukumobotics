@@ -1,4 +1,4 @@
-//! 工具回合：先打印本轮纯文本，再执行 speak 等工具。超长 koe 由本地拆块。
+//! 工具回合：先收要播报的原文，speak 假名按句立刻合成。成功播报后结束本轮，不再二次请求模型。
 
 use std::collections::BTreeMap;
 
@@ -8,12 +8,14 @@ use super::cancel::CancelToken;
 use super::history::History;
 use super::message::Message;
 use super::tools::{LedSink, SpeakSink, ToolRegistry};
-use crate::cloud::deepseek::{self, ToolSpec};
 use crate::cloud::serial;
 
 mod collect;
-mod limits;
+mod collect_flush;
+pub(crate) mod limits;
 mod recite;
+mod speak_stream;
+mod stream;
 
 pub use collect::{CollectedTurn, StreamCollect};
 
@@ -36,10 +38,24 @@ pub fn run_turn(
     loop {
         cancel.check()?;
         limits.check_time()?;
-        let collected = stream_once(history, &specs, cancel, extra_user.take())?;
+        let outcome = stream::stream_once(
+            history,
+            &specs,
+            cancel,
+            extra_user.take(),
+            &mut stream::StreamSinks {
+                registry,
+                speak,
+                already_printed: &last_reply,
+            },
+        )?;
+        executed.extend(outcome.early);
+        let collected = outcome.collected;
         let line = collected.text.trim().to_string();
         if !line.is_empty() {
-            print_lines(&line);
+            if !outcome.text_printed && line != last_reply {
+                print_lines(&line);
+            }
             last_reply = line.clone();
         }
         if collected.tool_calls.is_empty() {
@@ -58,11 +74,18 @@ pub fn run_turn(
             return Err("speak required".into());
         }
 
-        validate_all(registry, &collected)?;
         let speaking = collected
             .tool_calls
             .iter()
             .any(|call| call.function.name == crate::agent::tools::SPEAK);
+        if speaking && line.is_empty() && nudges < recite::MAX_NUDGES {
+            nudges = nudges.saturating_add(1);
+            info!("speak text nudge {nudges}");
+            extra_user = Some(recite::TEXT_FIRST_PROMPT);
+            continue;
+        }
+
+        validate_all(registry, &collected)?;
         if speaking && speak_rounds >= crate::config::agent::MAX_SPEAK_ROUNDS {
             info!("speak rounds reached, stop turn");
             history.push(Message::assistant_turn(
@@ -84,8 +107,14 @@ pub fn run_turn(
         for call in &collected.tool_calls {
             cancel.check()?;
             limits.note_calls(1)?;
-            let result = run_one(registry, call, led, speak, &mut executed);
-            info!("tool: {} -> {result}", call.function.name);
+            let already = executed.contains_key(&call.id);
+            let result = match executed.get(&call.id) {
+                Some(done) => done.clone(),
+                None => run_one(registry, call, led, speak, &mut executed),
+            };
+            if !already {
+                info!("tool: {} -> {result}", call.function.name);
+            }
             if call.function.name == crate::agent::tools::SPEAK && !result.starts_with("失败:") {
                 spoke = true;
             }
@@ -94,24 +123,10 @@ pub fn run_turn(
         if speaking {
             speak_rounds = speak_rounds.saturating_add(1);
         }
+        if spoke {
+            return Ok(last_reply);
+        }
     }
-}
-
-fn stream_once(
-    history: &History,
-    specs: &[ToolSpec],
-    cancel: &CancelToken,
-    extra_user: Option<&str>,
-) -> Result<CollectedTurn, String> {
-    let mut messages = history.request_messages();
-    if let Some(text) = extra_user {
-        messages.push(Message::user(text));
-    }
-    let mut collect = StreamCollect::new();
-    deepseek::stream_chat(&messages, specs, cancel, |event| {
-        collect.push(event);
-    })?;
-    collect.finish()
 }
 
 fn run_one(

@@ -1,4 +1,4 @@
-//! 语音流水线入口：合成提交、排空等待和按轮次打断。
+//! 语音流水线入口：合成提交、排空等待和按轮次取消。
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use super::synth::SynthHandle;
 use crate::audio::max98357a::Max98357a;
 use crate::audio::playback::PlaybackHandle;
-use crate::audio::reference::PlaybackReference;
 use crate::config::speech;
 
 #[derive(Clone)]
@@ -17,8 +16,8 @@ pub struct SpeechEngine {
 }
 
 impl SpeechEngine {
-    pub fn start(amp: Max98357a<'static>, reference: PlaybackReference) -> Result<Self, String> {
-        let playback = PlaybackHandle::start(amp, reference)?;
+    pub fn start(amp: Max98357a<'static>) -> Result<Self, String> {
+        let playback = PlaybackHandle::start(amp)?;
         let synth = SynthHandle::start(playback.clone())?;
         Ok(Self {
             playback,

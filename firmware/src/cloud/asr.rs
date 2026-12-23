@@ -3,6 +3,9 @@
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use esp_idf_svc::sys::{
+    MALLOC_CAP_INTERNAL, heap_caps_get_free_size, heap_caps_get_largest_free_block,
+};
 use esp_idf_svc::ws::client::{
     EspWebSocketClient, EspWebSocketClientConfig, EspWebSocketTransport, FrameType,
     WebSocketEventType,
@@ -10,7 +13,7 @@ use esp_idf_svc::ws::client::{
 use log::{info, warn};
 
 use super::secrets::VOICE_API_KEY;
-use crate::audio::utterance::SAMPLE_RATE;
+use crate::audio::record::SAMPLE_RATE;
 use crate::config::asr;
 
 const ASR_URL: &str = asr::URL;
@@ -67,7 +70,11 @@ impl AsrSession {
             ..Default::default()
         };
 
-        info!("asr: connect {ASR_URL}");
+        info!(
+            "asr: connect {ASR_URL} heap_internal={} largest={}",
+            unsafe { heap_caps_get_free_size(MALLOC_CAP_INTERNAL) },
+            unsafe { heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) }
+        );
         let (tx, rx) = mpsc::channel();
         // 事件回调里立刻拷贝 payload，避免跨线程使用已失效的接收缓冲。
         let mut assembled = Vec::new();
@@ -223,6 +230,9 @@ impl AsrSession {
     }
 
     pub fn finish(&mut self) -> Result<String, String> {
+        if self.saw_last {
+            return Ok(self.take_transcript());
+        }
         let deadline = Instant::now() + RESULT_TIMEOUT;
         while Instant::now() < deadline {
             match recv_result(&self.rx, Duration::from_millis(50), &mut self.transcript)? {
@@ -243,12 +253,16 @@ impl AsrSession {
         if !self.saw_last {
             warn!("asr: final package not received");
         }
+        Ok(self.take_transcript())
+    }
+
+    fn take_transcript(&self) -> String {
         if self.transcript.is_empty() {
             warn!("asr: empty transcript");
         } else {
             info!("asr: {}", self.transcript);
         }
-        Ok(self.transcript.clone())
+        self.transcript.clone()
     }
 
     pub fn transcribe_and_print(&mut self, pcm: &[i16]) -> Result<String, String> {

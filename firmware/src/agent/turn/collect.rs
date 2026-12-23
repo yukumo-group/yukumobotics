@@ -5,17 +5,20 @@ use crate::agent::tools::SPEAK;
 use crate::cloud::deepseek::ChatEvent;
 
 #[derive(Default)]
-struct CallAcc {
-    id: String,
-    name: String,
-    arguments: String,
-    submitted: bool,
+pub(super) struct CallAcc {
+    pub(super) id: String,
+    pub(super) name: String,
+    pub(super) arguments: String,
+    pub(super) submitted: bool,
+    pub(super) submitted_koe: usize,
+    pub(super) queued_chunks: u32,
 }
 
 pub struct StreamCollect {
     text: String,
-    tools: Vec<CallAcc>,
+    pub(super) tools: Vec<CallAcc>,
     finish_reason: Option<String>,
+    text_printed: bool,
 }
 
 pub struct CollectedTurn {
@@ -30,6 +33,7 @@ impl StreamCollect {
             text: String::new(),
             tools: Vec::new(),
             finish_reason: None,
+            text_printed: false,
         }
     }
 }
@@ -54,16 +58,31 @@ impl StreamCollect {
         }
     }
 
+    pub fn spoken_text(&self) -> &str {
+        &self.text
+    }
+
+    pub fn text_ready_to_print(&self) -> bool {
+        !self.text_printed
+            && !self.text.trim().is_empty()
+            && (!self.tools.is_empty() || self.finish_reason.is_some())
+    }
+
+    pub fn mark_text_printed(&mut self) {
+        self.text_printed = true;
+    }
+
+    pub fn text_printed(&self) -> bool {
+        self.text_printed
+    }
+
     pub fn take_ready_speak(&mut self) -> Vec<ToolCall> {
-        let last = self.tools.len().saturating_sub(1);
-        let finished = self.finish_reason.is_some();
         let mut ready = Vec::new();
-        for (index, acc) in self.tools.iter_mut().enumerate() {
+        for acc in self.tools.iter_mut() {
             if acc.submitted || acc.name != SPEAK {
                 continue;
             }
-            let complete = finished || index < last;
-            if !complete || acc.id.is_empty() || acc.name.is_empty() {
+            if acc.id.is_empty() || acc.name.is_empty() {
                 continue;
             }
             if serde_json::from_str::<serde_json::Value>(&acc.arguments).is_err() {

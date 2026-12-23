@@ -1,0 +1,199 @@
+//! 轮次调度：Idle / Listening / Thinking / Speaking。播放期间用 BOOT 取消本轮。
+
+use std::thread;
+use std::time::Duration;
+
+use log::{error, info};
+
+use super::dialog::{Dialog, InterruptHandle};
+use super::tools::LedSink;
+use super::worker::DialogWorker;
+use crate::audio::capture::CaptureHandle;
+use crate::audio::record::PsramPcmBuffer;
+use crate::audio::vad::AmbientNoise;
+use crate::board::ws2812::{LedHandle, Rgb};
+use crate::config::{agent, led};
+use crate::diag;
+use crate::session::{self};
+use crate::wake::WakeEngine;
+
+mod frame;
+
+const IDLE_COLOR: Rgb = Rgb::new(led::IDLE[0], led::IDLE[1], led::IDLE[2]);
+const WAKE_COLOR: Rgb = Rgb::new(led::WAKE[0], led::WAKE[1], led::WAKE[2]);
+const BUSY_COLOR: Rgb = Rgb::new(led::BUSY[0], led::BUSY[1], led::BUSY[2]);
+const ERROR_COLOR: Rgb = Rgb::new(led::ERROR[0], led::ERROR[1], led::ERROR[2]);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum State {
+    Idle,
+    Listening,
+    Thinking,
+    Speaking,
+}
+
+#[derive(Clone)]
+pub struct SharedLed {
+    led: LedHandle,
+}
+
+impl SharedLed {
+    pub fn new(led: LedHandle) -> Self {
+        Self { led }
+    }
+
+    pub fn set_rgb(&self, color: Rgb) {
+        self.led.solid(color);
+    }
+
+    pub fn listen(&self) {
+        self.led.breathe(
+            WAKE_COLOR,
+            led::LISTEN_BREATHE_PERIOD_MS,
+            led::BREATHE_MIN,
+            led::BREATHE_MAX,
+            led::BREATHE_STEP_MS,
+        );
+    }
+}
+
+impl LedSink for SharedLed {
+    fn set_rgb(&mut self, r: u8, g: u8, b: u8) -> Result<(), String> {
+        self.led.solid(Rgb::new(r, g, b));
+        Ok(())
+    }
+}
+
+pub fn run(
+    capture: &CaptureHandle,
+    wake: &mut WakeEngine,
+    dialog: Dialog,
+    led_hw: LedHandle,
+    recording: &mut PsramPcmBuffer,
+) {
+    let led = SharedLed::new(led_hw);
+    let interrupt = dialog.interrupt_handle();
+    let dialog_worker = DialogWorker::start(dialog).expect("dialog thread");
+    let mut ambient = AmbientNoise::new();
+    let mut state = State::Idle;
+    let mut follow_up = false;
+    let mut preroll = Vec::new();
+    let mut dialog_busy = false;
+    let mut idle_logged = false;
+    let mut asr_prefetch = None;
+    diag::log_stacks("dispatcher start");
+
+    loop {
+        if dialog_busy && let Some(result) = dialog_worker.try_recv() {
+            dialog_busy = false;
+            match result {
+                Ok(_) => info!("llm: done"),
+                Err(err) if err == "cancelled" => info!("llm: interrupted"),
+                Err(err) => {
+                    error!("llm: {err}");
+                    led.set_rgb(ERROR_COLOR);
+                    thread::sleep(Duration::from_millis(led::ERROR_HOLD_MS as u64));
+                }
+            }
+            diag::log_stacks("after dialog");
+            diag::log_heap("after dialog");
+            if state != State::Listening && state != State::Idle {
+                follow_up = agent::FOLLOW_UP;
+                state = if follow_up {
+                    State::Listening
+                } else {
+                    wake.arm_cooldown();
+                    State::Idle
+                };
+                idle_logged = false;
+            }
+        }
+
+        if state == State::Listening {
+            led.listen();
+            let captured = session::capture_utterance(
+                capture,
+                recording,
+                ambient.level(),
+                &preroll,
+                follow_up,
+                asr_prefetch.take(),
+            );
+            preroll.clear();
+            let Some(text) = captured.text else {
+                follow_up = false;
+                wake.arm_cooldown();
+                state = State::Idle;
+                idle_logged = false;
+                continue;
+            };
+            led.set_rgb(BUSY_COLOR);
+            if dialog_busy {
+                interrupt.interrupt();
+                while dialog_worker.try_recv().is_none() {
+                    thread::sleep(Duration::from_millis(10));
+                }
+                dialog_busy = false;
+            }
+            if let Err(err) = dialog_worker.submit(text, led.clone()) {
+                error!("dialog: {err}");
+                led.set_rgb(ERROR_COLOR);
+                thread::sleep(Duration::from_millis(led::ERROR_HOLD_MS as u64));
+                follow_up = false;
+                wake.arm_cooldown();
+                state = State::Idle;
+                idle_logged = false;
+                asr_prefetch = None;
+                continue;
+            }
+            dialog_busy = true;
+            state = State::Thinking;
+            if agent::FOLLOW_UP && asr_prefetch.is_none() {
+                asr_prefetch = Some(session::prefetch_asr());
+            }
+            continue;
+        }
+
+        let frame = match capture.recv_timeout(Duration::from_millis(40)) {
+            Ok(Some(frame)) => frame,
+            Ok(None) => continue,
+            Err(err) => {
+                error!("capture: {err}");
+                continue;
+            }
+        };
+
+        let mut ctx = frame::FrameCtx {
+            state: &mut state,
+            idle_logged: &mut idle_logged,
+            led: &led,
+            ambient: &mut ambient,
+            wake,
+            preroll: &mut preroll,
+            follow_up: &mut follow_up,
+            interrupt: &interrupt,
+            asr_prefetch: &mut asr_prefetch,
+        };
+        if frame::process_frame(&frame, &mut ctx) {
+            thread::sleep(Duration::from_millis(1));
+            continue;
+        }
+
+        loop {
+            match capture.try_recv() {
+                Ok(Some(frame)) => {
+                    if frame::process_frame(&frame, &mut ctx) {
+                        break;
+                    }
+                }
+                Ok(None) => break,
+                Err(err) => {
+                    error!("capture: {err}");
+                    break;
+                }
+            }
+        }
+        // Wake inference can keep the main task busy; a 1 ms block lets IDLE0 run.
+        thread::sleep(Duration::from_millis(1));
+    }
+}

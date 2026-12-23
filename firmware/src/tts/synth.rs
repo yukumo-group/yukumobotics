@@ -8,11 +8,12 @@ use std::time::Instant;
 
 use log::{info, warn};
 
-use super::aqtk10::{self, Aqtk10Voice};
+use super::aqtk10;
 use super::koe;
-use crate::audio::pcm::PcmChunk;
+use super::synth_chunk::synthesize_chunk;
 use crate::audio::playback::PlaybackHandle;
 use crate::config::speech;
+use crate::thread::{self as fw_thread, ThreadConfig};
 
 struct SynthJob {
     turn_id: u32,
@@ -44,11 +45,7 @@ impl SynthHandle {
             idle: (Mutex::new(()), Condvar::new()),
         });
         let worker = Arc::clone(&shared);
-        thread::Builder::new()
-            .name("speech-synth".into())
-            .stack_size(speech::SYNTH_STACK as usize)
-            .spawn(move || synth_loop(worker, playback))
-            .map_err(|err| format!("synth thread: {err}"))?;
+        spawn_synth_thread(move || synth_loop(worker, playback))?;
         Ok(Self { shared })
     }
 
@@ -130,6 +127,18 @@ impl SynthHandle {
     }
 }
 
+fn spawn_synth_thread<F>(work: F) -> Result<(), String>
+where
+    F: FnOnce() + Send + 'static,
+{
+    fw_thread::spawn(
+        ThreadConfig::new("speech-synth", speech::SYNTH_STACK as usize)
+            .with_core(speech::SYNTH_CORE as i32)
+            .with_prio(speech::SYNTH_PRIO as usize),
+        work,
+    )
+}
+
 fn synth_loop(shared: Arc<Shared>, playback: PlaybackHandle) {
     aqtk10::init();
     loop {
@@ -171,25 +180,4 @@ fn synth_loop(shared: Arc<Shared>, playback: PlaybackHandle) {
         shared.idle.1.notify_all();
         thread::yield_now();
     }
-}
-
-fn synthesize_chunk(koe: &str) -> Result<PcmChunk, String> {
-    let started = Instant::now();
-    let wav = aqtk10::synthesize_utf8(Aqtk10Voice::F1.with_vol(speech::VOL as i32), koe)
-        .map_err(|code| format!("aqtk {code}"))?;
-    let bytes = wav.as_bytes();
-    let pcm = aqtk10::wav_pcm16_mono(bytes).ok_or_else(|| "wav pcm missing".to_string())?;
-    let mut chunk = PcmChunk::from_le_bytes(pcm).ok_or_else(|| "pcm align".to_string())?;
-    let synth_ms = started.elapsed().as_millis();
-    let audio_ms = chunk.duration_ms().max(1);
-    chunk.append_silence(speech::SENTENCE_PAUSE_MS);
-    info!(
-        "synth: koe={koe} ({} B) pcm={} samples synth={} ms audio={} ms rtf={:.3}",
-        koe.len(),
-        chunk.samples.len(),
-        synth_ms,
-        audio_ms,
-        synth_ms as f32 / audio_ms as f32
-    );
-    Ok(chunk)
 }

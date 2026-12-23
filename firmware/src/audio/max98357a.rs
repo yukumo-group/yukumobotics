@@ -1,6 +1,8 @@
 use esp_idf_svc::hal::delay::BLOCK;
 use esp_idf_svc::hal::gpio::{AnyIOPin, InputPin, OutputPin};
-use esp_idf_svc::hal::i2s::config::{DataBitWidth, StdConfig};
+use esp_idf_svc::hal::i2s::config::{
+    Config, DataBitWidth, SlotMode, StdClkConfig, StdConfig, StdGpioConfig, StdSlotConfig,
+};
 use esp_idf_svc::hal::i2s::{I2s, I2sDriver, I2sTx};
 use esp_idf_svc::sys::EspError;
 
@@ -31,7 +33,15 @@ impl Max98357aConfig {
     }
 
     pub fn i2s_config(self) -> StdConfig {
-        StdConfig::philips(self.sample_rate, DataBitWidth::Bits16)
+        // 默认 6×240 帧只有约 90 ms。加大 DMA，避免播放线程被短暂抢占时重播开头。
+        StdConfig::new(
+            Config::default()
+                .dma_buffer_count(audio::MAX98357A_DMA_BUFFER_COUNT)
+                .frames_per_buffer(audio::MAX98357A_FRAMES_PER_BUFFER),
+            StdClkConfig::from_sample_rate_hz(self.sample_rate),
+            StdSlotConfig::philips_slot_default(DataBitWidth::Bits16, SlotMode::Stereo),
+            StdGpioConfig::default(),
+        )
     }
 }
 

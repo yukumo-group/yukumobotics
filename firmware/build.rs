@@ -12,10 +12,6 @@ fn main() {
         "components/aquestalk10/shim.h",
         "components/aquestalk10/include/aqtk10.h",
         "components/aquestalk10/gen_image_esp.py",
-        "components/esp_afe/CMakeLists.txt",
-        "components/esp_afe/idf_component.yml",
-        "components/esp_afe/fumo_afe.c",
-        "components/esp_afe/include/fumo_afe.h",
     ];
     for path in component_files {
         println!("cargo:rerun-if-changed={path}");
@@ -189,6 +185,10 @@ fn int_type(path: &str, number: i64) -> &'static str {
         || path.ends_with("buffer_size")
         || path.ends_with("task_stack")
         || path.ends_with("connect_thread_stack")
+        || path.ends_with("dialog_stack")
+        || path.ends_with("capture.stack")
+        || path.ends_with("frame_queue")
+        || path.ends_with("frame_samples")
         || path.ends_with("max_ws_chunk")
         || path.ends_with("max_ws_frame")
         || path.ends_with("body_preview_bytes")

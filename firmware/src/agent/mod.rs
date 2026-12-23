@@ -11,3 +11,4 @@ pub mod self_check;
 mod self_check_speak;
 pub mod tools;
 pub mod turn;
+pub mod worker;
