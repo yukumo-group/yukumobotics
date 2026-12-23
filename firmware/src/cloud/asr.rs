@@ -12,15 +12,24 @@ use esp_idf_svc::ws::client::{
 };
 use log::{info, warn};
 
-use super::secrets::VOICE_API_KEY;
+use super::secrets;
 use crate::audio::record::SAMPLE_RATE;
 use crate::config::asr;
 
 const ASR_URL: &str = asr::URL;
 const RESOURCE_ID: &str = asr::RESOURCE_ID;
 const CHUNK_SAMPLES: usize = SAMPLE_RATE as usize * asr::CHUNK_MS as usize / 1000;
-const CONNECT_TIMEOUT: Duration = Duration::from_millis(asr::CONNECT_TIMEOUT_MS as u64);
-const RESULT_TIMEOUT: Duration = Duration::from_millis(asr::RESULT_TIMEOUT_MS as u64);
+fn connect_timeout() -> Duration {
+    Duration::from_millis(crate::config::snapshot().asr.connect_timeout_ms as u64)
+}
+
+fn result_timeout() -> Duration {
+    Duration::from_millis(crate::config::snapshot().asr.result_timeout_ms as u64)
+}
+
+fn network_timeout() -> Duration {
+    Duration::from_millis(crate::config::snapshot().asr.network_timeout_ms as u64)
+}
 const MAX_WS_CHUNK: usize = asr::MAX_WS_CHUNK;
 const MAX_WS_FRAME: usize = asr::MAX_WS_FRAME;
 
@@ -51,13 +60,14 @@ pub struct AsrSession {
 
 impl AsrSession {
     pub fn connect() -> Result<Self, String> {
-        if VOICE_API_KEY.is_empty() {
+        let voice_key = secrets::voice_api_key();
+        if voice_key.is_empty() {
             return Err("VOICE_API_KEY missing".into());
         }
 
         let request_id = request_id();
         let headers = format!(
-            "X-Api-Key: {VOICE_API_KEY}\r\nX-Api-Resource-Id: {RESOURCE_ID}\r\nX-Api-Request-Id: {request_id}\r\nX-Api-Connect-Id: {request_id}\r\nX-Api-Sequence: -1\r\n"
+            "X-Api-Key: {voice_key}\r\nX-Api-Resource-Id: {RESOURCE_ID}\r\nX-Api-Request-Id: {request_id}\r\nX-Api-Connect-Id: {request_id}\r\nX-Api-Sequence: -1\r\n"
         );
         let config = EspWebSocketClientConfig {
             disable_auto_reconnect: true,
@@ -66,7 +76,7 @@ impl AsrSession {
             buffer_size: asr::BUFFER_SIZE,
             task_stack: asr::TASK_STACK,
             skip_cert_common_name_check: true,
-            network_timeout_ms: Duration::from_millis(asr::NETWORK_TIMEOUT_MS as u64),
+            network_timeout_ms: network_timeout(),
             ..Default::default()
         };
 
@@ -81,7 +91,7 @@ impl AsrSession {
         let client = EspWebSocketClient::new(
             ASR_URL,
             &config,
-            Duration::from_millis(asr::CONNECT_TIMEOUT_MS as u64),
+            connect_timeout(),
             move |event| {
                 let Ok(event) = event else {
                     return;
@@ -233,7 +243,7 @@ impl AsrSession {
         if self.saw_last {
             return Ok(self.take_transcript());
         }
-        let deadline = Instant::now() + RESULT_TIMEOUT;
+        let deadline = Instant::now() + result_timeout();
         while Instant::now() < deadline {
             match recv_result(&self.rx, Duration::from_millis(50), &mut self.transcript)? {
                 RecvState::Last => {
@@ -308,7 +318,7 @@ fn wait_connected(
     client: &EspWebSocketClient<'_>,
     rx: &mpsc::Receiver<WsEvent>,
 ) -> Result<(), String> {
-    let deadline = Instant::now() + CONNECT_TIMEOUT;
+    let deadline = Instant::now() + connect_timeout();
     while Instant::now() < deadline {
         match rx.recv_timeout(Duration::from_millis(50)) {
             Ok(WsEvent::Connected) => {

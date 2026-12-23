@@ -1,4 +1,4 @@
-//! STA 连接。SSID / 密码来自构建期 `.env`。
+//! STA 连接。SSID / 密码来自运行时密钥。
 //! 成功连上后把信道写入 NVS，下次从该信道 FastScan。
 
 use std::sync::Arc;
@@ -8,31 +8,37 @@ use std::time::{Duration, Instant};
 
 use esp_idf_svc::eventloop::{EspSystemEventLoop, Wait};
 use esp_idf_svc::netif::IpEvent;
-use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs};
+use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::wifi::{
     AuthMethod, BlockingWifi, ClientConfiguration, Configuration, EspWifi, PowerSaveMode,
     ScanMethod, WifiEvent,
 };
 use log::{info, warn};
 
-use super::secrets::{WIFI_PASS, WIFI_SSID};
-use crate::config::wifi;
+use super::secrets;
+use super::wifi_cache::ApCache;
 
-const RETRY_DELAY: Duration = Duration::from_millis(wifi::RETRY_DELAY_MS as u64);
-const CONNECT_TIMEOUT: Duration = Duration::from_millis(wifi::CONNECT_TIMEOUT_MS as u64);
-const CACHED_TIMEOUT: Duration = Duration::from_millis(wifi::CACHED_CONNECT_TIMEOUT_MS as u64);
+fn retry_delay() -> Duration {
+    Duration::from_millis(crate::config::snapshot().wifi.retry_delay_ms as u64)
+}
+
+fn connect_timeout() -> Duration {
+    Duration::from_millis(crate::config::snapshot().wifi.connect_timeout_ms as u64)
+}
+
+fn cached_timeout() -> Duration {
+    Duration::from_millis(crate::config::snapshot().wifi.cached_connect_timeout_ms as u64)
+}
 const DHCP_TIMEOUT: Duration = Duration::from_secs(15);
-const NVS_NAMESPACE: &str = "wifi_ap";
-const NVS_SSID: &str = "ssid";
-const NVS_CHANNEL: &str = "channel";
 
 pub fn connect_wifi(
     wifi: &mut BlockingWifi<EspWifi<'static>>,
     nvs: EspDefaultNvsPartition,
     sys_loop: &EspSystemEventLoop,
 ) {
+    let ssid = secrets::wifi_ssid();
     assert!(
-        !WIFI_SSID.is_empty(),
+        !ssid.is_empty(),
         "WIFI_SSID missing: copy firmware/.env.example to firmware/.env and rebuild"
     );
 
@@ -59,9 +65,9 @@ pub fn connect_wifi(
         warn!("Wi-Fi power save disable failed: {err}");
     }
     if let Some(ch) = channel {
-        info!("Wi-Fi started, connecting to {WIFI_SSID} on cached channel {ch}");
+        info!("Wi-Fi started, connecting to {ssid} on cached channel {ch}");
     } else {
-        info!("Wi-Fi started, connecting to {WIFI_SSID}");
+        info!("Wi-Fi started, connecting to {ssid}");
     }
 
     let mut attempt = 0u32;
@@ -70,9 +76,9 @@ pub fn connect_wifi(
         reason.store(PENDING, Ordering::Relaxed);
         let started = Instant::now();
         let timeout = if channel.is_some() {
-            CACHED_TIMEOUT.min(CONNECT_TIMEOUT)
+            cached_timeout().min(connect_timeout())
         } else {
-            CONNECT_TIMEOUT
+            connect_timeout()
         };
         let disconnected = || reason.load(Ordering::Relaxed) != PENDING;
         let mut phase = "association";
@@ -110,7 +116,7 @@ pub fn connect_wifi(
             return;
         }
 
-        thread::sleep(RETRY_DELAY);
+        thread::sleep(retry_delay());
         if channel.take().is_some() {
             info!("Wi-Fi retry without cached channel");
             apply_config(wifi, None);
@@ -118,11 +124,13 @@ pub fn connect_wifi(
     }
 }
 
-fn apply_config(wifi: &mut BlockingWifi<EspWifi<'static>>, channel: Option<u8>) {
+pub(crate) fn apply_config(wifi: &mut BlockingWifi<EspWifi<'static>>, channel: Option<u8>) {
+    let ssid = secrets::wifi_ssid();
+    let pass = secrets::wifi_pass();
     let configuration = Configuration::Client(ClientConfiguration {
-        ssid: WIFI_SSID.try_into().expect("SSID 最长 32 字节"),
-        password: WIFI_PASS.try_into().expect("密码最长 64 字节"),
-        auth_method: if WIFI_PASS.is_empty() {
+        ssid: ssid.as_str().try_into().expect("SSID 最长 32 字节"),
+        password: pass.as_str().try_into().expect("密码最长 64 字节"),
+        auth_method: if pass.is_empty() {
             AuthMethod::None
         } else {
             AuthMethod::WPA2Personal
@@ -152,45 +160,5 @@ fn remember_ap(wifi: &BlockingWifi<EspWifi<'static>>, cache: &mut ApCache) {
             );
         }
         Err(err) => warn!("Wi-Fi AP info unavailable: {err}"),
-    }
-}
-
-struct ApCache {
-    nvs: Option<EspNvs<esp_idf_svc::nvs::NvsDefault>>,
-}
-
-impl ApCache {
-    fn open(partition: EspDefaultNvsPartition) -> Self {
-        match EspNvs::new(partition, NVS_NAMESPACE, true) {
-            Ok(nvs) => Self { nvs: Some(nvs) },
-            Err(err) => {
-                warn!("Wi-Fi NVS cache unavailable: {err}");
-                Self { nvs: None }
-            }
-        }
-    }
-
-    fn load_channel(&self) -> Option<u8> {
-        let nvs = self.nvs.as_ref()?;
-        let mut ssid_buf = [0u8; 33];
-        let ssid = nvs.get_str(NVS_SSID, &mut ssid_buf).ok().flatten()?;
-        if ssid != WIFI_SSID {
-            return None;
-        }
-        let channel = nvs.get_u8(NVS_CHANNEL).ok().flatten()?;
-        (1..=14).contains(&channel).then_some(channel)
-    }
-
-    fn save_channel(&mut self, channel: u8) {
-        let Some(nvs) = self.nvs.as_mut() else {
-            return;
-        };
-        if let Err(err) = nvs.set_str(NVS_SSID, WIFI_SSID) {
-            warn!("Wi-Fi NVS ssid save failed: {err}");
-            return;
-        }
-        if let Err(err) = nvs.set_u8(NVS_CHANNEL, channel) {
-            warn!("Wi-Fi NVS channel save failed: {err}");
-        }
     }
 }

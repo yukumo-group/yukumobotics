@@ -12,7 +12,9 @@ pub const MODEL: &[u8] = include_bytes!("../../models/fumofumo.tflite");
 /// 约 0.80 * 255，放宽语速和声调后的起始阈值，板上可再调。
 pub const PROBABILITY_CUTOFF: u8 = wake::PROBABILITY_CUTOFF;
 pub const SLIDING_WINDOW: usize = wake::SLIDING_WINDOW;
-const COOLDOWN: Duration = Duration::from_millis(wake::COOLDOWN_MS as u64);
+fn cooldown() -> Duration {
+    Duration::from_millis(crate::config::live::wake_cooldown_ms() as u64)
+}
 
 pub struct WakeEngine {
     detector: WakeWord,
@@ -39,7 +41,7 @@ impl WakeEngine {
         let detected = self.detector.process(pcm);
         let now = Instant::now();
         if detected && self.cooldown_until.is_none_or(|until| now >= until) {
-            self.cooldown_until = Some(now + COOLDOWN);
+            self.cooldown_until = Some(now + cooldown());
             true
         } else {
             false
@@ -47,6 +49,6 @@ impl WakeEngine {
     }
 
     pub fn arm_cooldown(&mut self) {
-        self.cooldown_until = Some(Instant::now() + COOLDOWN);
+        self.cooldown_until = Some(Instant::now() + cooldown());
     }
 }

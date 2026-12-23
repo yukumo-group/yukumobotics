@@ -86,7 +86,7 @@ pub fn run_turn(
         }
 
         validate_all(registry, &collected)?;
-        if speaking && speak_rounds >= crate::config::agent::MAX_SPEAK_ROUNDS {
+        if speaking && speak_rounds >= crate::config::snapshot().agent.max_speak_rounds {
             info!("speak rounds reached, stop turn");
             history.push(Message::assistant_turn(
                 if line.is_empty() { None } else { Some(line) },

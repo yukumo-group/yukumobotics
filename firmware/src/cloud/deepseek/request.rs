@@ -4,8 +4,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::agent::message::Message;
-use crate::config::deepseek;
-
 #[derive(Serialize)]
 struct ChatRequest<'a> {
     model: &'a str,
@@ -54,8 +52,9 @@ impl ToolSpec {
 }
 
 pub fn encode(messages: &[Message], tools: &[ToolSpec]) -> Result<String, String> {
+    let model = crate::config::snapshot().deepseek.model;
     let body = ChatRequest {
-        model: deepseek::MODEL,
+        model: &model,
         stream: true,
         thinking: Thinking { kind: "disabled" },
         messages,

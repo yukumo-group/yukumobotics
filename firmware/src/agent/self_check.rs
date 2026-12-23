@@ -8,10 +8,8 @@ use super::tools::{FakeLed, set_led_execute};
 use super::turn::StreamCollect;
 use crate::cloud::deepseek::ChatEvent;
 use crate::cloud::sse::SseAssembler;
-use crate::config::agent;
-
 pub fn run() {
-    if !agent::SELF_CHECK {
+    if !crate::config::live::self_check() {
         return;
     }
     match check_all() {
@@ -63,7 +61,8 @@ fn check_sse_split() -> Result<(), String> {
 
 fn check_history_trim() -> Result<(), String> {
     let mut history = History::new("sys");
-    for index in 0..=agent::MAX_TURNS {
+    let max_turns = crate::config::snapshot().agent.max_turns;
+    for index in 0..=max_turns {
         history.push(Message::user(format!("轮次{index}")));
         if index == 0 {
             history.push(Message::assistant_tools(vec![ToolCall::new(
@@ -83,7 +82,7 @@ fn check_history_trim() -> Result<(), String> {
         .iter()
         .filter(|message| matches!(message, Message::User { .. }))
         .count();
-    if users > agent::MAX_TURNS as usize {
+    if users > max_turns as usize {
         return Err(format!("history kept {users} turns"));
     }
     let has_tool = messages

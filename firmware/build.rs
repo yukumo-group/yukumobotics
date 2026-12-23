@@ -41,6 +41,7 @@ fn emit_config() {
     let comments = parse_comments(&text);
     let mut out = String::from("// @generated from firmware/config.toml. Do not edit.\n");
     emit_table(&mut out, table, "", &comments);
+    emit_servos(&mut out, &value, &comments);
     let dest = PathBuf::from(env::var("OUT_DIR").unwrap()).join("config_gen.rs");
     fs::write(dest, out).expect("write generated config");
 }
@@ -64,6 +65,7 @@ fn emit_table(
                 emit_table(out, inner, &child, comments);
                 out.push_str("}\n");
             }
+            toml::Value::Array(items) if items.iter().all(toml::Value::is_table) => {}
             _ => emit_const(out, key, &child, value, comments),
         }
     }
@@ -95,8 +97,8 @@ fn parse_comments(text: &str) -> std::collections::BTreeMap<String, Vec<String>>
             pending.push(comment.trim().to_string());
             continue;
         }
-        if let Some(section) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-            table = section.trim().to_string();
+        if let Some(section) = parse_section(line) {
+            table = section;
             comments.insert(table.clone(), std::mem::take(&mut pending));
             continue;
         }
@@ -218,6 +220,111 @@ fn int_type(path: &str, number: i64) -> &'static str {
 
 fn rust_string(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+fn parse_section(line: &str) -> Option<String> {
+    if let Some(section) = line.strip_prefix("[[").and_then(|s| s.strip_suffix("]]")) {
+        return Some(section.trim().to_string());
+    }
+    line.strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .map(|section| section.trim().to_string())
+}
+
+fn emit_servos(
+    out: &mut String,
+    value: &toml::Value,
+    comments: &std::collections::BTreeMap<String, Vec<String>>,
+) {
+    let Some(items) = value.get("servo").and_then(toml::Value::as_array) else {
+        panic!("config.toml missing [[servo]] list");
+    };
+    if items.is_empty() || items.len() > 16 {
+        panic!("config.toml [[servo]] count must be 1..=16");
+    }
+    emit_comments(out, "servo", comments.get("servo"));
+    out.push_str("pub mod servo {\n");
+    out.push_str(&format!("pub const COUNT: usize = {};\n", items.len()));
+    emit_servo_u8(out, items, "channel", comments);
+    emit_servo_u32(out, items, "min_us", comments);
+    emit_servo_u32(out, items, "max_us", comments);
+    emit_servo_u32(out, items, "mid_us", comments);
+    emit_servo_str(out, items, "name", comments);
+    emit_servo_str(out, items, "description", comments);
+    out.push_str("}\n");
+}
+
+fn emit_servo_u8(
+    out: &mut String,
+    items: &[toml::Value],
+    key: &str,
+    comments: &std::collections::BTreeMap<String, Vec<String>>,
+) {
+    emit_comments(out, &format!("servo.{key}"), comments.get(&format!("servo.{key}")));
+    let body = items
+        .iter()
+        .map(|item| {
+            item.get(key)
+                .and_then(toml::Value::as_integer)
+                .unwrap_or_else(|| panic!("servo.{key} missing"))
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    out.push_str(&format!(
+        "pub const {}: [u8; {}] = [{body}];\n",
+        key.to_ascii_uppercase(),
+        items.len()
+    ));
+}
+
+fn emit_servo_u32(
+    out: &mut String,
+    items: &[toml::Value],
+    key: &str,
+    comments: &std::collections::BTreeMap<String, Vec<String>>,
+) {
+    emit_comments(out, &format!("servo.{key}"), comments.get(&format!("servo.{key}")));
+    let body = items
+        .iter()
+        .map(|item| {
+            item.get(key)
+                .and_then(toml::Value::as_integer)
+                .unwrap_or_else(|| panic!("servo.{key} missing"))
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    out.push_str(&format!(
+        "pub const {}: [u32; {}] = [{body}];\n",
+        key.to_ascii_uppercase(),
+        items.len()
+    ));
+}
+
+fn emit_servo_str(
+    out: &mut String,
+    items: &[toml::Value],
+    key: &str,
+    comments: &std::collections::BTreeMap<String, Vec<String>>,
+) {
+    emit_comments(out, &format!("servo.{key}"), comments.get(&format!("servo.{key}")));
+    let body = items
+        .iter()
+        .map(|item| {
+            let text = item
+                .get(key)
+                .and_then(toml::Value::as_str)
+                .unwrap_or_else(|| panic!("servo.{key} missing"));
+            rust_string(text)
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    out.push_str(&format!(
+        "pub const {}: [&str; {}] = [{body}];\n",
+        key.to_ascii_uppercase(),
+        items.len()
+    ));
 }
 
 fn embed_dotenv() {

@@ -1,8 +1,9 @@
-# 固件模块的编译期配置。改完后重新 cargo build，运行中不会再读这个文件。
-# 密钥和 Wi-Fi 账号仍放在 firmware/.env。
+# 固件模块配置。栈、DMA 等编译期写入固件。
+# 超时、角色提示、舵机列表、GPIO 和工具 prompt 启动后可由局域网网页改写，并保存在 NVS。
+# GPIO 改动下次重启生效。密钥和 Wi-Fi 账号仍放在 firmware/.env。
 # 寄存器地址、协议位标志这类硬件/协议常量仍留在对应驱动里。
 
-# GPIO 与 I2C 速率。编号要和各 bin 里实际取用的 pins.gpioN 一致。
+# GPIO 与 I2C 速率。主程序启动时用运行时配置；演示程序仍用这里的出厂编号。
 [pins]
 # 板载 WS2812 RGB 灯的数据脚。
 led = 48
@@ -130,8 +131,8 @@ stream_prio = 5
 url = "https://api.deepseek.com/chat/completions"
 # 官方调用名 deepseek-flash，对应当前 DeepSeek V4.1 Flash。思考模式在请求里关闭。
 model = "deepseek-flash"
-# 发给 DeepSeek 的系统提示。口播、koe 和 AquesTalk10 要求在 agent/koe_spec.rs，编译时拼接。
-prompt = "你是fumo。每轮先在助手正文写出要播报的完整原文，再调用 speak。用户听不到这段原文，喇叭只播 speak 的假名。原文用来固定要说的话，并留在对话历史里。koe 必须对应这段原文，写成对应语言的假名。假名按语句连续书写，不要用顿号把每个字隔开。不要一句一次调用，本地会按长度拆块。本轮内容一次 speak 完，工具返回已播报后结束，不要重复说同一件事。用户要求朗读或接着念时，先写出原诗或原文，再尽可能一次 speak 大段内容。没听清就先写我在听，再 speak。只有用户明确要求改灯时才调用 set_led，参数为 r、g、b，范围 0 到 255。"
+# 出厂角色提示。只写性格和特征。口播和工具用法在各工具 prompt 里，运行时拼接。
+prompt = "你是fumo。"
 # HTTP 请求超时，单位 ms。长文朗读时单次流式回复可能边播边继续收包。
 timeout_ms = 180000
 # HTTP 客户端缓冲，单位字节。
@@ -407,3 +408,66 @@ task_stack = 16384
 repeats = 8
 # 合成线程栈，单位字节。与 aqtk10_demo 相同。
 task_stack = 16384
+
+# 可操作舵机列表。运行时网页可改，最多 16 项。默认四轴对应 Fumobotics 样例。
+# 脉宽限位与 pca9685_demo 相同：500 / 1600 / 2800 µs。
+
+# 左臂。样例里的 armL，PCA9685 CH0。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 0
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1600
+# 给模型看的唯一轴名。
+name = "armL"
+# 轴说明，给模型和网页看。
+description = "左臂"
+
+# 左弹跳。样例里的 bounceL，PCA9685 CH1。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 1
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1600
+# 给模型看的唯一轴名。
+name = "bounceL"
+# 轴说明，给模型和网页看。
+description = "左弹跳"
+
+# 右臂。样例里的 armR，方向与左侧相反，PCA9685 CH2。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 2
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1600
+# 给模型看的唯一轴名。
+name = "armR"
+# 轴说明，给模型和网页看。
+description = "右臂，运动方向与左臂相反"
+
+# 右弹跳。样例里的 bounceR，方向与左侧相反，PCA9685 CH3。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 3
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1600
+# 给模型看的唯一轴名。
+name = "bounceR"
+# 轴说明，给模型和网页看。
+description = "右弹跳，运动方向与左弹跳相反"

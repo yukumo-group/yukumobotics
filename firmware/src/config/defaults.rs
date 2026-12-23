@@ -1,0 +1,170 @@
+//! 运行时配置的结构体和编译期缺省值。
+
+use serde::{Deserialize, Serialize};
+
+use super::gpio_cfg::PinsRuntime;
+use super::prompts::PromptsRuntime;
+use super::{asr, deepseek, utterance, wake, wifi};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RuntimeConfig {
+    pub utterance: UtteranceRuntime,
+    pub wake: WakeRuntime,
+    pub wifi: WifiRuntime,
+    pub asr: AsrRuntime,
+    pub deepseek: DeepseekRuntime,
+    pub agent: AgentRuntime,
+    pub speech: SpeechRuntime,
+    pub led: LedRuntime,
+    pub servos: Vec<ServoAxis>,
+    pub web_port: u16,
+    #[serde(default = "default_pins")]
+    pub pins: PinsRuntime,
+    #[serde(default = "default_prompts")]
+    pub prompts: PromptsRuntime,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UtteranceRuntime {
+    pub min_record_ms: u32,
+    pub silence_end_ms: u32,
+    pub no_speech_ms: u32,
+    pub follow_up_no_text_ms: u32,
+    pub asr_stable_end_ms: u32,
+    pub noise_sample_interval_ms: u32,
+    pub min_speech_margin: u32,
+    pub continue_margin: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct WakeRuntime {
+    pub cooldown_ms: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct WifiRuntime {
+    pub cached_connect_timeout_ms: u32,
+    pub connect_timeout_ms: u32,
+    pub retry_delay_ms: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AsrRuntime {
+    pub connect_timeout_ms: u32,
+    pub result_timeout_ms: u32,
+    pub network_timeout_ms: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DeepseekRuntime {
+    pub model: String,
+    pub prompt: String,
+    pub timeout_ms: u32,
+    pub max_reply_bytes: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AgentRuntime {
+    pub max_turns: u32,
+    pub max_history_bytes: usize,
+    pub max_message_bytes: usize,
+    pub max_system_bytes: usize,
+    pub max_tool_calls: u32,
+    pub max_speak_rounds: u32,
+    pub turn_timeout_ms: u32,
+    pub max_arg_bytes: usize,
+    pub max_result_bytes: usize,
+    pub self_check: bool,
+    pub follow_up: bool,
+    pub boot_debounce_ms: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SpeechRuntime {
+    pub max_koe_bytes: usize,
+    pub max_speak_arg_bytes: usize,
+    pub drain_timeout_ms: u32,
+    pub dma_drain_ms: u32,
+    pub vol: u32,
+    pub sentence_pause_ms: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LedRuntime {
+    pub boot: [u8; 3],
+    pub idle: [u8; 3],
+    pub wake: [u8; 3],
+    pub busy: [u8; 3],
+    pub error: [u8; 3],
+    pub boot_breathe_period_ms: u32,
+    pub listen_breathe_period_ms: u32,
+    pub breathe_step_ms: u32,
+    pub breathe_min: u8,
+    pub breathe_max: u8,
+    pub error_hold_ms: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ServoAxis {
+    pub channel: u8,
+    pub min_us: u32,
+    pub max_us: u32,
+    pub mid_us: u32,
+    pub name: String,
+    pub description: String,
+}
+
+impl RuntimeConfig {
+    pub fn defaults() -> Self {
+        Self {
+            utterance: UtteranceRuntime {
+                min_record_ms: utterance::MIN_RECORD_MS,
+                silence_end_ms: utterance::SILENCE_END_MS,
+                no_speech_ms: utterance::NO_SPEECH_MS,
+                follow_up_no_text_ms: utterance::FOLLOW_UP_NO_TEXT_MS,
+                asr_stable_end_ms: utterance::ASR_STABLE_END_MS,
+                noise_sample_interval_ms: utterance::NOISE_SAMPLE_INTERVAL_MS,
+                min_speech_margin: utterance::MIN_SPEECH_MARGIN,
+                continue_margin: utterance::CONTINUE_MARGIN,
+            },
+            wake: WakeRuntime {
+                cooldown_ms: wake::COOLDOWN_MS,
+            },
+            wifi: WifiRuntime {
+                cached_connect_timeout_ms: wifi::CACHED_CONNECT_TIMEOUT_MS,
+                connect_timeout_ms: wifi::CONNECT_TIMEOUT_MS,
+                retry_delay_ms: wifi::RETRY_DELAY_MS,
+            },
+            asr: AsrRuntime {
+                connect_timeout_ms: asr::CONNECT_TIMEOUT_MS,
+                result_timeout_ms: asr::RESULT_TIMEOUT_MS,
+                network_timeout_ms: asr::NETWORK_TIMEOUT_MS,
+            },
+            deepseek: DeepseekRuntime {
+                model: deepseek::MODEL.to_string(),
+                prompt: deepseek::PROMPT.to_string(),
+                timeout_ms: deepseek::TIMEOUT_MS,
+                max_reply_bytes: deepseek::MAX_REPLY_BYTES,
+            },
+            agent: super::defaults_parts::agent_defaults(),
+            speech: super::defaults_parts::speech_defaults(),
+            led: super::defaults_parts::led_defaults(),
+            servos: default_servos(),
+            web_port: 80,
+            pins: default_pins(),
+            prompts: default_prompts(),
+        }
+    }
+}
+
+fn default_pins() -> PinsRuntime {
+    super::gpio_cfg::defaults()
+}
+
+fn default_prompts() -> PromptsRuntime {
+    super::prompts::defaults()
+}
+
+pub fn default_servos() -> Vec<ServoAxis> {
+    super::servo_defaults::from_compiled()
+}

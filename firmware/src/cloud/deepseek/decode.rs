@@ -3,8 +3,6 @@
 use log::warn;
 use serde_json::Value;
 
-use crate::config::deepseek;
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ChatEvent {
     TextDelta(String),
@@ -109,7 +107,10 @@ impl ChatDecoder {
         if text.is_empty() {
             return;
         }
-        let remain = deepseek::MAX_REPLY_BYTES.saturating_sub(self.text_bytes);
+        let remain = crate::config::snapshot()
+            .deepseek
+            .max_reply_bytes
+            .saturating_sub(self.text_bytes);
         if remain == 0 {
             return;
         }

@@ -2,8 +2,6 @@
 
 use std::time::Instant;
 
-use crate::config::agent;
-
 pub struct TurnLimits {
     started: Instant,
     calls: u32,
@@ -18,7 +16,8 @@ impl TurnLimits {
     }
 
     pub fn check_time(&self) -> Result<(), String> {
-        if self.started.elapsed().as_millis() as u32 > agent::TURN_TIMEOUT_MS {
+        if self.started.elapsed().as_millis() as u32 > crate::config::snapshot().agent.turn_timeout_ms
+        {
             Err("turn timeout".into())
         } else {
             Ok(())
@@ -27,7 +26,7 @@ impl TurnLimits {
 
     pub fn note_calls(&mut self, count: usize) -> Result<(), String> {
         self.calls = self.calls.saturating_add(count as u32);
-        if self.calls > agent::MAX_TOOL_CALLS {
+        if self.calls > crate::config::snapshot().agent.max_tool_calls {
             Err("too many tool calls".into())
         } else {
             Ok(())
@@ -35,10 +34,11 @@ impl TurnLimits {
     }
 
     pub fn clip_result(text: String) -> String {
-        if text.len() <= agent::MAX_RESULT_BYTES {
+        let max = crate::config::snapshot().agent.max_result_bytes;
+        if text.len() <= max {
             return text;
         }
-        let mut end = agent::MAX_RESULT_BYTES;
+        let mut end = max;
         while end > 0 && !text.is_char_boundary(end) {
             end -= 1;
         }

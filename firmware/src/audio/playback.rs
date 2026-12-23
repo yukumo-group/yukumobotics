@@ -145,7 +145,9 @@ impl PlaybackHandle {
         self.shared.expecting.store(false, Ordering::Relaxed);
         drop(queue);
         // 软件队列排空后，I2S DMA 里还有尾音。等喇叭播完再进入跟听。
-        thread::sleep(Duration::from_millis(speech::DMA_DRAIN_MS as u64));
+        thread::sleep(Duration::from_millis(
+            crate::config::snapshot().speech.dma_drain_ms as u64,
+        ));
         if turn_id != self.live_turn() {
             return Ok(());
         }

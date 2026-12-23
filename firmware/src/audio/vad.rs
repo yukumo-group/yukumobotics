@@ -11,14 +11,34 @@ const MAX_RECORD_SECONDS: usize = utterance::MAX_RECORD_SECONDS;
 const BLOCK_SAMPLES: usize = utterance::BLOCK_SAMPLES;
 const SPEECH_BLOCKS: u32 = utterance::SPEECH_BLOCKS as u32;
 const START_IGNORE_BLOCKS: usize = utterance::START_IGNORE_BLOCKS;
-const NOISE_SAMPLE_INTERVAL_MS: u32 = utterance::NOISE_SAMPLE_INTERVAL_MS;
-const MIN_RECORD: Duration = Duration::from_millis(utterance::MIN_RECORD_MS as u64);
-const SILENCE_END: Duration = Duration::from_millis(utterance::SILENCE_END_MS as u64);
-const ASR_STABLE_END: Duration = Duration::from_millis(utterance::ASR_STABLE_END_MS as u64);
-const NO_SPEECH: Duration = Duration::from_millis(utterance::NO_SPEECH_MS as u64);
-const FOLLOW_UP_NO_TEXT: Duration = Duration::from_millis(utterance::FOLLOW_UP_NO_TEXT_MS as u64);
-const MIN_SPEECH_MARGIN: u32 = utterance::MIN_SPEECH_MARGIN;
-const CONTINUE_MARGIN: u32 = utterance::CONTINUE_MARGIN;
+
+fn min_record() -> Duration {
+    Duration::from_millis(crate::config::live::min_record_ms() as u64)
+}
+
+fn silence_end() -> Duration {
+    Duration::from_millis(crate::config::live::silence_end_ms() as u64)
+}
+
+fn asr_stable_end() -> Duration {
+    Duration::from_millis(crate::config::live::asr_stable_end_ms() as u64)
+}
+
+fn no_speech() -> Duration {
+    Duration::from_millis(crate::config::live::no_speech_ms() as u64)
+}
+
+fn follow_up_no_text() -> Duration {
+    Duration::from_millis(crate::config::live::follow_up_no_text_ms() as u64)
+}
+
+fn min_speech_margin() -> u32 {
+    crate::config::live::min_speech_margin()
+}
+
+fn continue_margin() -> u32 {
+    crate::config::live::continue_margin()
+}
 
 pub struct Utterance {
     pub samples: usize,
@@ -41,10 +61,10 @@ pub struct AmbientNoise {
 impl AmbientNoise {
     pub fn new() -> Self {
         let block_ms = (BLOCK_SAMPLES as u32 * 1000 / SAMPLE_RATE).max(1);
-        let sample_every_blocks =
-            (NOISE_SAMPLE_INTERVAL_MS / block_ms).max(START_IGNORE_BLOCKS as u32) as usize;
+        let sample_every_blocks = (crate::config::live::noise_sample_interval_ms() / block_ms)
+            .max(START_IGNORE_BLOCKS as u32) as usize;
         Self {
-            noise: MIN_SPEECH_MARGIN,
+            noise: min_speech_margin(),
             block_sum: 0,
             block_len: 0,
             window: [0; START_IGNORE_BLOCKS],
@@ -52,7 +72,7 @@ impl AmbientNoise {
             blocks_since_sample: 0,
             sample_every_blocks,
             sampled_once: false,
-            idle_floor: MIN_SPEECH_MARGIN,
+            idle_floor: min_speech_margin(),
         }
     }
 
@@ -96,7 +116,7 @@ impl AmbientNoise {
             <= self
                 .noise
                 .saturating_add(self.noise / 2)
-                .max(self.noise + MIN_SPEECH_MARGIN)
+                .max(self.noise + min_speech_margin())
     }
 }
 
@@ -154,7 +174,7 @@ impl<'a> VadCapture<'a> {
     }
 
     pub fn set_follow_up(&mut self, follow_up: bool) {
-        self.no_text_limit = follow_up.then_some(FOLLOW_UP_NO_TEXT);
+        self.no_text_limit = follow_up.then_some(follow_up_no_text());
     }
 
     pub fn set_publisher(&mut self, publisher: SharedPcm) {
@@ -191,11 +211,11 @@ impl<'a> VadCapture<'a> {
 
     pub fn poll_timeout(&mut self) {
         let elapsed = self.started.elapsed();
-        if !self.heard_speech && elapsed >= NO_SPEECH {
+        if !self.heard_speech && elapsed >= no_speech() {
             self.mark_finished("nospeech");
         } else if self.heard_speech
-            && elapsed >= MIN_RECORD
-            && Instant::now().duration_since(self.last_speech) >= SILENCE_END
+            && elapsed >= min_record()
+            && Instant::now().duration_since(self.last_speech) >= silence_end()
         {
             self.mark_finished("silence");
         } else if self.asr_stable_elapsed() {
@@ -303,15 +323,15 @@ impl<'a> VadCapture<'a> {
         }
 
         if self.heard_speech
-            && elapsed >= MIN_RECORD
-            && now.duration_since(self.last_speech) >= SILENCE_END
+            && elapsed >= min_record()
+            && now.duration_since(self.last_speech) >= silence_end()
         {
             self.mark_finished("silence");
         } else if self.asr_stable_elapsed() {
             self.mark_finished("asr");
         } else if self.no_text_elapsed() {
             self.mark_finished("notext");
-        } else if !self.heard_speech && elapsed >= NO_SPEECH {
+        } else if !self.heard_speech && elapsed >= no_speech() {
             self.mark_finished("nospeech");
         } else if elapsed >= Duration::from_secs(MAX_RECORD_SECONDS as u64) {
             self.mark_finished("max");
@@ -331,7 +351,7 @@ impl<'a> VadCapture<'a> {
         }
         // 跟听里用户已经开口时，等能量静音或转写稳定，避免半句话被 4 秒无文本截断。
         // 能量一直起伏但始终没有识别文本时，仍按无人说话时限结束，防止跟听挂住。
-        if self.heard_speech && self.last_speech.elapsed() < SILENCE_END && elapsed < NO_SPEECH {
+        if self.heard_speech && self.last_speech.elapsed() < silence_end() && elapsed < no_speech() {
             return false;
         }
         true
@@ -344,7 +364,7 @@ impl<'a> VadCapture<'a> {
         let Some(changed) = self.last_asr_change else {
             return false;
         };
-        self.started.elapsed() >= MIN_RECORD && changed.elapsed() >= ASR_STABLE_END
+        self.started.elapsed() >= min_record() && changed.elapsed() >= asr_stable_end()
     }
 }
 
@@ -359,12 +379,12 @@ fn noise_from_ignore(levels: &[u32; START_IGNORE_BLOCKS]) -> u32 {
 
 fn speech_threshold(noise: u32) -> u32 {
     noise
-        .saturating_add((noise / 2).max(MIN_SPEECH_MARGIN))
-        .max(MIN_SPEECH_MARGIN)
+        .saturating_add((noise / 2).max(min_speech_margin()))
+        .max(min_speech_margin())
 }
 
 fn continue_threshold(noise: u32) -> u32 {
     noise
-        .saturating_add((noise * 2 / 5).max(CONTINUE_MARGIN))
-        .max(CONTINUE_MARGIN)
+        .saturating_add((noise * 2 / 5).max(continue_margin()))
+        .max(continue_margin())
 }

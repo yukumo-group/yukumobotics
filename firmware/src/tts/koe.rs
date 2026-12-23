@@ -1,7 +1,5 @@
 //! 合成前整理并检查 koe：标点、长度、汉字和非法记号。
 
-use crate::config::speech;
-
 pub fn prepare(koe: &str) -> Result<String, String> {
     let out = sanitize(koe)?;
     validate_chunk(&out)?;
@@ -61,7 +59,7 @@ pub fn validate_chunk(koe: &str) -> Result<(), String> {
     if koe.is_empty() {
         return Err("empty koe".into());
     }
-    if koe.len() > speech::MAX_KOE_BYTES {
+    if koe.len() > crate::config::live::max_koe_bytes() {
         return Err(format!("koe too long: {} bytes", koe.len()));
     }
     if koe.contains('\0') {

@@ -3,7 +3,7 @@
 use log::info;
 
 use super::http::{self, HttpPost};
-use super::secrets::DEEPSEEK_API_KEY;
+use super::secrets;
 use super::sse::SseAssembler;
 use crate::agent::cancel::CancelToken;
 use crate::agent::message::Message;
@@ -21,7 +21,8 @@ pub fn stream_chat(
     cancel: &CancelToken,
     mut emit: impl FnMut(ChatEvent),
 ) -> Result<(), String> {
-    if DEEPSEEK_API_KEY.is_empty() {
+    let api_key = secrets::deepseek_api_key();
+    if api_key.is_empty() {
         return Err("DEEPSEEK_API_KEY missing".into());
     }
     if messages.is_empty() {
@@ -31,7 +32,7 @@ pub fn stream_chat(
 
     let body = request::encode(messages, tools)?;
     let content_len = body.len().to_string();
-    let auth = format!("Bearer {DEEPSEEK_API_KEY}");
+    let auth = format!("Bearer {api_key}");
     let headers = [
         ("Authorization", auth.as_str()),
         ("Content-Type", "application/json"),
@@ -40,12 +41,13 @@ pub fn stream_chat(
         ("user-agent", "yukumobotics-esp32s3"),
     ];
 
-    info!("llm: POST {} model={}", deepseek::URL, deepseek::MODEL);
+    let live = crate::config::snapshot();
+    info!("llm: POST {} model={}", deepseek::URL, live.deepseek.model);
     let mut client = http::post(HttpPost {
         url: deepseek::URL,
         headers: &headers,
         body: body.as_bytes(),
-        timeout_ms: deepseek::TIMEOUT_MS,
+        timeout_ms: live.deepseek.timeout_ms,
         buffer_size: deepseek::BUFFER_SIZE,
     })?;
 

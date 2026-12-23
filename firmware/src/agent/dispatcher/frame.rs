@@ -2,7 +2,7 @@
 
 use log::info;
 
-use super::{IDLE_COLOR, SharedLed, State};
+use super::{SharedLed, State, idle_color};
 use crate::audio::frame::CaptureFrame;
 use crate::audio::vad::AmbientNoise;
 use crate::session::{self};
@@ -26,7 +26,7 @@ pub(super) fn process_frame(frame: &CaptureFrame, ctx: &mut FrameCtx<'_>) -> boo
         State::Idle => {
             observe_ambient(ctx.ambient, frame);
             if !*ctx.idle_logged {
-                ctx.led.set_rgb(IDLE_COLOR);
+                ctx.led.set_rgb(idle_color());
                 *ctx.idle_logged = true;
                 info!("Listening for fumofumo");
             }

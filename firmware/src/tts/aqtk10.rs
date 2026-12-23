@@ -6,7 +6,7 @@ use std::sync::Once;
 
 use log::warn;
 
-use crate::secrets::AQTK10_DEV_KEY;
+use crate::secrets;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -56,10 +56,15 @@ pub fn init() {
 }
 
 fn apply_dev_key() {
-    if AQTK10_DEV_KEY.is_empty() {
+    apply_dev_key_now();
+}
+
+pub fn apply_dev_key_now() {
+    let dev_key = secrets::aqtk10_dev_key();
+    if dev_key.is_empty() {
         return;
     }
-    let Ok(key) = CString::new(AQTK10_DEV_KEY) else {
+    let Ok(key) = CString::new(dev_key) else {
         warn!("AquesTalk10 development license key is invalid");
         return;
     };

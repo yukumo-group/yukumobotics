@@ -1,11 +1,9 @@
 //! 超长 koe 按标点切成不超过合成上限的块。
 
 use super::koe;
-use crate::config::speech;
-
 pub fn prepare_chunks(raw: &str) -> Result<Vec<String>, String> {
     let koe = koe::sanitize(raw)?;
-    split(&koe, speech::MAX_KOE_BYTES)
+    split(&koe, crate::config::live::max_koe_bytes())
 }
 
 fn split(koe: &str, max: usize) -> Result<Vec<String>, String> {

@@ -1,8 +1,11 @@
-//! 组装系统提示：对话规则加上 koe_spec 中的口播与音声記号要求。
+//! 组装系统提示：角色设定加上口播和 set_led 工具 prompt。
 
-use super::koe_spec;
-use crate::config::deepseek;
+use crate::config::snapshot;
 
 pub fn system_prompt() -> String {
-    format!("{}\n\n{}", deepseek::PROMPT, koe_spec::TEXT)
+    let cfg = snapshot();
+    format!(
+        "{}\n\n{}\n\n{}",
+        cfg.prompts.role, cfg.prompts.speak, cfg.prompts.set_led
+    )
 }

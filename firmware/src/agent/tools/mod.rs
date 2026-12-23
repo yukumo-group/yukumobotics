@@ -3,7 +3,6 @@
 use serde_json::Value;
 
 use crate::cloud::deepseek::ToolSpec;
-use crate::config::{agent, speech};
 
 mod fake;
 mod schema;
@@ -74,14 +73,15 @@ impl ToolRegistry {
     }
 
     pub fn specs(&self) -> Vec<ToolSpec> {
+        let prompts = crate::config::snapshot().prompts;
         self.tools
             .iter()
             .map(|tool| {
-                ToolSpec::function(
-                    tool.name.clone(),
-                    tool.description.clone(),
-                    tool.parameters.clone(),
-                )
+                let description = match tool.target {
+                    ToolTarget::LocalLed => prompts.set_led.clone(),
+                    ToolTarget::Speak => prompts.speak.clone(),
+                };
+                ToolSpec::function(tool.name.clone(), description, tool.parameters.clone())
             })
             .collect()
     }
@@ -113,9 +113,10 @@ impl ToolRegistry {
 }
 
 fn arg_limit(tool: &ToolEntry) -> usize {
+    let live = crate::config::snapshot();
     match tool.target {
-        ToolTarget::Speak => speech::MAX_SPEAK_ARG_BYTES,
-        ToolTarget::LocalLed => agent::MAX_ARG_BYTES,
+        ToolTarget::Speak => live.speech.max_speak_arg_bytes,
+        ToolTarget::LocalLed => live.agent.max_arg_bytes,
     }
 }
 

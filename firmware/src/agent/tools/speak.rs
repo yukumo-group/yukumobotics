@@ -4,7 +4,6 @@ use serde_json::{Value, json};
 
 use super::schema;
 use crate::agent::koe_spec;
-use crate::config::speech;
 use crate::tts::koe_chunk;
 
 pub const NAME: &str = "speak";
@@ -22,14 +21,18 @@ pub fn parameters() -> Value {
         "properties": {
             "koe": {
                 "type": "string",
-                "maxLength": speech::MAX_SPEAK_ARG_BYTES
+                "maxLength": crate::config::live::max_speak_arg_bytes()
             }
         }
     })
 }
 
 pub fn execute(arguments: &str, speak: &mut dyn SpeakSink) -> Result<String, String> {
-    let value = schema::validate_limited(&parameters(), arguments, speech::MAX_SPEAK_ARG_BYTES)?;
+    let value = schema::validate_limited(
+        &parameters(),
+        arguments,
+        crate::config::live::max_speak_arg_bytes(),
+    )?;
     let koe = value
         .get("koe")
         .and_then(Value::as_str)

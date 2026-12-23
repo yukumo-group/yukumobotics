@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use super::synth::SynthHandle;
 use crate::audio::max98357a::Max98357a;
 use crate::audio::playback::PlaybackHandle;
-use crate::config::speech;
 
 #[derive(Clone)]
 pub struct SpeechEngine {
@@ -52,10 +51,11 @@ impl SpeechEngine {
 
     pub fn wait_done(&self) -> Result<(), String> {
         let turn_id = self.live_turn();
-        self.synth.wait_idle(speech::DRAIN_TIMEOUT_MS)?;
+        let timeout = crate::config::live::drain_timeout_ms();
+        self.synth.wait_idle(timeout)?;
         if turn_id == 0 || turn_id != self.live_turn() {
             return Ok(());
         }
-        self.playback.wait_idle(speech::DRAIN_TIMEOUT_MS)
+        self.playback.wait_idle(timeout)
     }
 }

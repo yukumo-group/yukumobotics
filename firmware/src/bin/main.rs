@@ -4,7 +4,7 @@
 //! INMP441 (I2S0): VDD=3V3, GND/L/R=GND, SCK=GPIO15, WS=GPIO16, SD=GPIO17。
 //! MAX98357A (I2S1): VIN=稳定 5V, GND 共地, GAIN=GND, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
 //! 板载 RGB: GPIO48。启动时橙色呼吸，就绪后暗白光，听音绿光快呼吸。舵机可断开。
-//! 密钥与 Wi-Fi 写在 firmware/.env，构建时编进 flash。
+//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，启动后以 NVS 中的运行时密钥为准。
 
 use std::thread;
 use std::time::Duration;
@@ -25,22 +25,22 @@ use yukumobotics::audio::inmp441::{Inmp441, Inmp441Config};
 use yukumobotics::audio::max98357a::{Max98357a, Max98357aConfig};
 use yukumobotics::audio::record::{MAX_SAMPLES, PsramPcmBuffer, SAMPLE_RATE};
 use yukumobotics::board::boot;
+use yukumobotics::board::gpio_map;
 use yukumobotics::board::ws2812::{LedHandle, Rgb, Ws2812};
 use yukumobotics::cloud::secrets::{self};
 use yukumobotics::cloud::wifi::connect_wifi;
-use yukumobotics::config::led;
+use yukumobotics::config;
 use yukumobotics::diag;
 use yukumobotics::tts::speech::SpeechEngine;
 use yukumobotics::wake::WakeEngine;
 
-const BOOT_COLOR: Rgb = Rgb::new(led::BOOT[0], led::BOOT[1], led::BOOT[2]);
-const IDLE_COLOR: Rgb = Rgb::new(led::IDLE[0], led::IDLE[1], led::IDLE[2]);
+fn rgb(channels: [u8; 3]) -> Rgb {
+    Rgb::new(channels[0], channels[1], channels[2])
+}
 
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    secrets::require_runtime_secrets();
-
     let p = Peripherals::take().unwrap();
 
     let psram_total = unsafe { heap_caps_get_total_size(MALLOC_CAP_SPIRAM) };
@@ -52,19 +52,24 @@ fn main() {
         }
     }
 
-    let mut led_hw = Ws2812::new(p.pins.gpio48).unwrap();
-    led_hw.reset().unwrap();
-    let led = LedHandle::start(led_hw).expect("ws2812 thread");
-    led.breathe(
-        BOOT_COLOR,
-        led::BOOT_BREATHE_PERIOD_MS,
-        led::BREATHE_MIN,
-        led::BREATHE_MAX,
-        led::BREATHE_STEP_MS,
-    );
-
     let sys_loop = EspSystemEventLoop::take().unwrap();
     let nvs = EspDefaultNvsPartition::take().unwrap();
+    config::runtime::init(Some(nvs.clone()));
+    secrets::init(Some(nvs.clone()));
+    secrets::require_runtime_secrets();
+    let claimed = gpio_map::claim(p.pins);
+    let mut led_hw = Ws2812::new(claimed.led).unwrap();
+    led_hw.reset().unwrap();
+    let led = LedHandle::start(led_hw).expect("ws2812 thread");
+    let live = config::snapshot();
+    let led_cfg = live.led;
+    led.breathe(
+        rgb(led_cfg.boot),
+        led_cfg.boot_breathe_period_ms,
+        led_cfg.breathe_min,
+        led_cfg.breathe_max,
+        led_cfg.breathe_step_ms,
+    );
     let mut wifi = BlockingWifi::wrap(
         EspWifi::new(p.modem, sys_loop.clone(), Some(nvs.clone())).unwrap(),
         sys_loop.clone(),
@@ -78,15 +83,15 @@ fn main() {
     self_check::run();
     let amp = Max98357a::new(
         p.i2s1,
-        p.pins.gpio6,
-        p.pins.gpio7,
-        p.pins.gpio8,
+        claimed.max98357a_bclk,
+        claimed.max98357a_lrc,
+        claimed.max98357a_din,
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),
     )
     .unwrap();
     let speech = SpeechEngine::start(amp).expect("speech pipeline");
     let dialog = Dialog::start(speech);
-    let boot_pin = PinDriver::input(p.pins.gpio0, Pull::Up).unwrap();
+    let boot_pin = PinDriver::input(claimed.boot, Pull::Up).unwrap();
     let interrupt = dialog.interrupt_handle();
     boot::spawn_watch(boot_pin, move || interrupt.interrupt()).expect("boot interrupt thread");
     info!("BOOT interrupt ready");
@@ -105,10 +110,10 @@ fn main() {
     let rx = I2sDriver::new_std_rx(
         p.i2s0,
         &mic_config.i2s_config(),
-        p.pins.gpio15,
-        p.pins.gpio17,
+        claimed.inmp441_sck,
+        claimed.inmp441_sd,
         AnyIOPin::none(),
-        p.pins.gpio16,
+        claimed.inmp441_ws,
     )
     .unwrap();
     let mic = Inmp441::new(rx, mic_config);
@@ -116,6 +121,6 @@ fn main() {
     let capture = CaptureHandle::start(mic).expect("capture pipeline");
     diag::log_heap("after capture");
     diag::log_stacks("after capture");
-    led.solid(IDLE_COLOR);
+    led.solid(rgb(config::snapshot().led.idle));
     dispatcher::run(&capture, &mut wake, dialog, led, &mut recording);
 }

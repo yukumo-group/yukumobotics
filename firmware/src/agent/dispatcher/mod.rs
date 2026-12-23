@@ -12,17 +12,35 @@ use crate::audio::capture::CaptureHandle;
 use crate::audio::record::PsramPcmBuffer;
 use crate::audio::vad::AmbientNoise;
 use crate::board::ws2812::{LedHandle, Rgb};
-use crate::config::{agent, led};
 use crate::diag;
 use crate::session::{self};
 use crate::wake::WakeEngine;
 
 mod frame;
 
-const IDLE_COLOR: Rgb = Rgb::new(led::IDLE[0], led::IDLE[1], led::IDLE[2]);
-const WAKE_COLOR: Rgb = Rgb::new(led::WAKE[0], led::WAKE[1], led::WAKE[2]);
-const BUSY_COLOR: Rgb = Rgb::new(led::BUSY[0], led::BUSY[1], led::BUSY[2]);
-const ERROR_COLOR: Rgb = Rgb::new(led::ERROR[0], led::ERROR[1], led::ERROR[2]);
+fn rgb(channels: [u8; 3]) -> Rgb {
+    Rgb::new(channels[0], channels[1], channels[2])
+}
+
+fn idle_color() -> Rgb {
+    rgb(crate::config::snapshot().led.idle)
+}
+
+fn wake_color() -> Rgb {
+    rgb(crate::config::snapshot().led.wake)
+}
+
+fn busy_color() -> Rgb {
+    rgb(crate::config::snapshot().led.busy)
+}
+
+fn error_color() -> Rgb {
+    rgb(crate::config::snapshot().led.error)
+}
+
+fn error_hold() -> Duration {
+    Duration::from_millis(crate::config::snapshot().led.error_hold_ms as u64)
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum State {
@@ -47,12 +65,13 @@ impl SharedLed {
     }
 
     pub fn listen(&self) {
+        let led_cfg = crate::config::snapshot().led;
         self.led.breathe(
-            WAKE_COLOR,
-            led::LISTEN_BREATHE_PERIOD_MS,
-            led::BREATHE_MIN,
-            led::BREATHE_MAX,
-            led::BREATHE_STEP_MS,
+            wake_color(),
+            led_cfg.listen_breathe_period_ms,
+            led_cfg.breathe_min,
+            led_cfg.breathe_max,
+            led_cfg.breathe_step_ms,
         );
     }
 }
@@ -91,14 +110,14 @@ pub fn run(
                 Err(err) if err == "cancelled" => info!("llm: interrupted"),
                 Err(err) => {
                     error!("llm: {err}");
-                    led.set_rgb(ERROR_COLOR);
-                    thread::sleep(Duration::from_millis(led::ERROR_HOLD_MS as u64));
+                    led.set_rgb(error_color());
+                    thread::sleep(error_hold());
                 }
             }
             diag::log_stacks("after dialog");
             diag::log_heap("after dialog");
             if state != State::Listening && state != State::Idle {
-                follow_up = agent::FOLLOW_UP;
+                follow_up = crate::config::live::follow_up();
                 state = if follow_up {
                     State::Listening
                 } else {
@@ -127,7 +146,7 @@ pub fn run(
                 idle_logged = false;
                 continue;
             };
-            led.set_rgb(BUSY_COLOR);
+            led.set_rgb(busy_color());
             if dialog_busy {
                 interrupt.interrupt();
                 while dialog_worker.try_recv().is_none() {
@@ -137,8 +156,8 @@ pub fn run(
             }
             if let Err(err) = dialog_worker.submit(text, led.clone()) {
                 error!("dialog: {err}");
-                led.set_rgb(ERROR_COLOR);
-                thread::sleep(Duration::from_millis(led::ERROR_HOLD_MS as u64));
+                led.set_rgb(error_color());
+                thread::sleep(error_hold());
                 follow_up = false;
                 wake.arm_cooldown();
                 state = State::Idle;
@@ -148,7 +167,7 @@ pub fn run(
             }
             dialog_busy = true;
             state = State::Thinking;
-            if agent::FOLLOW_UP && asr_prefetch.is_none() {
+            if crate::config::live::follow_up() && asr_prefetch.is_none() {
                 asr_prefetch = Some(session::prefetch_asr());
             }
             continue;

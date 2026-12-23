@@ -3,8 +3,6 @@
 use super::tools::{FakeSpeak, speak_execute};
 use super::turn::StreamCollect;
 use crate::cloud::deepseek::ChatEvent;
-use crate::config::speech;
-
 pub fn check_speak() -> Result<(), String> {
     let mut speak = FakeSpeak::default();
     speak_execute("{\"koe\":\"こんにちは。\"}", &mut speak)?;
@@ -55,7 +53,7 @@ pub fn check_speak() -> Result<(), String> {
     if speak
         .last
         .as_ref()
-        .is_none_or(|koe| koe.len() > speech::MAX_KOE_BYTES)
+        .is_none_or(|koe| koe.len() > crate::config::live::max_koe_bytes())
     {
         return Err("split chunk exceeds max koe bytes".into());
     }
