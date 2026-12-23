@@ -156,8 +156,8 @@ fn main() {
 
     let i2c = I2cDriver::new(
         peripherals.i2c0,
-        peripherals.pins.gpio5,
         peripherals.pins.gpio4,
+        peripherals.pins.gpio5,
         &I2cConfig::new().baudrate((pins::I2C_BAUD_KHZ as u32).kHz().into()),
     )
     .unwrap();
