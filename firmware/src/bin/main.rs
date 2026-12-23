@@ -11,8 +11,10 @@ use std::time::Duration;
 
 use esp_idf_svc::eventloop::EspSystemEventLoop;
 use esp_idf_svc::hal::gpio::{AnyIOPin, PinDriver, Pull};
+use esp_idf_svc::hal::i2c::{I2cConfig, I2cDriver};
 use esp_idf_svc::hal::i2s::I2sDriver;
 use esp_idf_svc::hal::peripherals::Peripherals;
+use esp_idf_svc::hal::units::FromValueType;
 use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::sys::{MALLOC_CAP_SPIRAM, heap_caps_get_total_size};
 use esp_idf_svc::wifi::{BlockingWifi, EspWifi};
@@ -31,6 +33,8 @@ use yukumobotics::cloud::secrets::{self};
 use yukumobotics::cloud::wifi::connect_wifi;
 use yukumobotics::config;
 use yukumobotics::diag;
+use yukumobotics::motion;
+use yukumobotics::pca9685::{Pca9685, Pca9685Config};
 use yukumobotics::tts::speech::SpeechEngine;
 use yukumobotics::wake::WakeEngine;
 
@@ -96,7 +100,14 @@ fn main() {
     )
     .unwrap();
     let speech = SpeechEngine::start(amp).expect("speech pipeline");
-    let dialog = Dialog::start(speech);
+    let servo = start_servos(
+        p.i2c0,
+        claimed.i2c_sda,
+        claimed.i2c_scl,
+        claimed.pca9685_oe,
+        live.pins.i2c_baud_khz,
+    );
+    let dialog = Dialog::start(speech, servo);
     let boot_pin = PinDriver::input(claimed.boot, Pull::Up).unwrap();
     let interrupt = dialog.interrupt_handle();
     boot::spawn_watch(boot_pin, move || interrupt.interrupt()).expect("boot interrupt thread");
@@ -129,4 +140,42 @@ fn main() {
     diag::log_stacks("after capture");
     led.solid(rgb(config::snapshot().led.idle));
     dispatcher::run(&capture, &mut wake, dialog, led, &mut recording);
+}
+
+fn start_servos(
+    i2c: esp_idf_svc::hal::i2c::I2C0<'static>,
+    sda: AnyIOPin<'static>,
+    scl: AnyIOPin<'static>,
+    oe: AnyIOPin<'static>,
+    baud_khz: u16,
+) -> motion::ServoHandle {
+    let driver = I2cDriver::new(
+        i2c,
+        sda,
+        scl,
+        &I2cConfig::new().baudrate((u32::from(baud_khz)).kHz().into()),
+    );
+    let pca = match driver {
+        Ok(i2c) => {
+            let pca = Pca9685::new(i2c, Pca9685Config::default());
+            match pca.with_oe(oe) {
+                Ok(mut pca) => match pca.init_with_retry(5) {
+                    Ok(()) => Some(pca),
+                    Err(err) => {
+                        warn!("PCA9685 init: {err}");
+                        None
+                    }
+                },
+                Err(err) => {
+                    warn!("PCA9685 OE: {err}");
+                    None
+                }
+            }
+        }
+        Err(err) => {
+            warn!("I2C: {err}");
+            None
+        }
+    };
+    motion::start(pca).expect("servo thread")
 }

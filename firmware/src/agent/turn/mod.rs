@@ -7,7 +7,7 @@ use log::{info, warn};
 use super::cancel::CancelToken;
 use super::history::History;
 use super::message::Message;
-use super::tools::{LedSink, SpeakSink, ToolRegistry};
+use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
 use crate::cloud::serial;
 
 mod collect;
@@ -24,6 +24,7 @@ pub fn run_turn(
     registry: &ToolRegistry,
     led: &mut dyn LedSink,
     speak: &mut dyn SpeakSink,
+    servo: &mut dyn ServoSink,
     cancel: &CancelToken,
 ) -> Result<String, String> {
     let specs = registry.specs();
@@ -110,7 +111,7 @@ pub fn run_turn(
             let already = executed.contains_key(&call.id);
             let result = match executed.get(&call.id) {
                 Some(done) => done.clone(),
-                None => run_one(registry, call, led, speak, &mut executed),
+                None => run_one(registry, call, led, speak, servo, &mut executed),
             };
             if !already {
                 info!("tool: {} -> {result}", call.function.name);
@@ -134,9 +135,16 @@ fn run_one(
     call: &crate::agent::message::ToolCall,
     led: &mut dyn LedSink,
     speak: &mut dyn SpeakSink,
+    servo: &mut dyn ServoSink,
     executed: &mut BTreeMap<String, String>,
 ) -> String {
-    let raw = match registry.execute(&call.function.name, &call.function.arguments, led, speak) {
+    let raw = match registry.execute(
+        &call.function.name,
+        &call.function.arguments,
+        led,
+        speak,
+        servo,
+    ) {
         Ok(text) => text,
         Err(err) => format!("失败: {err}"),
     };

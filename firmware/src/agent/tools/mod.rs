@@ -4,12 +4,17 @@ use serde_json::Value;
 
 use crate::cloud::deepseek::ToolSpec;
 
+mod animation;
 mod fake;
+mod pose;
 mod schema;
 mod set_led;
 mod speak;
 
-pub use fake::{FakeLed, FakeSpeak};
+pub use animation::NAME as ANIMATION;
+pub use fake::{FakeLed, FakeServo, FakeSpeak};
+pub use pose::NAME as POSE;
+pub use pose::ServoSink;
 pub use set_led::NAME as SET_LED;
 pub use set_led::execute as set_led_execute;
 pub use speak::NAME as SPEAK;
@@ -24,6 +29,8 @@ pub trait LedSink {
 pub enum ToolTarget {
     LocalLed,
     Speak,
+    Pose,
+    Animation,
 }
 
 #[derive(Clone, Debug)]
@@ -61,6 +68,24 @@ impl ToolRegistry {
         });
     }
 
+    pub fn register_pose(&mut self) {
+        self.insert(ToolEntry {
+            name: pose::NAME.into(),
+            description: pose::DESCRIPTION.into(),
+            parameters: pose::parameters(),
+            target: ToolTarget::Pose,
+        });
+    }
+
+    pub fn register_animation(&mut self) {
+        self.insert(ToolEntry {
+            name: animation::NAME.into(),
+            description: animation::DESCRIPTION.into(),
+            parameters: animation::parameters(),
+            target: ToolTarget::Animation,
+        });
+    }
+
     fn insert(&mut self, entry: ToolEntry) {
         if self.tools.iter().any(|tool| tool.name == entry.name) {
             return;
@@ -80,6 +105,8 @@ impl ToolRegistry {
                 let description = match tool.target {
                     ToolTarget::LocalLed => prompts.set_led.clone(),
                     ToolTarget::Speak => prompts.speak.clone(),
+                    ToolTarget::Pose => prompts.pose.clone(),
+                    ToolTarget::Animation => prompts.animation.clone(),
                 };
                 ToolSpec::function(tool.name.clone(), description, tool.parameters.clone())
             })
@@ -100,6 +127,7 @@ impl ToolRegistry {
         arguments: &str,
         led: &mut dyn LedSink,
         speak: &mut dyn SpeakSink,
+        servo: &mut dyn ServoSink,
     ) -> Result<String, String> {
         let tool = self
             .get(name)
@@ -108,6 +136,8 @@ impl ToolRegistry {
         match tool.target {
             ToolTarget::LocalLed => set_led::execute(arguments, led),
             ToolTarget::Speak => speak::execute(arguments, speak),
+            ToolTarget::Pose => pose::execute(arguments, servo),
+            ToolTarget::Animation => animation::execute(arguments, servo),
         }
     }
 }
@@ -117,6 +147,8 @@ fn arg_limit(tool: &ToolEntry) -> usize {
     match tool.target {
         ToolTarget::Speak => live.speech.max_speak_arg_bytes,
         ToolTarget::LocalLed => live.agent.max_arg_bytes,
+        ToolTarget::Pose => pose::MAX_ARG_BYTES,
+        ToolTarget::Animation => animation::MAX_ARG_BYTES,
     }
 }
 

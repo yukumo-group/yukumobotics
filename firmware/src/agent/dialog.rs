@@ -9,19 +9,22 @@ use super::cancel::CancelToken;
 use super::history::History;
 use super::message::Message;
 use super::prompt;
-use super::tools::{LedSink, SpeakSink, ToolRegistry};
+use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
 use super::turn;
+use crate::motion::{Keyframe, ServoHandle};
 use crate::tts::speech::SpeechEngine;
 
 #[derive(Clone)]
 pub struct InterruptHandle {
     speech: SpeechEngine,
+    servo: ServoHandle,
     cancel: Arc<Mutex<Option<CancelToken>>>,
 }
 
 impl InterruptHandle {
     pub fn interrupt(&self) {
         self.speech.interrupt();
+        self.servo.stop();
         if let Ok(slot) = self.cancel.lock()
             && let Some(token) = slot.as_ref()
         {
@@ -40,19 +43,23 @@ pub struct Dialog {
     next_turn: AtomicU32,
     cancel_slot: Arc<Mutex<Option<CancelToken>>>,
     speech: SpeechEngine,
+    servo: ServoHandle,
 }
 
 impl Dialog {
-    pub fn start(speech: SpeechEngine) -> Self {
+    pub fn start(speech: SpeechEngine, servo: ServoHandle) -> Self {
         let mut registry = ToolRegistry::new();
         registry.register_local_led();
         registry.register_speak();
+        registry.register_pose();
+        registry.register_animation();
         Self {
             history: History::new(prompt::system_prompt()),
             registry,
             next_turn: AtomicU32::new(1),
             cancel_slot: Arc::new(Mutex::new(None)),
             speech,
+            servo,
         }
     }
 
@@ -65,6 +72,7 @@ impl Dialog {
     pub fn interrupt_handle(&self) -> InterruptHandle {
         InterruptHandle {
             speech: self.speech.clone(),
+            servo: self.servo.clone(),
             cancel: Arc::clone(&self.cancel_slot),
         }
     }
@@ -88,7 +96,15 @@ impl Dialog {
         self.history.push(Message::user(user_text));
         let text = {
             let mut speak = EngineSpeak(&self.speech);
-            turn::run_turn(&mut self.history, &self.registry, led, &mut speak, &cancel)
+            let mut servo = EngineServo(self.servo.clone());
+            turn::run_turn(
+                &mut self.history,
+                &self.registry,
+                led,
+                &mut speak,
+                &mut servo,
+                &cancel,
+            )
         };
         let text = match text {
             Ok(text) => text,
@@ -114,6 +130,7 @@ impl Dialog {
     fn finish_turn(&mut self, cancel: &CancelToken, failed: bool) {
         if failed || cancel.is_cancelled() {
             self.speech.interrupt();
+            self.servo.stop();
             self.history.close_cancelled_turn();
             super::context::publish(&self.history);
         }
@@ -128,5 +145,17 @@ struct EngineSpeak<'a>(&'a SpeechEngine);
 impl SpeakSink for EngineSpeak<'_> {
     fn enqueue_koe(&mut self, koe: &str) -> Result<(), String> {
         self.0.submit_koe(koe)
+    }
+}
+
+struct EngineServo(ServoHandle);
+
+impl ServoSink for EngineServo {
+    fn pose(&mut self, axes: &[(String, u32)]) -> Result<(), String> {
+        self.0.pose(axes.to_vec())
+    }
+
+    fn animate(&mut self, frames: &[Keyframe]) -> Result<(), String> {
+        self.0.animate(frames.to_vec())
     }
 }

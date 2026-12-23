@@ -4,6 +4,7 @@ pub mod board;
 pub mod cloud;
 pub mod config;
 pub mod diag;
+pub mod motion;
 pub mod session;
 pub mod thread;
 pub mod timing;
