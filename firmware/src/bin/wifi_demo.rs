@@ -1,7 +1,7 @@
 //! 连接 Wi-Fi 并 GET https://www.baidu.com
 //! 运行：cargo run --release --bin wifi_demo
 //!
-//! ESP32-S3 只能连 2.4 GHz。把下面两行改成你的 SSID 和密码后再编译。
+//! ESP32-S3 只能连 2.4 GHz。在 firmware/.env 配置 WIFI_SSID、WIFI_PASS 后重新编译。
 
 use std::thread;
 use std::time::Duration;
@@ -14,8 +14,8 @@ use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::wifi::{AuthMethod, BlockingWifi, ClientConfiguration, Configuration, EspWifi};
 use log::{info, warn};
 
-const WIFI_SSID: &str = "ssn";
-const WIFI_PASS: &str = "hamlyfeixw";
+const WIFI_SSID: &str = env!("WIFI_SSID");
+const WIFI_PASS: &str = env!("WIFI_PASS");
 const BAIDU_URL: &str = yukumobotics::config::demo::wifi::URL;
 const BODY_PREVIEW_BYTES: usize = yukumobotics::config::demo::wifi::BODY_PREVIEW_BYTES;
 
@@ -48,7 +48,7 @@ fn main() {
 fn connect_wifi(wifi: &mut BlockingWifi<EspWifi<'static>>) {
     assert!(
         !WIFI_SSID.is_empty(),
-        "请先在 firmware/src/bin/wifi_demo.rs 填写 WIFI_SSID 和 WIFI_PASS"
+        "请先在 firmware/.env 填写 WIFI_SSID 和 WIFI_PASS"
     );
 
     let configuration = Configuration::Client(ClientConfiguration {
@@ -64,7 +64,7 @@ fn connect_wifi(wifi: &mut BlockingWifi<EspWifi<'static>>) {
 
     wifi.set_configuration(&configuration).unwrap();
     wifi.start().unwrap();
-    info!("Wi-Fi started, connecting to {WIFI_SSID}");
+    info!("Wi-Fi started, connecting");
 
     wifi.connect().unwrap();
     info!("Wi-Fi connected");
