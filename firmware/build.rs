@@ -17,6 +17,7 @@ fn main() {
         println!("cargo:rerun-if-changed={path}");
     }
     println!("cargo:rerun-if-changed=sdkconfig.defaults");
+    println!("cargo:rustc-check-cfg=cfg(esp_idf_bt_nimble_enabled)");
     println!("cargo:rerun-if-changed=config.toml");
     println!("cargo:rerun-if-changed=.env");
     println!("cargo:rerun-if-changed=../.env");
@@ -31,6 +32,17 @@ fn main() {
     embed_dotenv();
     emit_config();
     embuild::espidf::sysenv::output();
+    emit_nimble_gatt_client_cfg();
+}
+
+/// ESP-IDF 5.3 的 NimBLE 在打开 Central 后就会编译 GATT client，但不再导出
+/// `CONFIG_BT_NIMBLE_GATT_CLIENT`。`esp-idf-svc` 0.54 仍用这个 cfg 打开客户端 API。
+fn emit_nimble_gatt_client_cfg() {
+    let defaults = fs::read_to_string("sdkconfig.defaults").unwrap_or_default();
+    if defaults.lines().any(|line| line.trim() == "CONFIG_BT_NIMBLE_ENABLED=y") {
+        println!("cargo:rustc-cfg=esp_idf_bt_nimble_gatt_client");
+        println!("cargo:rustc-check-cfg=cfg(esp_idf_bt_nimble_gatt_client)");
+    }
 }
 
 fn emit_config() {

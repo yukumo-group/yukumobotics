@@ -552,8 +552,6 @@ dependencies = [
 [[package]]
 name = "esp-idf-svc"
 version = "0.54.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f65a5464cf919ed71d9d399a633c7b61567621fa7cdd27dfa896f4e4cfaab5a8"
 dependencies = [
  "embassy-futures",
  "embassy-sync",
