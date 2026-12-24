@@ -1,3 +1,5 @@
+"""Historical USB-only design. Never write the active Rev.A schematic."""
+
 from pathlib import Path
 import re,uuid
 uid=lambda:str(uuid.uuid4())
@@ -73,4 +75,5 @@ sym('C7','100n / J5',310,148,['3V3','GND'],'C')
 sym('C8','100n / J6',355,148,['3V3','GND'],'C')
 note(286,170,'Connectors: internal harnesses only; no hot plugging.')
 note(286,176,'ESD parts and fuse exact MPN pending electrical review.')
-Path('Fumo.kicad_sch').write_text(f'(kicad_sch(version 20250114)(generator "eeschema")(uuid {root})(paper "A3")(title_block(title "Fumo   /   ESP32-S3 carrier")(date "2026-12-20")(rev "A")(company "YukumoBotics   -   Interface prototype"))(lib_symbols '+''.join(libs.values())+')'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
+out = Path(__file__).resolve().with_name('Fumo-legacy.kicad_sch')
+out.write_text(f'(kicad_sch(version 20250114)(generator "eeschema")(uuid {root})(paper "A3")(title_block(title "Fumo   /   ESP32-S3 carrier")(date "2026-12-20")(rev "A")(company "YukumoBotics   -   Interface prototype"))(lib_symbols '+''.join(libs.values())+')'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
