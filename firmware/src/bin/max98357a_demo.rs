@@ -1,6 +1,6 @@
 //! 独立音阶实验：cargo run --bin max98357a_demo
-//! BCLK=GPIO6 -> BCLK; LRC=GPIO7 -> LRC; DIN=GPIO8 -> DIN; GAIN -> GND.
-//! VIN=稳定 5V, GND 共地; 扬声器只接 SPK+ / SPK-。
+//! BCLK=GPIO6 -> BCLK; LRC=GPIO7 -> LRC; DIN=GPIO8 -> DIN; GAIN NC, SD=GPIO47 via U3/R12.
+//! VIN=AMP_VDD, GND 共地; 扬声器只接 SPK+ / SPK-。
 
 use esp_idf_svc::hal::peripherals::Peripherals;
 use log::info;
@@ -73,6 +73,7 @@ impl Sequencer {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let peripherals = Peripherals::take().unwrap();
 
@@ -80,7 +81,8 @@ fn main() {
         peripherals.i2s0,
         peripherals.pins.gpio6, // BCLK
         peripherals.pins.gpio7, // LRC / WS
-        peripherals.pins.gpio8, // DIN on amplifier
+        peripherals.pins.gpio8,  // DIN on amplifier
+        peripherals.pins.gpio47, // SD, high enables the amp
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),
     )
     .unwrap();

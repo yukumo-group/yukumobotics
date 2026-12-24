@@ -36,6 +36,7 @@ fn rgb(channels: [u8; 3]) -> Rgb {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let Ok(p) = Peripherals::take() else {
         error!("core hardware: peripherals unavailable; stop");
@@ -52,7 +53,8 @@ fn main() {
 
     config::runtime::init(Some(nvs.clone()));
     secrets::init(Some(nvs.clone()));
-    let mut claimed = gpio_map::claim(p.pins);
+    // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
+    let (_gpio1, mut claimed) = gpio_map::claim(p.pins);
     let led = bringup::start_led(claimed.led.take());
     let live = config::snapshot();
     let led_cfg = live.led;

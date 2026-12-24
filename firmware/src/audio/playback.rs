@@ -18,6 +18,8 @@ struct Shared {
     cv: Condvar,
     live_turn: AtomicU32,
     playing: AtomicBool,
+    failed: AtomicBool,
+    flush: AtomicBool,
     expecting: AtomicBool,
     gap: AtomicBool,
     underruns: AtomicU32,
@@ -37,6 +39,8 @@ impl PlaybackHandle {
             cv: Condvar::new(),
             live_turn: AtomicU32::new(0),
             playing: AtomicBool::new(false),
+            failed: AtomicBool::new(false),
+            flush: AtomicBool::new(false),
             expecting: AtomicBool::new(false),
             gap: AtomicBool::new(false),
             underruns: AtomicU32::new(0),
@@ -64,6 +68,7 @@ impl PlaybackHandle {
 
     pub fn interrupt(&self) {
         self.shared.live_turn.store(0, Ordering::Relaxed);
+        self.shared.flush.store(true, Ordering::Release);
         if let Ok(mut queue) = self.shared.queue.lock() {
             queue.clear();
         }
@@ -81,7 +86,15 @@ impl PlaybackHandle {
         self.shared.playing.load(Ordering::Relaxed)
     }
 
+    fn check_output(&self) -> Result<(), String> {
+        if self.shared.failed.load(Ordering::Acquire) {
+            return Err("amplifier offline after I2S fault".into());
+        }
+        Ok(())
+    }
+
     pub fn enqueue(&self, chunk: PcmChunk) -> Result<(), String> {
+        self.check_output()?;
         if chunk.samples.is_empty() {
             return Err("empty pcm".into());
         }
@@ -95,6 +108,7 @@ impl PlaybackHandle {
             .lock()
             .map_err(|_| "pcm queue poisoned".to_string())?;
         while queue.len() >= speech::PCM_QUEUE as usize {
+            self.check_output()?;
             if chunk.turn_id != self.live_turn() {
                 return Ok(());
             }
@@ -107,12 +121,14 @@ impl PlaybackHandle {
         if chunk.turn_id != self.live_turn() {
             return Ok(());
         }
+        self.check_output()?;
         queue.push_back(chunk);
         self.shared.cv.notify_all();
         Ok(())
     }
 
     pub fn wait_idle(&self, timeout_ms: u32) -> Result<(), String> {
+        self.check_output()?;
         let turn_id = self.live_turn();
         let deadline = Instant::now() + std::time::Duration::from_millis(timeout_ms as u64);
         let mut queue = self
@@ -124,6 +140,7 @@ impl PlaybackHandle {
             && turn_id == self.live_turn()
             && (!queue.is_empty() || self.shared.playing.load(Ordering::Relaxed))
         {
+            self.check_output()?;
             let now = Instant::now();
             if now >= deadline {
                 return Err("playback drain timeout".into());
@@ -139,6 +156,7 @@ impl PlaybackHandle {
                 return Err("playback drain timeout".into());
             }
         }
+        self.check_output()?;
         if turn_id != self.live_turn() {
             return Ok(());
         }
@@ -146,8 +164,9 @@ impl PlaybackHandle {
         drop(queue);
         // 软件队列排空后，I2S DMA 里还有尾音。等喇叭播完再进入跟听。
         thread::sleep(Duration::from_millis(
-            crate::config::snapshot().speech.dma_drain_ms as u64,
+            crate::config::snapshot().speech.dma_drain_ms.max(260) as u64,
         ));
+        self.check_output()?;
         if turn_id != self.live_turn() {
             return Ok(());
         }
@@ -161,6 +180,15 @@ impl PlaybackHandle {
 }
 
 fn play_loop(amp: Max98357a<'static>, shared: Arc<Shared>) {
+    let fail = || {
+        // Publish failure under the queue lock so a blocked producer cannot miss it.
+        let mut queue = shared.queue.lock().unwrap_or_else(|e| e.into_inner());
+        shared.failed.store(true, Ordering::Release);
+        shared.playing.store(false, Ordering::Relaxed);
+        shared.expecting.store(false, Ordering::Relaxed);
+        queue.clear();
+        shared.cv.notify_all();
+    };
     let mut source = PlaySource {
         shared: Arc::clone(&shared),
         current: Vec::new(),
@@ -170,16 +198,23 @@ fn play_loop(amp: Max98357a<'static>, shared: Arc<Shared>) {
     let mut stream = match amp.start_mono(move || source.next_sample()) {
         Ok(stream) => stream,
         Err(err) => {
+            fail();
             error!("play start: {err}");
             return;
         }
     };
     loop {
         let started = Instant::now();
-        if let Err(err) = stream.refill() {
-            error!("play refill: {err}");
-            thread::sleep(Duration::from_millis(10));
-            continue;
+        let result = if shared.flush.swap(false, Ordering::AcqRel) {
+            stream.flush_muted()
+        } else {
+            stream.refill().map(|_| ())
+        };
+        if let Err(err) = result {
+            let _ = stream.mute();
+            fail();
+            error!("playback stopped, amp muted: {err}");
+            return;
         }
         if started.elapsed() < Duration::from_millis(2) {
             thread::sleep(Duration::from_millis(1));

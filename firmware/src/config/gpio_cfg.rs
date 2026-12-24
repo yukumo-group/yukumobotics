@@ -20,6 +20,18 @@ pub struct PinsRuntime {
     pub max98357a_bclk: u8,
     pub max98357a_lrc: u8,
     pub max98357a_din: u8,
+    #[serde(default = "default_max98357a_sd")]
+    pub max98357a_sd: u8,
+    #[serde(default = "default_battery_voltage", alias = "input_voltage")]
+    pub battery_voltage: u8,
+}
+
+fn default_max98357a_sd() -> u8 {
+    compiled::MAX98357A_SD
+}
+
+fn default_battery_voltage() -> u8 {
+    compiled::BATTERY_VOLTAGE
 }
 
 pub fn defaults() -> PinsRuntime {
@@ -38,6 +50,8 @@ pub fn defaults() -> PinsRuntime {
         max98357a_bclk: compiled::MAX98357A_BCLK,
         max98357a_lrc: compiled::MAX98357A_LRC,
         max98357a_din: compiled::MAX98357A_DIN,
+        max98357a_sd: compiled::MAX98357A_SD,
+        battery_voltage: compiled::BATTERY_VOLTAGE,
     }
 }
 
@@ -62,9 +76,7 @@ pub fn assigned(
     if devices.mpu6050 {
         pins_out.push(("mpu6050_int", pins.mpu6050_int, false));
     }
-    if devices.pca9685 {
-        pins_out.push(("pca9685_oe", pins.pca9685_oe, true));
-    }
+    pins_out.push(("pca9685_oe", pins.pca9685_oe, true));
     if devices.inmp441 {
         pins_out.push(("inmp441_sck", pins.inmp441_sck, true));
         pins_out.push(("inmp441_ws", pins.inmp441_ws, true));
@@ -75,5 +87,7 @@ pub fn assigned(
         pins_out.push(("max98357a_lrc", pins.max98357a_lrc, true));
         pins_out.push(("max98357a_din", pins.max98357a_din, true));
     }
+    pins_out.push(("max98357a_sd", pins.max98357a_sd, true));
+    pins_out.push(("battery_voltage", pins.battery_voltage, false));
     pins_out
 }

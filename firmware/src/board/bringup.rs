@@ -76,6 +76,7 @@ pub fn start_optional(
             claimed.max98357a_bclk,
             claimed.max98357a_lrc,
             claimed.max98357a_din,
+            claimed.max98357a_sd,
         ) {
             Ok(engine) => engine,
             Err(err) => {
@@ -155,8 +156,9 @@ fn start_amp(
     bclk: Option<AnyIOPin<'static>>,
     lrc: Option<AnyIOPin<'static>>,
     din: Option<AnyIOPin<'static>>,
+    sd: Option<AnyIOPin<'static>>,
 ) -> Result<SpeechEngine, String> {
-    let (Some(bclk), Some(lrc), Some(din)) = (bclk, lrc, din) else {
+    let (Some(bclk), Some(lrc), Some(din), Some(sd)) = (bclk, lrc, din, sd) else {
         return Err("pin missing".into());
     };
     let amp = Max98357a::new(
@@ -164,6 +166,7 @@ fn start_amp(
         bclk,
         lrc,
         din,
+        sd,
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),
     )
     .map_err(|err| err.to_string())?;

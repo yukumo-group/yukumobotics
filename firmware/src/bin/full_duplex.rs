@@ -4,7 +4,7 @@
 //!
 //! INMP441 (I2S0): VDD=3V3, GND=GND, L/R=GND,
 //!     SCK=GPIO15, WS=GPIO16, SD=GPIO17.
-//! MAX98357A (I2S1): VIN=stable 5V, GND=common GND, GAIN=GND,
+//! MAX98357A (I2S1): VIN=AMP_VDD, GND=common GND, GAIN=NC, SD=GPIO47 via U3/R12,
 //!     BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8.
 //! Speaker only across SPK+ and SPK-. Disconnect servos for this lab.
 //! BOOT=GPIO0 active low: press to toggle playback mute (recording unaffected).
@@ -170,9 +170,13 @@ fn audio_tx_thread(amp: Max98357a<'static>) {
         .unwrap();
 
     loop {
+        if TX_MUTED.load(Ordering::Relaxed) && stream.mute().is_err() {
+            break;
+        }
         if let Err(err) = stream.refill() {
             TX_ERRORS.fetch_add(1, Ordering::Relaxed);
-            warn!("TX DMA error: {:?}", err);
+            warn!("TX DMA error, muted: {:?}", err);
+            break;
         }
     }
 }
@@ -180,6 +184,7 @@ fn audio_tx_thread(amp: Max98357a<'static>) {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let p = Peripherals::take().unwrap();
 
@@ -203,6 +208,7 @@ fn main() {
         p.pins.gpio6,
         p.pins.gpio7,
         p.pins.gpio8,
+        p.pins.gpio47,
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),
     )
     .unwrap();

@@ -7,13 +7,16 @@ pub fn check(pins: &PinsRuntime, devices: &DevicesRuntime) -> Result<(), String>
     if devices.i2c_needed() && !(10..=400).contains(&pins.i2c_baud_khz) {
         return Err("i2c_baud_khz must be 10-400".into());
     }
+    if (pins.battery_voltage, pins.pca9685_oe, pins.max98357a_sd) != (1, 18, 47) {
+        return Err("Rev.A requires VBAT_ADC=1, PCA_OE=18 and AMP_SD=47".into());
+    }
     let mut seen = std::collections::BTreeSet::new();
-    for (name, pin, output) in assigned(pins, devices) {
-        if !exists(pin) {
+    for (name, pin, _) in assigned(pins, devices) {
+        if !exists(pin)
+            || matches!(pin, 3 | 11..=14 | 19 | 20 | 43..=46)
+            || (pin == 0 && name != "boot")
+        {
             return Err(format!("{name} GPIO{pin} unavailable"));
-        }
-        if output && pin == 46 {
-            return Err(format!("{name} GPIO46 is input only"));
         }
         if !seen.insert(pin) {
             return Err(format!("duplicate GPIO{pin}"));

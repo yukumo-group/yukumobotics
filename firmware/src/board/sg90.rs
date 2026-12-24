@@ -6,7 +6,7 @@ use esp_idf_svc::hal::ledc::{LedcChannel, LedcDriver, LedcTimer, LedcTimerDriver
 use esp_idf_svc::hal::units::FromValueType;
 use esp_idf_svc::sys::EspError;
 
-/// SG90 舵机参数。这只试验舵机的机械限位大约在 500–2800 µs。
+/// SG90 舵机参数。初始窄范围仅供校准，机械限位须逐轴实测。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Sg90Config {
     /// 最小脉宽（µs），对应 0°

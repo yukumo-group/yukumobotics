@@ -1,5 +1,5 @@
-use esp_idf_svc::hal::delay::BLOCK;
-use esp_idf_svc::hal::gpio::{AnyIOPin, InputPin, OutputPin};
+use esp_idf_svc::hal::delay::TickType;
+use esp_idf_svc::hal::gpio::{AnyIOPin, InputPin, Output, OutputPin, PinDriver};
 use esp_idf_svc::hal::i2s::config::{
     Config, DataBitWidth, SlotMode, StdClkConfig, StdConfig, StdGpioConfig, StdSlotConfig,
 };
@@ -47,7 +47,7 @@ impl Max98357aConfig {
 
 /// 一个 mono i16 采样点 -> 4 字节的 stereo LE PCM 帧。
 pub const fn encode_mono_sample(sample: i16) -> [u8; 4] {
-    let b = sample.to_le_bytes();
+    let b = crate::board::safety::speaker_sample(sample).to_le_bytes();
     [b[0], b[1], b[0], b[1]]
 }
 
@@ -80,9 +80,21 @@ impl<F: FnMut() -> i16> MonoPcm<F> {
     }
 }
 
+const DMA_FRAMES: usize =
+    audio::MAX98357A_DMA_BUFFER_COUNT as usize * audio::MAX98357A_FRAMES_PER_BUFFER as usize;
+
+struct Shutdown<'d>(PinDriver<'d, Output>);
+
+impl Drop for Shutdown<'_> {
+    fn drop(&mut self) {
+        let _ = self.0.set_low();
+    }
+}
+
 /// 基于 ESP-IDF I²S + DMA 的 MAX98357A 驱动。
-/// SD/GAIN 由模块硬件决定，不需要 I²C 或寄存器初始化。
+/// GAIN 默认 NC。GPIO47 经 U3 控制 SD，高电平打开，低电平关断。
 pub struct Max98357a<'d> {
+    sd: Shutdown<'d>,
     tx: I2sDriver<'d, I2sTx>,
     config: Max98357aConfig,
 }
@@ -94,11 +106,15 @@ impl<'d> Max98357a<'d> {
         bclk: impl InputPin + OutputPin + 'd,
         ws: impl InputPin + OutputPin + 'd,
         dout: impl OutputPin + 'd,
+        sd: impl OutputPin + 'd,
         config: Max98357aConfig,
     ) -> Result<Self, EspError> {
+        esp_idf_svc::sys::esp!(unsafe { esp_idf_svc::sys::gpio_set_level(sd.pin() as _, 0) })?;
+        let mut sd = Shutdown(PinDriver::output(sd)?);
+        sd.0.set_low()?;
         let tx =
             I2sDriver::new_std_tx(i2s, &config.i2s_config(), bclk, dout, AnyIOPin::none(), ws)?;
-        Ok(Self { tx, config })
+        Ok(Self { tx, sd, config })
     }
 
     pub const fn sample_rate(&self) -> u32 {
@@ -111,10 +127,13 @@ impl<'d> Max98357a<'d> {
         mut self,
         source: F,
     ) -> Result<Max98357aStream<'d, F>, EspError> {
+        self.sd.0.set_low()?;
         self.tx.tx_enable()?;
         Ok(Max98357aStream {
             tx: self.tx,
+            sd: self.sd,
             pcm: MonoPcm::new(source),
+            tail_frames: 0,
             config: self.config,
             buf: [0u8; TX_CHUNK_BYTES],
         })
@@ -123,8 +142,10 @@ impl<'d> Max98357a<'d> {
 
 /// 持有活动 I²S TX 通道及音频源；调用方可在独立线程内连续 refill。
 pub struct Max98357aStream<'d, F> {
+    sd: Shutdown<'d>,
     tx: I2sDriver<'d, I2sTx>,
     pcm: MonoPcm<F>,
+    tail_frames: usize,
     config: Max98357aConfig,
     buf: [u8; TX_CHUNK_BYTES],
 }
@@ -133,8 +154,50 @@ impl<'d, F: FnMut() -> i16> Max98357aStream<'d, F> {
     /// 生成一块 PCM 数据并写入 I²S DMA，返回本次写入的字节数。
     pub fn refill(&mut self) -> Result<usize, EspError> {
         let n = self.pcm.fill(&mut self.buf);
-        self.tx.write_all(&self.buf[..n], BLOCK)?;
+        let audible = self.buf[..n].iter().any(|b| *b != 0);
+        if audible && self.tail_frames == 0 {
+            self.sd.0.set_high()?;
+        }
+        self.write_block(n)?;
+        if audible {
+            self.tail_frames = DMA_FRAMES;
+        } else if self.tail_frames > 0 {
+            self.tail_frames = self.tail_frames.saturating_sub(n / 4);
+            if self.tail_frames == 0 {
+                self.mute()?;
+            }
+        }
         Ok(n)
+    }
+
+    fn write_block(&mut self, n: usize) -> Result<(), EspError> {
+        // Treat a short write as a fault too. Never loop on a zero-byte write.
+        let result = self
+            .tx
+            .write(&self.buf[..n], TickType::new_millis(150).ticks());
+        let err = match result {
+            Ok(written) if written == n => return Ok(()),
+            Ok(_) => EspError::from_infallible::<{ esp_idf_svc::sys::ESP_ERR_TIMEOUT }>(),
+            Err(err) => err,
+        };
+        self.mute()?;
+        Err(err)
+    }
+
+    pub fn mute(&mut self) -> Result<(), EspError> {
+        self.sd.0.set_low()?;
+        self.tail_frames = 0;
+        Ok(())
+    }
+
+    /// Cancel queued DMA while muted before accepting sound from another turn.
+    pub fn flush_muted(&mut self) -> Result<(), EspError> {
+        self.mute()?;
+        self.buf.fill(0);
+        for _ in 0..(DMA_FRAMES * 4).div_ceil(TX_CHUNK_BYTES) + 1 {
+            self.write_block(TX_CHUNK_BYTES)?;
+        }
+        Ok(())
     }
 
     /// 访问音频源（例如调整闭包外部共享的控制状态）。
@@ -145,13 +208,13 @@ impl<'d, F: FnMut() -> i16> Max98357aStream<'d, F> {
     /// 停止 TX 通道，取回驱动及音频源。
     /// 需要无爆音停止时，应先输出静音或淡出。
     pub fn stop(mut self) -> Result<(Max98357a<'d>, F), EspError> {
+        self.mute()?;
         self.tx.tx_disable()?;
-        Ok((
-            Max98357a {
-                tx: self.tx,
-                config: self.config,
-            },
-            self.pcm.source,
-        ))
+        let amp = Max98357a {
+            tx: self.tx,
+            sd: self.sd,
+            config: self.config,
+        };
+        Ok((amp, self.pcm.source))
     }
 }

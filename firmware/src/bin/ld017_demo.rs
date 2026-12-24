@@ -57,6 +57,7 @@ fn color_for(a: bool, b: bool) -> Rgb {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let peripherals = Peripherals::take().unwrap();
 

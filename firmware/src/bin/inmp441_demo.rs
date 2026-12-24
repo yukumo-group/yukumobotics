@@ -30,6 +30,7 @@ fn rms_to_brightness(rms: u32) -> u8 {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let p = Peripherals::take().unwrap();
 

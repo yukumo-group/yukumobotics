@@ -1,5 +1,5 @@
 //! AquesTalk10 本地合成实验：cargo run --release --bin aqtk10_demo
-//! MAX98357A: VIN=稳定 5V, GND 共地, GAIN=GND,
+//! MAX98357A: VIN=AMP_VDD, GND 共地, GAIN=NC, SD=GPIO47 via U3/R12,
 //!     BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8.
 //! 扬声器只接 SPK+ / SPK-。`AQTK10_DEV_KEY` 留空时按评价版运行，ナ行/マ行读成ヌ。
 
@@ -16,6 +16,7 @@ use yukumobotics::max98357a::{Max98357a, Max98357aConfig};
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let koe = demo::aqtk10::KOE;
     let stack = demo::aqtk10::TASK_STACK;
@@ -70,6 +71,7 @@ fn synthesize_and_play(koe: &str) {
         peripherals.pins.gpio6,
         peripherals.pins.gpio7,
         peripherals.pins.gpio8,
+        peripherals.pins.gpio47,
         Max98357aConfig::default().with_sample_rate(sample_rate),
     )
     .unwrap();
@@ -86,15 +88,13 @@ fn synthesize_and_play(koe: &str) {
         })
         .unwrap();
 
-    let play_until = samples + sample_rate as usize / 10;
+    let play_until = samples + sample_rate as usize / 3;
     for _ in 0..play_until.div_ceil(yukumobotics::config::audio::MAX98357A_TX_CHUNK_BYTES / 4) {
         stream.refill().unwrap();
     }
+    let _ = stream.stop().expect("stop muted TX");
     info!("playback done");
     log_stack("after-play");
-    loop {
-        stream.refill().unwrap();
-    }
 }
 
 fn log_stack(tag: &str) {
