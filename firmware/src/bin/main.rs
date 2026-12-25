@@ -110,6 +110,7 @@ fn main() {
 
     self_check::run();
     let hw = bringup::start_optional(claimed, p.i2s0, p.i2s1, p.i2c0, led);
+    let speech = hw.speech.clone();
     let dialog = Dialog::start(hw.speech, hw.servo);
     if let Some(boot_pin) = hw.boot {
         let interrupt = dialog.interrupt_handle();
@@ -127,6 +128,7 @@ fn main() {
             Err(err) => {
                 error!("wake word: {err}; disabling wake word, recording, and ASR");
                 mark_degraded(&hw.led);
+                speak_startup(&speech);
                 idle_without_mic(&hw.led);
             }
         };
@@ -139,6 +141,7 @@ fn main() {
             None => {
                 error!("utterance buffer: PSRAM allocate failed; disabling recording and ASR");
                 mark_degraded(&hw.led);
+                speak_startup(&speech);
                 idle_without_mic(&hw.led);
             }
         };
@@ -149,10 +152,30 @@ fn main() {
         } else {
             hw.led.solid(rgb(config::snapshot().led.idle));
         }
+        speak_startup(&speech);
         dispatcher::run(&capture, &mut wake, dialog, hw.led, &mut recording);
     } else {
         mark_degraded(&hw.led);
+        speak_startup(&speech);
         idle_without_mic(&hw.led);
+    }
+}
+
+fn speak_startup(speech: &yukumobotics::tts::speech::SpeechEngine) {
+    if !speech.is_ready() {
+        return;
+    }
+    const STARTUP_TURN: u32 = u32::MAX;
+    const STARTUP_KOE: &str = "ゆっくりしていってね。";
+    speech.begin_turn(STARTUP_TURN);
+    match speech.submit_koe(STARTUP_KOE) {
+        Ok(()) => {
+            info!("startup speak: {STARTUP_KOE}");
+            if let Err(err) = speech.wait_done() {
+                warn!("startup speak: {err}");
+            }
+        }
+        Err(err) => warn!("startup speak: {err}"),
     }
 }
 

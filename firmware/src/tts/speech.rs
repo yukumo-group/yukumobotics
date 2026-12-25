@@ -33,6 +33,10 @@ impl SpeechEngine {
         }
     }
 
+    pub fn is_ready(&self) -> bool {
+        self.playback.is_some() && self.synth.is_some()
+    }
+
     pub fn begin_turn(&self, turn_id: u32) {
         self.live_turn.store(turn_id, Ordering::Relaxed);
         if let Some(playback) = &self.playback {
