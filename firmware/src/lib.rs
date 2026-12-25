@@ -1,6 +1,8 @@
 pub mod agent;
 pub mod audio;
 pub mod board;
+#[cfg(esp_idf_bt_nimble_enabled)]
+pub mod cart;
 pub mod cloud;
 pub mod config;
 pub mod diag;
