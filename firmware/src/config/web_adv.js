@@ -23,7 +23,7 @@ const PIN_GROUPS = [
   { id: 'ws2812', title: 'WS2812', enable: 'ws2812', pins: ['led'], disabled: '状态灯' },
   { id: 'boot', title: 'BOOT', enable: 'boot', pins: ['boot'], disabled: 'BOOT 取消本轮' },
   { id: 'inmp441', title: 'INMP441', enable: 'inmp441', pins: ['inmp441_sck', 'inmp441_ws', 'inmp441_sd'], disabled: '唤醒、录音和识别' },
-  { id: 'max98357a', title: 'MAX98357A', enable: 'max98357a', pins: ['max98357a_bclk', 'max98357a_lrc', 'max98357a_din'], disabled: '播报' },
+  { id: 'max98357a', title: 'MAX98357A', enable: 'max98357a', pins: ['max98357a_bclk', 'max98357a_lrc', 'max98357a_din', 'max98357a_sd'], disabled: '播报' },
   { id: 'pca9685', title: 'PCA9685', enable: 'pca9685', pins: ['pca9685_oe'], disabled: 'pose 和 animation' },
   { id: 'mpr121', title: 'MPR121', enable: 'mpr121', pins: ['mpr121_irq'], disabled: '触摸探测' },
   { id: 'mpu6050', title: 'MPU6050', enable: 'mpu6050', pins: ['mpu6050_int'], disabled: '姿态探测' },
@@ -44,7 +44,7 @@ function pinsPanel(data) {
     return `<div class="device-group${on ? '' : ' off'}" data-device-group="${group.id}"><div class="device-head"><h3>${escapeHtml(group.title)}</h3>${enable}</div>${offHint}${fields}</div>`;
   }).join('');
   return `<section class="panel" data-panel="pins"><h2>针脚</h2>
-    <p class="note">按设备编组。General 是共用 I2C，不算外围设备。关闭设备后对应针脚不再占用。改错针脚可能导致设备失效。</p>
+    <p class="note">按设备编组。General 是共用 I2C，不算外围设备。GPIO1、18、47 始终保留。改错针脚可能导致设备失效。</p>
     ${groups}</section>`;
 }
 

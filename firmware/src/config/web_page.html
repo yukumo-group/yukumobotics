@@ -43,9 +43,11 @@ input, textarea { width: 100%; }
 input[type=checkbox] { width: auto; padding: 0; }
 textarea { min-height: 140px; max-width: 100%; resize: vertical; }
 .hint { display: block; margin-top: 4px; color: #666; font-size: 12px; line-height: 1.4; }
+dialog { border: 1px solid #bbb; padding: 16px; max-width: 28em; }
+dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 .servo-table {
   display: grid;
-  grid-template-columns: 3.6em 5.1em 5.1em minmax(72px, 0.7fr) minmax(88px, 0.9fr) minmax(12em, 3.2fr) 3.2em;
+  grid-template-columns: 5.4em 3.6em 5.1em 5.1em 5.1em minmax(88px, 0.9fr) minmax(12em, 3.2fr) 3.2em;
   gap: 6px;
   margin: 6px 0;
   align-items: center;

@@ -45,6 +45,9 @@ function field(path, value) {
   } else {
     input = `<input data-path="${id}" value="${escapeHtml(String(value))}">`;
   }
+  if (['pins.battery_voltage', 'pins.pca9685_oe', 'pins.max98357a_sd'].includes(id)) {
+    input = input.replace('<input ', '<input readonly ');
+  }
   const title = TITLES[id] || path[path.length - 1];
   return `<label><span class="field-title">${escapeHtml(title)}</span>${input}${hint(id)}</label>`;
 }
@@ -79,7 +82,7 @@ function panelHtml(section, data) {
     return `<section class="panel" data-panel="agent"><h2>Agent</h2>${field(['prompts', 'role'], (data.prompts || {}).role || '')}${sectionBody('agent', data.agent)}</section>`;
   }
   if (section === 'servos') {
-    return `<section class="panel" data-panel="servos"><h2>舵机</h2><div class="servo-table">${servoHead()}<div id="servos"></div></div><button type="button" id="add">添加舵机</button></section>`;
+    return `<section class="panel" data-panel="servos"><h2>舵机</h2><p>断开舵机电源后配置。逐轴确认通道、中位及机械限位后再勾选。未校准轴无 PWM。单位 µs，最小值 &lt; 中间 &lt; 最大值。保存后重启生效。</p><div class="servo-table">${servoHead()}<div id="servos"></div></div><button type="button" id="add">添加舵机</button></section>`;
   }
   return `<section class="panel" data-panel="${section}"><h2>${labelOf(section)}</h2>${sectionBody(section, data[section])}</section>`;
 }
@@ -108,7 +111,10 @@ function render(data) {
   form.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => showTab(btn.dataset.tab));
   renderServos(data.servos || []);
   document.getElementById('add').onclick = () => {
-    cfg.servos.push({channel:0,min_us:500,max_us:2800,mid_us:1600,name:'axis',description:''});
+    cfg.servos = collectServos();
+    const channel = Array.from({length:16}, (_, n) => n).find(n => !cfg.servos.some(a => a.channel === n));
+    if (channel === undefined) return;
+    cfg.servos.push({channel,calibrated:false,min_us:1400,max_us:1600,mid_us:1500,name:`axis${channel}`,description:''});
     renderServos(cfg.servos);
   };
   bindAdvanced();
@@ -146,14 +152,8 @@ function collect() {
     const raw = el.type === 'checkbox' ? el.checked : el.value;
     setPath(next, path, raw, sample);
   });
-  next.servos = [...form.querySelectorAll('.servo')].map(row => ({
-    channel: Number(row.querySelector('[data-servo$=".channel"]').value),
-    min_us: Number(row.querySelector('[data-servo$=".min_us"]').value),
-    max_us: Number(row.querySelector('[data-servo$=".max_us"]').value),
-    mid_us: Number(row.querySelector('[data-servo$=".mid_us"]').value),
-    name: row.querySelector('[data-servo$=".name"]').value,
-    description: row.querySelector('[data-servo$=".description"]').value,
-  }));
+  next.servos = collectServos();
+  delete next.battery_startup_mv;
   next.secrets = {
     wifi_ssid: form.querySelector('[data-secret="wifi_ssid"]').value,
     wifi_pass: form.querySelector('[data-secret="wifi_pass"]').value,
