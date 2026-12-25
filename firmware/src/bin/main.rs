@@ -2,9 +2,9 @@
 //! 运行：cargo run --release --bin yukumobotics
 //!
 //! INMP441 (I2S0): VDD=3V3, GND/L/R=GND, SCK=GPIO15, WS=GPIO16, SD=GPIO17。
-//! MAX98357A (I2S1): VIN=稳定 5V, GND 共地, GAIN=GND, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
+//! MAX98357A (I2S1): VIN=AMP_VDD, GND 共地, GAIN=NC, SD 经 U3/R12 接 GPIO47, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
 //! 板载 RGB: GPIO48。启动时蓝色呼吸，就绪后暗白光，听音绿光快呼吸。可选硬件失败改黄灯。
-//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后可在局域网配置页改。
+//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后可在局域网 /config 改。连上 Wi-Fi 后 / 是小车主页面。
 
 use std::thread;
 use std::time::Duration;
@@ -69,13 +69,17 @@ fn main() {
     let psram_total = unsafe { heap_caps_get_total_size(MALLOC_CAP_SPIRAM) };
     info!("Detected PSRAM: {} bytes", psram_total);
     if psram_total == 0 {
-        halt_core(&led, "PSRAM unavailable; check board/module and sdkconfig.defaults PSRAM mode");
+        halt_core(
+            &led,
+            "PSRAM unavailable; check board/module and sdkconfig.defaults PSRAM mode",
+        );
     }
     if let Err(err) = secrets::require_runtime_secrets() {
         halt_core(&led, &err);
     }
 
-    let mut wifi = match EspWifi::new(p.modem, sys_loop.clone(), Some(nvs.clone()))
+    let (wifi_modem, bt_modem) = p.modem.split();
+    let mut wifi = match EspWifi::new(wifi_modem, sys_loop.clone(), Some(nvs.clone()))
         .and_then(|wifi| BlockingWifi::wrap(wifi, sys_loop.clone()))
     {
         Ok(wifi) => wifi,
@@ -90,10 +94,17 @@ fn main() {
     };
     info!("Wi-Fi ready, DHCP: {ip_info:?}");
     yukumobotics::cloud::wifi_switch::hold(wifi, sys_loop.clone());
+    #[cfg(esp_idf_bt_nimble_enabled)]
+    if let Err(err) = yukumobotics::cart::start(bt_modem) {
+        warn!("cart ble: {err}");
+    }
+    #[cfg(not(esp_idf_bt_nimble_enabled))]
+    drop(bt_modem);
     if let Err(err) = config::start_web() {
         warn!("config web: {err}");
     } else {
-        info!("config editor: http://{}/", ip_info.ip);
+        info!("cart page: http://{}/", ip_info.ip);
+        info!("config editor: http://{}/config", ip_info.ip);
     }
     diag::log_heap("after wifi");
 

@@ -72,10 +72,19 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 </head>
 <body>
 <h1>fumo 局域网配置</h1>
-<p>保存后写入板上 NVS。超时和提示词下一轮生效。网页端口、针脚和硬件开关保存完需重启。密钥留空表示保持原值。改 Wi-Fi 会先试连，失败则回到原来的网络。角色提示在 Agent 页。针脚、工具和上下文在高级设置里。</p>
+<p><a href="/">返回小车主页面</a></p>
+<p>保存后写入板上 NVS。超时和提示词下一轮生效。网页端口、针脚、硬件开关、舵机需重启生效。密钥留空表示保持原值。改 Wi-Fi 会先试连，失败则回到原来的网络。角色提示在 Agent 页。针脚、工具和上下文在高级设置里。</p>
 <div id="form"></div>
 <p id="actions">
 <button id="save">保存</button>
 <button id="reload">重新读取</button>
+<button id="reset" type="button">重置设置</button>
 </p>
 <p id="status"></p>
+<dialog id="resetDlg">
+  <p>将清除板上已保存的运行时配置，恢复为固件出厂默认值。Wi-Fi 和密钥保持不变。舵机、针脚和硬件开关需重启后生效。</p>
+  <p>
+    <button type="button" id="resetCancel">取消</button>
+    <button type="button" id="resetOk">确认重置</button>
+  </p>
+</dialog>

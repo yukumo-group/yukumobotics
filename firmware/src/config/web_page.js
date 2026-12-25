@@ -175,4 +175,13 @@ document.getElementById('save').onclick = async () => {
   status.textContent = await res.text();
 };
 document.getElementById('reload').onclick = load;
+const resetDlg = document.getElementById('resetDlg');
+document.getElementById('reset').onclick = () => resetDlg.showModal();
+document.getElementById('resetCancel').onclick = () => resetDlg.close();
+document.getElementById('resetOk').onclick = async () => {
+  resetDlg.close();
+  const res = await fetch('/api/config/reset', { method: 'POST' });
+  status.textContent = await res.text();
+  if (res.ok) await load();
+};
 load();
