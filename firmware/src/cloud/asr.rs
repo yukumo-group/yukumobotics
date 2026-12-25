@@ -56,6 +56,8 @@ pub struct AsrSession {
     last_sent: bool,
     transcript: String,
     saw_last: bool,
+    payload: Vec<u8>,
+    frame: Vec<u8>,
 }
 
 impl AsrSession {
@@ -138,6 +140,8 @@ impl AsrSession {
             last_sent: false,
             transcript: String::new(),
             saw_last: false,
+            payload: Vec::new(),
+            frame: Vec::new(),
         })
     }
 
@@ -187,7 +191,11 @@ impl AsrSession {
         let remaining = pcm.len().saturating_sub(self.sent);
         if remaining == 0 {
             if end {
-                send_audio(self.client()?, &[], true)?;
+                let client = self
+                    .client
+                    .as_mut()
+                    .ok_or_else(|| "websocket client already closed".to_string())?;
+                send_audio(client, &[], true, &mut self.payload, &mut self.frame)?;
                 self.last_sent = true;
             }
             return Ok(());
@@ -198,7 +206,17 @@ impl AsrSession {
         let take = remaining.min(CHUNK_SAMPLES);
         let start = self.sent;
         let last = end && start + take == pcm.len();
-        send_audio(self.client()?, &pcm[start..start + take], last)?;
+        let client = self
+            .client
+            .as_mut()
+            .ok_or_else(|| "websocket client already closed".to_string())?;
+        send_audio(
+            client,
+            &pcm[start..start + take],
+            last,
+            &mut self.payload,
+            &mut self.frame,
+        )?;
         self.sent += take;
         self.last_sent = last;
         Ok(())
@@ -344,27 +362,47 @@ fn send_full_request(client: &mut EspWebSocketClient<'_>) -> Result<(), String> 
         .map_err(|e| format!("send full request: {e}"))
 }
 
-fn send_audio(client: &mut EspWebSocketClient<'_>, pcm: &[i16], last: bool) -> Result<(), String> {
-    let mut payload = Vec::with_capacity(pcm.len() * 2);
+fn send_audio(
+    client: &mut EspWebSocketClient<'_>,
+    pcm: &[i16],
+    last: bool,
+    payload: &mut Vec<u8>,
+    frame: &mut Vec<u8>,
+) -> Result<(), String> {
+    payload.clear();
+    payload.reserve(pcm.len() * 2);
     for sample in pcm {
         payload.extend_from_slice(&sample.to_le_bytes());
     }
     let flags = if last { FLAG_LAST_NO_SEQ } else { 0 };
-    let frame = pack_frame(MSG_AUDIO_ONLY, flags, 0, COMPRESS_NONE, &payload);
+    pack_frame_into(frame, MSG_AUDIO_ONLY, flags, 0, COMPRESS_NONE, payload);
     client
-        .send(FrameType::Binary(false), &frame)
+        .send(FrameType::Binary(false), frame)
         .map_err(|e| format!("send audio: {e}"))
 }
 
 fn pack_frame(msg_type: u8, flags: u8, serial: u8, compress: u8, payload: &[u8]) -> Vec<u8> {
-    let mut frame = Vec::with_capacity(8 + payload.len());
+    let mut frame = Vec::new();
+    pack_frame_into(&mut frame, msg_type, flags, serial, compress, payload);
+    frame
+}
+
+fn pack_frame_into(
+    frame: &mut Vec<u8>,
+    msg_type: u8,
+    flags: u8,
+    serial: u8,
+    compress: u8,
+    payload: &[u8],
+) {
+    frame.clear();
+    frame.reserve(8 + payload.len());
     frame.push(0x11);
     frame.push((msg_type << 4) | flags);
     frame.push((serial << 4) | compress);
     frame.push(0x00);
     frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
     frame.extend_from_slice(payload);
-    frame
 }
 
 #[derive(Eq, PartialEq)]
