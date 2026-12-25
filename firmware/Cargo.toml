@@ -35,6 +35,11 @@ path = "./src/bin/pca9685_demo.rs"
 harness = false
 
 [[bin]]
+name = "combo_demo"
+path = "./src/bin/combo_demo.rs"
+harness = false
+
+[[bin]]
 name = "mpu6050_demo"
 path = "./src/bin/mpu6050_demo.rs"
 harness = false
