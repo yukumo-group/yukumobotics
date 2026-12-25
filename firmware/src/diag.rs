@@ -34,7 +34,7 @@ pub fn log_heap(tag: &str) {
 }
 
 pub fn log_stacks(tag: &str) {
-    log_current_stack(tag, "main", 32768);
+    log_current_stack(tag, "main", 20480);
     for &(name, configured) in NAMED_STACKS {
         log_named_stack(tag, name, configured);
     }

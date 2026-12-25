@@ -36,7 +36,7 @@ pub(super) fn process_frame(frame: &CaptureFrame, ctx: &mut FrameCtx<'_>) -> boo
             if ctx.wake.listen(&frame.pcm) {
                 info!("wake: fumofumo noise={}", ctx.ambient.level());
                 timing::mark_wake();
-                *ctx.preroll = frame.pcm.clone();
+                *ctx.preroll = frame.pcm.to_vec();
                 *ctx.follow_up = false;
                 *ctx.state = State::Listening;
                 *ctx.idle_logged = false;

@@ -81,9 +81,13 @@ fn capture_loop(mic: Inmp441<'static>, frame_samples: usize, tx: mpsc::SyncSende
             continue;
         }
         while pcm.len() >= frame_samples {
-            let frame = CaptureFrame {
-                pcm: pcm[..frame_samples].to_vec(),
+            let Some(pcm_frame) =
+                crate::audio::frame::PsramSamples::from_slice(&pcm[..frame_samples])
+            else {
+                error!("capture: PSRAM frame allocate failed");
+                return;
             };
+            let frame = CaptureFrame { pcm: pcm_frame };
             if !send_frame(&tx, frame, &mut dropped) {
                 return;
             }

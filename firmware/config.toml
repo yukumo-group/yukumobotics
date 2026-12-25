@@ -208,8 +208,8 @@ max_speak_arg_bytes = 8192
 koe_queue = 3
 # 待播 PCM 队列深度。满时合成 worker 等待空位。
 pcm_queue = 3
-# 合成 worker 栈，单位字节。与 aqtk10_demo 相同，保留 16 KiB。
-synth_stack = 16384
+# 合成 worker 栈，单位字节。板上高水位约 4 KiB，留余量到 10 KiB。
+synth_stack = 10240
 # 合成线程绑定的 CPU 核。与播放同核，靠优先级让播放先跑。
 synth_core = 0
 # 合成线程优先级。须低于播放，否则第一块 PCM 要等后续块合成完才出声。
