@@ -12,7 +12,7 @@ use log::{error, info, warn};
 use super::gpio_map::Claimed;
 use super::mpr121;
 use super::mpu6050;
-use super::pca9685::{Pca9685, Pca9685Config};
+use super::pca9685::Pca9685;
 use super::ws2812::{LedHandle, Ws2812};
 use crate::audio::capture::CaptureHandle;
 use crate::audio::inmp441::{Inmp441, Inmp441Config};
@@ -268,11 +268,8 @@ fn start_pca(
     i2c: I2cDriver<'static>,
     oe: Option<AnyIOPin<'static>>,
 ) -> Result<Pca9685<'static>, String> {
-    let pca = Pca9685::new(i2c, Pca9685Config::default());
-    let mut pca = match oe {
-        Some(pin) => pca.with_oe(pin).map_err(|err| err.to_string())?,
-        None => pca,
-    };
+    let oe = oe.ok_or("missing mandatory OE")?;
+    let mut pca = Pca9685::new(i2c, oe).map_err(|err| err.to_string())?;
     pca.init_with_retry(5).map_err(|err| err.to_string())?;
     Ok(pca)
 }

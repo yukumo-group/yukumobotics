@@ -20,7 +20,10 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     if cfg.deepseek.model.trim().is_empty() {
         return Err("model empty".into());
     }
-    if cfg.speech.vol > 300 {
+    if !(900..=1100).contains(&cfg.battery_trim_permille) {
+        return Err("battery trim must be 900-1100 per mille".into());
+    }
+    if cfg.speech.vol > crate::board::safety::MAX_VOLUME {
         return Err("vol out of range".into());
     }
     let mut names = std::collections::BTreeSet::new();
@@ -73,11 +76,8 @@ fn check_axis(axis: &ServoAxis) -> Result<(), String> {
     if axis.description.len() > MAX_AXIS_DESC {
         return Err("axis description too long".into());
     }
-    if axis.min_us >= axis.max_us {
-        return Err(format!("{} min_us >= max_us", axis.name));
-    }
-    if axis.mid_us < axis.min_us || axis.mid_us > axis.max_us {
-        return Err(format!("{} mid_us out of range", axis.name));
+    if !crate::board::safety::valid_limits(axis.min_us, axis.mid_us, axis.max_us) {
+        return Err(format!("{} requires min < mid < max us", axis.name));
     }
     Ok(())
 }

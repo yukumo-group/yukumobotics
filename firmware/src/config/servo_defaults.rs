@@ -6,6 +6,7 @@ use super::servo;
 pub fn from_compiled() -> Vec<ServoAxis> {
     (0..servo::COUNT)
         .map(|index| ServoAxis {
+            calibrated: false,
             channel: servo::CHANNEL[index],
             min_us: servo::MIN_US[index],
             max_us: servo::MAX_US[index],

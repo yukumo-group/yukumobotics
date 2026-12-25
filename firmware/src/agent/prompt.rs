@@ -5,10 +5,11 @@ use crate::config::snapshot;
 pub fn system_prompt() -> String {
     let cfg = snapshot();
     let mut axes = String::from("可操作舵机：");
-    if cfg.servos.is_empty() {
+    let calibrated = crate::config::runtime::calibrated_axes();
+    if calibrated.is_empty() {
         axes.push_str("当前没有配置舵机。");
     } else {
-        for (index, axis) in cfg.servos.iter().enumerate() {
+        for (index, axis) in calibrated.iter().enumerate() {
             if index > 0 {
                 axes.push('；');
             }

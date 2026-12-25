@@ -39,3 +39,14 @@ pub fn save(cfg: &RuntimeConfig) -> Result<(), String> {
         .map_err(|err| format!("nvs save: {err}"))?;
     Ok(())
 }
+
+pub fn clear() -> Result<(), String> {
+    let partition = PARTITION
+        .lock()
+        .ok()
+        .and_then(|slot| slot.clone())
+        .ok_or_else(|| "nvs unavailable".to_string())?;
+    let nvs = EspNvs::new(partition, NAMESPACE, true).map_err(|err| format!("nvs: {err}"))?;
+    nvs.remove(KEY).map_err(|err| format!("nvs clear: {err}"))?;
+    Ok(())
+}

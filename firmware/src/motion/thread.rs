@@ -7,11 +7,11 @@ use std::time::{Duration, Instant};
 use log::{info, warn};
 
 use super::interp;
-use crate::board::pca9685::Pca9685;
+use crate::board::{pca9685::Pca9685, safety};
 use crate::config::runtime;
 use crate::thread::{self as fw_thread, ThreadConfig};
 
-const TICK: Duration = Duration::from_millis(20);
+const TICK: Duration = Duration::from_millis(safety::FRAME_MS);
 
 #[derive(Clone, Debug)]
 pub struct Keyframe {
@@ -72,7 +72,7 @@ impl ServoHandle {
 
 pub fn start(pca: Option<Pca9685<'static>>) -> Result<ServoHandle, String> {
     let (tx, rx) = mpsc::channel();
-    let ready = Arc::new(Mutex::new(pca.is_some()));
+    let ready = Arc::new(Mutex::new(false));
     let ready_flag = Arc::clone(&ready);
     fw_thread::spawn(
         ThreadConfig::new("servo-anim", 8192).with_prio(4),
@@ -83,100 +83,150 @@ pub fn start(pca: Option<Pca9685<'static>>) -> Result<ServoHandle, String> {
     Ok(ServoHandle { tx, ready })
 }
 
-fn run(mut pca: Option<Pca9685<'static>>, rx: Receiver<Command>, ready: Arc<Mutex<bool>>) {
-    if let Some(driver) = pca.as_mut() {
-        if let Err(err) = park_mids(driver) {
-            warn!("servo park: {err}");
-            pca = None;
-            if let Ok(mut flag) = ready.lock() {
-                *flag = false;
-            }
-        } else {
-            info!("servo thread ready");
-        }
-    } else {
-        warn!("servo thread idle: PCA9685 missing");
+fn run(pca: Option<Pca9685<'static>>, rx: Receiver<Command>, ready: Arc<Mutex<bool>>) {
+    let Some(mut driver) = pca else { return };
+    let axes = runtime::calibrated_axes();
+    if axes.is_empty() {
+        warn!("no calibrated servos, OE stays high");
+        return;
     }
+    if let Ok(mut flag) = ready.lock() {
+        *flag = true;
+    }
+    info!("{} calibrated servos ready", axes.len());
+    let result = drive(&mut driver, rx, axes);
+    if let Err(err) = driver.shutdown() {
+        warn!("servo shutdown: {err}");
+    }
+    if let Ok(mut flag) = ready.lock() {
+        *flag = false;
+    }
+    if let Err(err) = result {
+        warn!("servo bus fault, PWM disabled until reboot: {err}");
+    }
+}
+
+fn drive(
+    driver: &mut Pca9685<'static>,
+    rx: Receiver<Command>,
+    axes: &[runtime::ServoAxis],
+) -> Result<(), esp_idf_svc::sys::EspError> {
+    let mut current = [0u32; 16];
+    for a in axes {
+        current[a.channel as usize] = a.mid_us;
+    }
+    let mids = current;
+    let mut target = current;
+    // Do not energize an idle robot just because it has calibration data.
+    // Never sleep through an interrupt during the 250 ms startup slots.
+    let mut started = 0;
+    let mut last_start = Instant::now();
+    let mut pending = false;
     let mut playing: Option<(Instant, Vec<Keyframe>)> = None;
+    let mut next = Instant::now() + TICK;
+    let mut health = Instant::now();
+    let lookup = |name: &str| {
+        axes.iter()
+            .find(|a| a.name == name)
+            .ok_or_else(|| format!("unknown or uncalibrated axis {name}"))
+    };
     loop {
-        match rx.recv_timeout(TICK) {
-            Ok(Command::Pose { axes, reply }) => {
-                playing = None;
-                let result = apply_pose(pca.as_mut(), &axes);
+        match rx.recv_timeout(next.saturating_duration_since(Instant::now())) {
+            Ok(Command::Pose { axes: pose, reply }) => {
+                // Reject the whole request on a bad axis. Never partially apply it.
+                let mut staged = current;
+                if pose.is_empty() {
+                    let _ = reply.send(Err("empty pose".into()));
+                    continue;
+                }
+                let result = pose.iter().try_for_each(|(name, us)| {
+                    let a = lookup(name)?;
+                    staged[a.channel as usize] = interp::clamp_us(a, *us);
+                    Ok(())
+                });
+                if result.is_ok() {
+                    pending = true;
+                    playing = None;
+                    target = staged;
+                }
                 let _ = reply.send(result);
             }
-            Ok(Command::Animate { frames, reply }) => {
-                let result = validate_frames(&frames);
+            Ok(Command::Animate { mut frames, reply }) => {
+                let result = if frames.is_empty() {
+                    Err("empty animation".into())
+                } else {
+                    frames.iter_mut().try_for_each(|f| {
+                        f.us = interp::clamp_us(lookup(&f.axis)?, f.us);
+                        Ok(())
+                    })
+                };
                 if result.is_ok() {
+                    pending = true;
+                    target = current;
                     playing = Some((Instant::now(), frames));
                 }
                 let _ = reply.send(result);
             }
             Ok(Command::Stop) => {
                 playing = None;
+                pending = false;
+                started = 0;
+                driver.shutdown()?;
+                current = mids;
+                target = mids;
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Disconnected) => return Ok(()),
         }
-        if let Some((started, frames)) = playing.as_ref() {
-            let t_ms = started.elapsed().as_millis() as u32;
-            if let Err(err) = apply_sample(pca.as_mut(), frames, t_ms) {
-                warn!("servo animate: {err}");
-                playing = None;
-            } else if t_ms >= interp::duration_ms(frames) {
+        if Instant::now() < next {
+            continue;
+        }
+        if started == 0 {
+            if !pending {
+                next = Instant::now() + TICK;
+                continue;
+            }
+            driver.init_with_retry(1)?;
+            driver.start_axes(axes)?;
+            started = 1;
+            last_start = Instant::now();
+        }
+        pending = false;
+        if health.elapsed() >= Duration::from_millis(250) {
+            driver.watchdog()?;
+            health = Instant::now();
+        }
+        let slot_due = last_start.elapsed() >= Duration::from_millis(250);
+        if !slot_due || started < axes.len() {
+            if slot_due && started < axes.len() {
+                let a = &axes[started];
+                driver.write_axis(a.channel, a.mid_us)?;
+                started += 1;
+                last_start = Instant::now();
+            }
+            if let Some((origin, _)) = &mut playing {
+                *origin = Instant::now();
+            }
+            next = Instant::now() + TICK;
+            continue;
+        }
+        if let Some((started, frames)) = &playing {
+            let t = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
+            for (ch, us) in interp::sample(frames, t, axes) {
+                target[ch as usize] = us;
+            }
+            if t >= interp::duration_ms(frames) {
                 playing = None;
             }
         }
-    }
-}
-
-fn park_mids(pca: &mut Pca9685<'static>) -> Result<(), String> {
-    for axis in runtime::snapshot().servos {
-        pca.set_pulse_us(axis.channel, axis.mid_us)
-            .map_err(|err| format!("park {}: {err}", axis.name))?;
-    }
-    pca.enable_outputs()
-        .map_err(|err| format!("servo oe: {err}"))
-}
-
-fn apply_pose(pca: Option<&mut Pca9685<'static>>, axes: &[(String, u32)]) -> Result<(), String> {
-    let pca = pca.ok_or_else(|| "servos unavailable".to_string())?;
-    let cfg = runtime::snapshot();
-    for (name, us) in axes {
-        let axis = cfg
-            .servos
-            .iter()
-            .find(|axis| axis.name == *name)
-            .ok_or_else(|| format!("unknown axis {name}"))?;
-        pca.set_pulse_us(axis.channel, interp::clamp_us(axis, *us))
-            .map_err(|err| format!("pose {name}: {err}"))?;
-    }
-    Ok(())
-}
-
-fn apply_sample(
-    pca: Option<&mut Pca9685<'static>>,
-    frames: &[Keyframe],
-    t_ms: u32,
-) -> Result<(), String> {
-    let pca = pca.ok_or_else(|| "servos unavailable".to_string())?;
-    let axes = runtime::snapshot().servos;
-    for (channel, us) in interp::sample(frames, t_ms, &axes) {
-        pca.set_pulse_us(channel, us)
-            .map_err(|err| format!("animate ch{channel}: {err}"))?;
-    }
-    Ok(())
-}
-
-fn validate_frames(frames: &[Keyframe]) -> Result<(), String> {
-    if frames.is_empty() {
-        return Err("empty animation".into());
-    }
-    let cfg = runtime::snapshot();
-    for frame in frames {
-        if !cfg.servos.iter().any(|axis| axis.name == frame.axis) {
-            return Err(format!("unknown axis {}", frame.axis));
+        for a in axes {
+            let i = a.channel as usize;
+            if current[i] != target[i] {
+                current[i] = safety::slew(current[i], target[i]);
+                driver.write_axis(a.channel, current[i])?;
+            }
         }
+        // No catch-up burst after a late I2C transaction or a queue flood.
+        next = Instant::now() + TICK;
     }
-    Ok(())
 }

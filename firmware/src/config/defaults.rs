@@ -7,8 +7,14 @@ use super::gpio_cfg::PinsRuntime;
 use super::prompts::PromptsRuntime;
 use super::{asr, deepseek, utterance, wake, wifi};
 
+fn default_trim() -> u32 {
+    1000
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RuntimeConfig {
+    #[serde(default = "default_trim")]
+    pub battery_trim_permille: u32,
     pub utterance: UtteranceRuntime,
     pub wake: WakeRuntime,
     pub wifi: WifiRuntime,
@@ -109,8 +115,10 @@ pub struct LedRuntime {
     pub error_hold_ms: u32,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServoAxis {
+    #[serde(default)]
+    pub calibrated: bool,
     pub channel: u8,
     pub min_us: u32,
     pub max_us: u32,
@@ -155,6 +163,7 @@ impl RuntimeConfig {
             speech: super::defaults_parts::speech_defaults(),
             led: super::defaults_parts::led_defaults(),
             servos: default_servos(),
+            battery_trim_permille: default_trim(),
             web_port: 80,
             pins: default_pins(),
             devices: default_devices(),
