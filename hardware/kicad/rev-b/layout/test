@@ -1,0 +1,9 @@
+set -e
+cd "$(dirname "$0")"
+python3 make.py
+cd ..
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/fumo-b-drc.txt Fumo.kicad_pcb
+cat /tmp/fumo-b-drc.txt
+grep -q "Found 0 DRC violations" /tmp/fumo-b-drc.txt
+grep -q "Found 0 unconnected pads" /tmp/fumo-b-drc.txt
+grep -q "Found 0 Footprint errors" /tmp/fumo-b-drc.txt

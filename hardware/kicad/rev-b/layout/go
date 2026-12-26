@@ -1,0 +1,9 @@
+set -e
+cd "$(dirname "$0")"
+kicad-cli sch export netlist --format kicadxml -o n.xml ../Fumo.kicad_sch
+python3 ../check_power.py n.xml
+python3 make.py
+g++ -O3 route.cpp -o route
+./route <pads >tracks
+bash test
+python3 routes.py
