@@ -1,0 +1,62 @@
+B=k.B_SilkS
+def label(s,x,y,h=.8):
+    txt(s,x,y,h,layer=B)
+txt("USB",38.4,63.3)
+txt("J18 6-11",40.2,25.3)
+txt("J3 TOUCH",52,19.3)
+txt("J17 0-5",63.8,25.2)
+txt("E11  -  E0",52,8.6)
+txt("J6 MIC",44,32.5)
+txt("J4 IMU",69,46.5,.8,90)
+txt("J7  AMP",46,47.6)
+txt("J8  -   +",59,50.3)
+txt("J13 5V",70,28.6)
+txt("ESP",58,40)
+txt("AMP",62,40)
+txt("GND",17.5,2.2,.8)
+txt("3V3",23.5,2.2,.8)
+txt("5V",29.4,2.2,.8)
+for n,legend in [(9,"J9 RAD A"),(10,"J10 RAD B"),(11,"J11 GPIO")]:
+    x,y=loc[f"J{n}"][:2]
+    txt(legend,1,y+5,.8,90,layer=B)
+    for i,name in enumerate(["V","G","O","CL","DA"] if n!=11 else ["V","G","2","21","39","40"]):
+        label(name,5.95,y+2.54*i)
+label("J5  PCA   /   6 NC",21,59.1)
+label("X  V  DA CL OE  G",21,64.1)
+txt("SPK",46,51.5)
+txt("+",47,53.5)
+txt("-",45,53.5)
+label("J20  SPK",46,52)
+label("J8   5V B",60,58.8)
+label("5V ONLY",60,61.6)
+label("J13  5V A",64,36)
+label("PCA +",58,29.5)
+label("GND",58,32.0)
+for r,(x,y,*_) in loc.items():
+    if r=="C4": txt(r,11,50.8,.8)
+    elif r=="C11": txt(r,12.5,43.9,.8)
+    elif r=="C5": txt(r,11,48.3,.8)
+    elif r=="R18": txt(r,31.3,49.4,.8,90)
+    elif r=="C6": txt(r,57.1,26.2,.8)
+    elif r.startswith(("C","R")):
+        if r in ("C14","C15","C10","R3","C5"):
+            txt(r,x,y-1.6,.8)
+        elif r not in ("C9","C1","C2","C7","C11"):
+            txt(r,x+(-3.3 if x<35 else 3.3),y,.8)
+txt("U3",23.5,29)
+txt("J1",8.3,7.4)
+txt("J2",33.7,7.4)
+txt("3V3",45.65,19.3)
+txt("11",38,7.6)
+txt("0",66,7.6)
+label("+",61.5,56.8)
+label("-",59,56.8)
+label("+",47,53.5)
+label("-",45,53.5)
+txt("C1",36.2,41.3)
+txt("C2",36.2,47.6)
+txt("C9",47,41.3)
+txt("C7",62.5,38.4)
+
+from brand import add_brand
+add_brand(b, P, txt)

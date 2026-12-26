@@ -1,0 +1,220 @@
+set -e
+cd "$(dirname "$0")"
+python3 make.py
+cd ..
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/fumo-c-drc.txt Fumo.kicad_pcb
+python3 - <<'PY'
+import math
+import pcbnew as k
+
+board = k.LoadBoard('Fumo.kicad_pcb')
+OX, OY = 100.0, 70.0
+zones = {z.GetLayer(): z for z in board.Zones() if z.GetNetname() == '/GND'}
+gnd = zones[k.F_Cu].GetNet()
+
+def fills():
+    return {name: zones[layer].GetFilledPolysList(layer) for layer, name in ((k.F_Cu, 'F'), (k.B_Cu, 'B'))}
+
+def outlines_of(poly):
+    return [poly.COutline(i) for i in range(poly.OutlineCount())]
+
+def owner(ols, pt):
+    for i, ol in enumerate(ols):
+        if ol.PointInside(pt):
+            return i
+    return None
+
+def connected_groups():
+    poly = fills()
+    ols = {name: outlines_of(poly[name]) for name in poly}
+    parent = {(name, i): (name, i) for name in ols for i in range(len(ols[name]))}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def union(a, b):
+        if a is None or b is None or a not in parent or b not in parent:
+            return
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for track in board.GetTracks():
+        if track.GetNetname() != '/GND':
+            continue
+        if track.GetClass() == 'PCB_VIA':
+            pt = track.GetPosition()
+            union(('F', owner(ols['F'], pt)), ('B', owner(ols['B'], pt)))
+        else:
+            layer = 'F' if track.GetLayer() == k.F_Cu else 'B'
+            union((layer, owner(ols[layer], track.GetStart())), (layer, owner(ols[layer], track.GetEnd())))
+
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.GetNetname() != '/GND':
+                continue
+            pt = pad.GetPosition()
+            f = ('F', owner(ols['F'], pt)) if pad.IsOnLayer(k.F_Cu) else None
+            b = ('B', owner(ols['B'], pt)) if pad.IsOnLayer(k.B_Cu) else None
+            if f and b:
+                union(f, b)
+            key = ('P', fp.GetReference() + '.' + pad.GetNumber())
+            parent.setdefault(key, key)
+            if f:
+                union(f, key)
+            if b:
+                union(b, key)
+    return poly, ols, parent, find
+
+def clear_via(pt, r=0.72):
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.GetNetname() != '/GND' and pad.HitTest(pt, k.FromMM(r)):
+                return False
+    for track in board.GetTracks():
+        if track.GetNetname() != '/GND' and track.HitTest(pt, k.FromMM(r)):
+            return False
+        if track.GetClass() == 'PCB_VIA' and track.HitTest(pt, k.FromMM(0.7)):
+            return False
+    return True
+
+def clear_track(x, y, X, Y, layer, w=0.2):
+    steps = max(2, int(math.hypot(X - x, Y - y) / 0.15))
+    for i in range(steps + 1):
+        t = i / steps
+        pt = k.VECTOR2I(k.FromMM(OX + x + (X - x) * t), k.FromMM(OY + y + (Y - y) * t))
+        for fp in board.GetFootprints():
+            for pad in fp.Pads():
+                if pad.GetNetname() != '/GND' and pad.HitTest(pt, k.FromMM(w / 2 + 0.22)):
+                    return False
+        for track in board.GetTracks():
+            if track.GetNetname() == '/GND':
+                continue
+            if track.GetClass() == 'PCB_VIA' or track.GetLayer() == layer:
+                if track.HitTest(pt, k.FromMM(w / 2 + 0.22)):
+                    return False
+    return True
+
+def add_via(x, y):
+    via = k.PCB_VIA(board)
+    via.SetPosition(k.VECTOR2I(k.FromMM(OX + x), k.FromMM(OY + y)))
+    via.SetLayerPair(k.F_Cu, k.B_Cu)
+    via.SetWidth(k.FromMM(0.65))
+    via.SetDrill(k.FromMM(0.3))
+    via.SetNet(gnd)
+    board.Add(via)
+
+def add_track(x, y, X, Y, layer):
+    tr = k.PCB_TRACK(board)
+    tr.SetStart(k.VECTOR2I(k.FromMM(OX + x), k.FromMM(OY + y)))
+    tr.SetEnd(k.VECTOR2I(k.FromMM(OX + X), k.FromMM(OY + Y)))
+    tr.SetWidth(k.FromMM(0.2))
+    tr.SetLayer(layer)
+    tr.SetNet(gnd)
+    board.Add(tr)
+
+added_vias = added_tracks = 0
+for _ in range(8):
+    poly, ols, parent, find = connected_groups()
+    main = find(('P', 'J1.22'))
+    isolated = [(name, i) for name in ols for i in range(len(ols[name])) if find((name, i)) != main]
+    if not isolated:
+        break
+    progressed = False
+    for name, idx in isolated:
+        ol = ols[name][idx]
+        bb = ol.BBox()
+        other = 'B' if name == 'F' else 'F'
+        placed = False
+        y = k.ToMM(bb.GetTop()) - OY + 0.35
+        while y <= k.ToMM(bb.GetBottom()) - OY - 0.35 and not placed:
+            x = k.ToMM(bb.GetLeft()) - OX + 0.35
+            while x <= k.ToMM(bb.GetRight()) - OX - 0.35 and not placed:
+                pt = k.VECTOR2I(k.FromMM(OX + x), k.FromMM(OY + y))
+                if ol.PointInside(pt):
+                    o = owner(ols[other], pt)
+                    if o is not None and find((other, o)) == main and clear_via(pt):
+                        add_via(x, y)
+                        added_vias += 1
+                        placed = progressed = True
+                x += 0.35
+            y += 0.35
+        if placed:
+            continue
+        best = None
+        y = k.ToMM(bb.GetTop()) - OY
+        while y <= k.ToMM(bb.GetBottom()) - OY:
+            x = k.ToMM(bb.GetLeft()) - OX
+            while x <= k.ToMM(bb.GetRight()) - OX:
+                pt = k.VECTOR2I(k.FromMM(OX + x), k.FromMM(OY + y))
+                if ol.PointInside(pt):
+                    for dist in (0.4, 0.6, 0.8, 1.0, 1.3, 1.6, 2.0, 2.5):
+                        for dx, dy in ((dist, 0), (-dist, 0), (0, dist), (0, -dist), (dist, dist), (dist, -dist), (-dist, dist), (-dist, -dist)):
+                            qx, qy = x + dx, y + dy
+                            q = k.VECTOR2I(k.FromMM(OX + qx), k.FromMM(OY + qy))
+                            o = owner(ols[name], q)
+                            if o is not None and find((name, o)) == main:
+                                layer = k.F_Cu if name == 'F' else k.B_Cu
+                                if clear_track(x, y, qx, qy, layer):
+                                    cand = (dist, x, y, qx, qy, layer)
+                                    if best is None or cand[0] < best[0]:
+                                        best = cand
+                x += 0.4
+            y += 0.4
+        if best:
+            add_track(best[1], best[2], best[3], best[4], best[5])
+            added_tracks += 1
+            progressed = True
+            continue
+        # Jog around nearby signal tracks with a two-segment ground bridge.
+        layer = k.F_Cu if name == 'F' else k.B_Cu
+        jogged = False
+        y = k.ToMM(bb.GetTop()) - OY
+        while y <= k.ToMM(bb.GetBottom()) - OY and not jogged:
+            x = k.ToMM(bb.GetLeft()) - OX
+            while x <= k.ToMM(bb.GetRight()) - OX and not jogged:
+                pt = k.VECTOR2I(k.FromMM(OX + x), k.FromMM(OY + y))
+                if ol.PointInside(pt):
+                    for dx, dy in ((0, 1.6), (0, -1.6), (1.6, 0), (-1.6, 0), (0, 2.2), (0, -2.2), (2.2, 0), (-2.2, 0)):
+                        mx, my = x + dx, y + dy
+                        for ex, ey in ((mx + 1.2, my), (mx - 1.2, my), (mx, my + 1.2), (mx, my - 1.2)):
+                            q = k.VECTOR2I(k.FromMM(OX + ex), k.FromMM(OY + ey))
+                            o = owner(ols[name], q)
+                            if o is None or find((name, o)) != main:
+                                continue
+                            if clear_track(x, y, mx, my, layer) and clear_track(mx, my, ex, ey, layer):
+                                add_track(x, y, mx, my, layer)
+                                add_track(mx, my, ex, ey, layer)
+                                added_tracks += 2
+                                jogged = progressed = True
+                                break
+                        if jogged:
+                            break
+                x += 0.4
+            y += 0.4
+    if not progressed:
+        break
+
+remove = []
+poly = fills()
+for track in board.GetTracks():
+    if track.GetClass() != 'PCB_VIA' or track.GetNetname() != '/GND':
+        continue
+    pos = track.GetPosition()
+    if not any(poly[name].Contains(pos) for name in poly):
+        remove.append(track)
+for track in remove:
+    board.Remove(track)
+if added_vias or added_tracks or remove:
+    k.SaveBoard('Fumo.kicad_pcb', board)
+    print(f'ground repair: vias {added_vias}, tracks {added_tracks}, removed {len(remove)} dangling vias')
+PY
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/fumo-c-drc.txt Fumo.kicad_pcb
+cat /tmp/fumo-c-drc.txt
+grep -q "Found 0 DRC violations" /tmp/fumo-c-drc.txt
+grep -q "Found 0 unconnected pads" /tmp/fumo-c-drc.txt
+grep -q "Found 0 Footprint errors" /tmp/fumo-c-drc.txt
+python3 layout/check_fit.py
