@@ -1,5 +1,3 @@
 # 电气资料
 
-本地 esc.jpg 为用户提供的两档电调商品截图。[参数转录与接线约束](../../docs/hardware/POWER.md)随仓库保存。后续按板号保存接线图和测试记录，注明供电、负载、测点与仪表。
-
-[Rev.A 载板准备清单](PCB.md)
+[载板复查](PCB.md) · [接线](../../docs/hardware/WIRING.md) · [电源](../../docs/hardware/POWER.md) · [台架验证](../../docs/hardware/TESTS.md)
