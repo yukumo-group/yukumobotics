@@ -40,3 +40,26 @@ target/
 /tools/wakeword/vendor/**/__pycache__/
 /tools/wakeword/vendor/**/*.egg-info/
 
+
+# Local notebooks, order exports and workstation settings
+/.private/
+__pycache__/
+*.pyc
+.pio/
+.cache/
+compile_commands.json
+*.kicad_prl
+*-backups/
+~*.lck
+/hardware/kicad/*/.history/
+/hardware/kicad/*/layout/n.xml
+/hardware/kicad/*/layout/pads
+/hardware/kicad/*/layout/route
+/hardware/kicad/*/layout/tracks
+/hardware/kicad/*/*.zip
+/hardware/kicad/*/*.png
+/hardware/kicad/*/*.pdf
+/hardware/kicad/*/routes.html
+/hardware/kicad/rev-b/Fumo.svg
+/hardware/cad/preview/
+/hardware/cad/print/**/*.stl
