@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "Fumo") (type "KiCad") (uri "${KIPRJMOD}/Fumo.kicad_sym") (options "") (descr "Rev.A power devices and off-board module connections"))
+)
