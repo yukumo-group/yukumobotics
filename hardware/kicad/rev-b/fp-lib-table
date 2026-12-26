@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "Fumo") (type "KiCad") (uri "${KIPRJMOD}/Fumo.pretty") (options "") (descr "Rev.B custom footprints"))
+)
