@@ -1,4 +1,4 @@
-# 参数模型
+# dafeiyu 专用装配
 
 先从 `assembly_rev_c.scad` 选择 view_mode。定位问题可用 carrier、base、exploded 或关闭 show_lid。修改后检查默认总装与单件导出使用同一几何。
 

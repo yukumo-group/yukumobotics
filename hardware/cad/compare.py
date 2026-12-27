@@ -106,7 +106,7 @@ def compare(name, directory, models):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--models", type=Path, default=ROOT / "fumo")
+    parser.add_argument("--models", type=Path, default=ROOT / "dafeiyu")
     parser.add_argument("parts", nargs="*", help="part names without .scad")
     args = parser.parse_args()
     if set(args.parts) - set(PARTS):

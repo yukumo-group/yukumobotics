@@ -1,6 +1,6 @@
 # OpenSCAD 与几何回归
 
-在本目录打开 [总装](fumo/assembly_rev_c.scad)。尺寸用 mm。JaviLacking 的 Fumobotics Chassis V2.0 派生结构保留署名和 CC BY-NC-SA，原件获取见 [来源](../../docs/SOURCES.md)。公开总装保留可打印机构与配合尺寸，私人外观代理和照片留在本地。
+在本目录打开 [总装](dafeiyu/assembly_rev_c.scad)。尺寸用 mm。JaviLacking 的 Fumobotics Chassis V2.0 派生结构保留署名和 CC BY-NC-SA，原件获取见 [来源](../../docs/SOURCES.md)。公开总装保留可打印机构与配合尺寸，私人外观代理和照片留在本地。
 
 按 [环境说明](README.md) 准备 OpenSCAD、NumPy 与 manifold3d。用该 Python 环境运行下列检查。
 
@@ -10,6 +10,6 @@
 
 ## 子目录
 
-- [fumo](fumo/AGENTS.md)　参数模型
+- [dafeiyu](dafeiyu/AGENTS.md)　参数模型
 - [import](import/AGENTS.md)　原件对照
 - [print](print/AGENTS.md)　打印发布说明

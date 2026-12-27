@@ -1,14 +1,16 @@
 # OpenSCAD 结构件
 
-[Rev.C 总装](fumo/assembly_rev_c.scad) · [打印与装配](print/rev-c/MOTION.md) · [载板](../kicad/rev-c/README.md) · [重建尺寸](MEASUREMENTS.md)
+当前总装是 `dafeiyu`（DeepSeek 专用版）。标准 `fumo` 版本预留给后续基于 [import](import/) 的独立装配，当前尚未提供。
+
+[Rev.C 总装](dafeiyu/assembly_rev_c.scad) · [打印与装配](print/rev-c/MOTION.md) · [载板](../kicad/rev-c/README.md) · [重建尺寸](MEASUREMENTS.md)
 
 派生自 JaviLacking 的 Fumobotics Chassis V2.0，沿用 CC BY-NC-SA。原包获取方法见[资料来源](../../docs/SOURCES.md)。当前总装使用参数模型，无需原版 STL。仅 [import](import/) 和原件对比需要原包。
 
 在本目录用 OpenSCAD 打开总装，默认显示机构和背包。选 `carrier` 检查插板，`base` 看下架，`exploded` 看分解。使用 `show_lid=false` 查看布线空间。
 
 ```sh
-openscad -o /tmp/base.stl -D 'part="base"' fumo/pack_print.scad
-openscad -o /tmp/arm.stl -D 'part="arm"' fumo/frame_print.scad
+openscad -o /tmp/base.stl -D 'part="base"' dafeiyu/pack_print.scad
+openscad -o /tmp/arm.stl -D 'part="arm"' dafeiyu/frame_print.scad
 python3 ../../tools/stl_bounds.py /tmp/base.stl
 ```
 
@@ -17,12 +19,12 @@ python3 ../../tools/stl_bounds.py /tmp/base.stl
 先按上面的资料来源解压原件，并确保命令行可以运行 OpenSCAD。以下命令在本目录执行，临时环境与固件项目独立。
 
 ```sh
-python3 -m venv /tmp/fumo-cad
-/tmp/fumo-cad/bin/python -m pip install numpy manifold3d==4.0.0
-/tmp/fumo-cad/bin/python check_rev_c.py
-/tmp/fumo-cad/bin/python compare.py
+python3 -m venv /tmp/yb-cad
+/tmp/yb-cad/bin/python -m pip install numpy manifold3d==4.0.0
+/tmp/yb-cad/bin/python check_rev_c.py
+/tmp/yb-cad/bin/python compare.py
 # 也可以按文件名选测，省略 .scad
-/tmp/fumo-cad/bin/python compare.py main_servo_bracket back_cover
+/tmp/yb-cad/bin/python compare.py main_servo_bracket back_cover
 ```
 
 [compare.py](compare.py) 在临时目录导出二进制 STL。只对读入内存的原件顶点保留四位小数以合并网格接缝，保留重建件的原始导出精度。全程采用文件坐标，不做自动对齐。可用 `--models 目录` 指向另一套同名模型进行复测。

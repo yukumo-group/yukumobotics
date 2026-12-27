@@ -26,7 +26,7 @@ def check(label, a, b):
 
 
 def main(tmp):
-    cad = ROOT / "fumo"
+    cad = ROOT / "dafeiyu"
     def assembly(name):
         return export(tmp, name, f"include <{cad}/assembly_rev_c.scad>",
                       "--camera=0,26,72,69,0,149,945", "-D", f'view_mode="test_{name}"')

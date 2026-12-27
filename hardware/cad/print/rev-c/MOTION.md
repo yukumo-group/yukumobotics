@@ -1,11 +1,11 @@
-# Rev.C 直装背包与四轴机构
+# dafeiyu · Rev.C 直装背包与四轴机构
 
-派生自 JaviLacking / Fumobotics Chassis V2.0，沿用 CC BY-NC-SA。[总装](../../fumo/assembly_rev_c.scad)与[导出命令](../../README.md)使用毫米。按下表设置 `part`，按 100% 打印。先试舵盘槽与侧板，再打印整盒。
+派生自 JaviLacking / Fumobotics Chassis V2.0，沿用 CC BY-NC-SA。[总装](../../dafeiyu/assembly_rev_c.scad)与[导出命令](../../README.md)使用毫米。按下表设置 `part`，按 100% 打印。先试舵盘槽与侧板，再打印整盒。
 
 | 入口 | 零件与打印次数 |
 |---|---|
-| [pack_print.scad](../../fumo/pack_print.scad) | main、base、cranks（一次出一对）、shell、lid 各 1，cheek、stabilizer、cap 各 2 |
-| [frame_print.scad](../../fumo/frame_print.scad) | arm × 2、neck × 1 |
+| [pack_print.scad](../../dafeiyu/pack_print.scad) | main、base、cranks（一次出一对）、shell、lid 各 1，cheek、stabilizer、cap 各 2 |
+| [frame_print.scad](../../dafeiyu/frame_print.scad) | arm × 2、neck × 1 |
 
 外置 IMU 时用 flat 替换 lid。不要另打独立坐板或电池托。[紧固件与线束](../../../../docs/hardware/BOM.md)
 
@@ -30,7 +30,7 @@
 
 ## 先试装再打印整盒
 
-[运动参数](../../fumo/motion_c.scad)采用 [TowerPro SG90 Analog](https://towerpro.com.tw/product/sg90-analog/) 标称外形 23 × 12.2 × 29 mm，壳长按图 B 22.7、耳总长 32.3，主架开口 23.3 × 12.6，耳孔距沿原架 27.5。主体按 22.7 × 12.2 mm 记录。6L 两球窝中心距 40 mm、Toe Ball 球心到安装面 4.5 mm 已实测确认。
+[运动参数](../../dafeiyu/motion_c.scad)采用 [TowerPro SG90 Analog](https://towerpro.com.tw/product/sg90-analog/) 标称外形 23 × 12.2 × 29 mm，壳长按图 B 22.7、耳总长 32.3，主架开口 23.3 × 12.6，耳孔距沿原架 27.5。主体按 22.7 × 12.2 mm 记录。6L 两球窝中心距 40 mm、Toe Ball 球心到安装面 4.5 mm 已实测确认。
 
 
 - A 安装耳孔中心距确认约 27.5 mm，与主架孔距相符。
@@ -39,7 +39,7 @@
 
 C 修正后，旧袖环根部会碰主架和侧板。新版 fish-arm.stl 槽深改为 2.1 mm，胶层暂按 0.3 mm，实际嵌入约 1.8 mm。上方手臂舵机扣除暂估耳厚 2.4 mm 后，袖环内面距安装面约 9.8 mm。下方起伏舵机以耳片底面定位，曲柄保留 3.6 mm 槽深，嵌入约 3.3 mm，内面距安装面约 10.7 mm。齿轮箱凸台顶面距耳片底面暂按 8.5 mm。耳厚、薄臂厚和实际嵌入深度尚未实测。先干装确认薄臂能入槽、中心螺丝可拆、转动不擦壳。
 
-[打印入口](../../fumo/pack_print.scad)和[环件入口](../../fumo/frame_print.scad)均按 mm，100%。通用 PrusaSlicer 单色 PLA，0.4 喷嘴、0.2 层、3 墙、15% 填充，不计支撑和准备时间。主架重点检查悬垂和桥接，按实际机器重新切片。
+[打印入口](../../dafeiyu/pack_print.scad)和[环件入口](../../dafeiyu/frame_print.scad)均按 mm，100%。通用 PrusaSlicer 单色 PLA，0.4 喷嘴、0.2 层、3 墙、15% 填充，不计支撑和准备时间。主架重点检查悬垂和桥接，按实际机器重新切片。
 
 |批次|内容|估算|
 |---|---|---|
