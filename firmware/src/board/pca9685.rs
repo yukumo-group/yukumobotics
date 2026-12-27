@@ -216,9 +216,7 @@ impl<'d> Pca9685<'d> {
         let mut expected = [LED_FULL_OFF; CHANNELS as usize];
         for a in axes {
             let reg = led_reg(a.channel)?;
-            if !safety::valid_limits(a.min_us, a.mid_us, a.max_us)
-                || mask & (1 << a.channel) != 0
-            {
+            if !safety::valid_limits(a.min_us, a.mid_us, a.max_us) || mask & (1 << a.channel) != 0 {
                 return Err(EspError::from_infallible::<ESP_ERR_INVALID_ARG>());
             }
             mask |= 1 << a.channel;

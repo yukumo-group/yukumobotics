@@ -11,6 +11,7 @@ use super::message::Message;
 use super::prompt;
 use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
 use super::turn;
+use crate::core::LlmProvider;
 use crate::motion::{Keyframe, ServoHandle};
 use crate::tts::speech::SpeechEngine;
 
@@ -44,10 +45,11 @@ pub struct Dialog {
     cancel_slot: Arc<Mutex<Option<CancelToken>>>,
     speech: SpeechEngine,
     servo: ServoHandle,
+    llm: Box<dyn LlmProvider>,
 }
 
 impl Dialog {
-    pub fn start(speech: SpeechEngine, servo: ServoHandle) -> Self {
+    pub fn start(speech: SpeechEngine, servo: ServoHandle, llm: Box<dyn LlmProvider>) -> Self {
         let mut registry = ToolRegistry::new();
         registry.register_local_led();
         registry.register_speak();
@@ -60,11 +62,14 @@ impl Dialog {
             cancel_slot: Arc::new(Mutex::new(None)),
             speech,
             servo,
+            llm,
         }
     }
 
     pub fn clear_history(&mut self) {
         self.history.clear_turns();
+        self.history
+            .set_limits(super::history::HistoryLimits::from_runtime());
         self.history.set_system(prompt::system_prompt());
         super::context::publish(&self.history);
     }
@@ -85,6 +90,8 @@ impl Dialog {
         if super::context::take_clear() {
             self.history.clear_turns();
         }
+        self.history
+            .set_limits(super::history::HistoryLimits::from_runtime());
         self.history.set_system(prompt::system_prompt());
         super::context::publish(&self.history);
         let turn_id = self.next_turn.fetch_add(1, Ordering::Relaxed);
@@ -98,6 +105,7 @@ impl Dialog {
             let mut speak = EngineSpeak(&self.speech);
             let mut servo = EngineServo(self.servo.clone());
             turn::run_turn(
+                self.llm.as_mut(),
                 &mut self.history,
                 &self.registry,
                 led,

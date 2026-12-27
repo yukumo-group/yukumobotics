@@ -5,6 +5,7 @@ pub mod board;
 pub mod cart;
 pub mod cloud;
 pub mod config;
+pub mod core;
 pub mod diag;
 pub mod motion;
 pub mod session;

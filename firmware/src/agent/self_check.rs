@@ -6,8 +6,7 @@ use super::history::History;
 use super::message::{Message, ToolCall};
 use super::tools::{FakeLed, set_led_execute};
 use super::turn::StreamCollect;
-use crate::cloud::deepseek::ChatEvent;
-use crate::cloud::sse::SseAssembler;
+use crate::core::{ChatDecoder, ChatEvent, SseAssembler};
 pub fn run() {
     if !crate::config::live::self_check() {
         return;
@@ -45,7 +44,7 @@ fn check_sse_split() -> Result<(), String> {
         return Err(format!("sse events {}", payloads.len()));
     }
     let mut text = String::new();
-    let mut decoder = crate::cloud::deepseek::ChatDecoder::new();
+    let mut decoder = ChatDecoder::new(crate::config::snapshot().deepseek.max_reply_bytes);
     for payload in &payloads {
         decoder.push_payload(payload, &mut |event| {
             if let ChatEvent::TextDelta(delta) = event {

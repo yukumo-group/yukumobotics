@@ -2,30 +2,56 @@
 
 use super::message::Message;
 
-fn agent() -> crate::config::RuntimeConfig {
-    crate::config::snapshot()
+#[derive(Clone, Copy, Debug)]
+pub struct HistoryLimits {
+    pub max_turns: u32,
+    pub max_history_bytes: usize,
+    pub max_message_bytes: usize,
+    pub max_system_bytes: usize,
+}
+
+impl HistoryLimits {
+    pub fn from_runtime() -> Self {
+        let agent = crate::config::snapshot().agent;
+        Self {
+            max_turns: agent.max_turns,
+            max_history_bytes: agent.max_history_bytes,
+            max_message_bytes: agent.max_message_bytes,
+            max_system_bytes: agent.max_system_bytes,
+        }
+    }
 }
 
 pub struct History {
     system: String,
     messages: Vec<Message>,
+    limits: HistoryLimits,
 }
 
 impl History {
     pub fn new(system: impl Into<String>) -> Self {
+        Self::with_limits(system, HistoryLimits::from_runtime())
+    }
+
+    pub fn with_limits(system: impl Into<String>, limits: HistoryLimits) -> Self {
         Self {
-            system: clip_to(system.into(), agent().agent.max_system_bytes),
+            system: clip_to(system.into(), limits.max_system_bytes),
             messages: Vec::new(),
+            limits,
         }
     }
 
     pub fn push(&mut self, message: Message) {
-        self.messages.push(clip_owned(message));
+        self.messages.push(clip_owned(message, self.limits));
         self.trim();
     }
 
     pub fn set_system(&mut self, system: impl Into<String>) {
-        self.system = clip_to(system.into(), agent().agent.max_system_bytes);
+        self.system = clip_to(system.into(), self.limits.max_system_bytes);
+    }
+
+    pub fn set_limits(&mut self, limits: HistoryLimits) {
+        self.limits = limits;
     }
 
     pub fn messages(&self) -> &[Message] {
@@ -57,9 +83,8 @@ impl History {
     }
 
     pub fn trim(&mut self) {
-        let limits = agent();
-        while self.turn_count() > limits.agent.max_turns as usize
-            || self.byte_len() > limits.agent.max_history_bytes
+        while self.turn_count() > self.limits.max_turns as usize
+            || self.byte_len() > self.limits.max_history_bytes
         {
             if !self.drop_oldest_turn() {
                 break;
@@ -114,28 +139,22 @@ impl History {
     }
 }
 
-fn clip_owned(message: Message) -> Message {
+fn clip_owned(message: Message, limits: HistoryLimits) -> Message {
     match message {
-        Message::System { content } => {
-            Message::system(clip_to(content, agent().agent.max_system_bytes))
-        }
-        Message::User { content } => Message::user(clip_message(content)),
+        Message::System { content } => Message::system(clip_to(content, limits.max_system_bytes)),
+        Message::User { content } => Message::user(clip_to(content, limits.max_message_bytes)),
         Message::Assistant {
             content,
             tool_calls,
         } => Message::Assistant {
-            content: content.map(clip_message),
+            content: content.map(|text| clip_to(text, limits.max_message_bytes)),
             tool_calls,
         },
         Message::Tool {
             tool_call_id,
             content,
-        } => Message::tool(tool_call_id, clip_message(content)),
+        } => Message::tool(tool_call_id, clip_to(content, limits.max_message_bytes)),
     }
-}
-
-fn clip_message(text: String) -> String {
-    clip_to(text, agent().agent.max_message_bytes)
 }
 
 fn clip_to(text: String, max_bytes: usize) -> String {

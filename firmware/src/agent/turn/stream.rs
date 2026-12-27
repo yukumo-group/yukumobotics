@@ -10,8 +10,8 @@ use crate::agent::history::History;
 use crate::agent::message::Message;
 use crate::agent::tools::{SPEAK, SpeakSink, ToolRegistry};
 use crate::agent::turn::limits::TurnLimits;
-use crate::cloud::deepseek::{self, ToolSpec};
 use crate::cloud::serial;
+use crate::core::{LlmProvider, ToolSpec};
 
 pub struct StreamOutcome {
     pub collected: CollectedTurn,
@@ -26,6 +26,7 @@ pub struct StreamSinks<'a> {
 }
 
 pub fn stream_once(
+    llm: &mut dyn LlmProvider,
     history: &History,
     specs: &[ToolSpec],
     cancel: &CancelToken,
@@ -39,7 +40,7 @@ pub fn stream_once(
     let mut collect = StreamCollect::new();
     let mut early = BTreeMap::new();
     let mut early_error = None;
-    let stream_result = deepseek::stream_chat(&messages, specs, cancel, |event| {
+    let stream_result = llm.stream_chat(&messages, specs, cancel, &mut |event| {
         collect.push(event);
         print_ready_text(&mut collect, sinks.already_printed);
         if early_error.is_some() {
@@ -100,7 +101,7 @@ fn flush_ready_speak(
                 }
                 Err(err) => {
                     warn!("tool reject speak: {err}");
-                    let result = TurnLimits::clip_result(format!("失败: {err}"));
+                    let result = TurnLimits::new().clip_result(format!("失败: {err}"));
                     info!("tool: speak -> {result}");
                     early.insert(flush.id.clone(), result);
                     collect.commit_speak_flush(&flush.id, 0, 0, true);

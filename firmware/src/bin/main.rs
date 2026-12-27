@@ -111,7 +111,11 @@ fn main() {
     self_check::run();
     let hw = bringup::start_optional(claimed, p.i2s0, p.i2s1, p.i2c0, led);
     let speech = hw.speech.clone();
-    let dialog = Dialog::start(hw.speech, hw.servo);
+    let dialog = Dialog::start(
+        hw.speech,
+        hw.servo,
+        Box::new(yukumobotics::cloud::deepseek::DeepseekClient::from_runtime()),
+    );
     if let Some(boot_pin) = hw.boot {
         let interrupt = dialog.interrupt_handle();
         if let Err(err) = boot::spawn_watch(boot_pin, move || interrupt.interrupt()) {

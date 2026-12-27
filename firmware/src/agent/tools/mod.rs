@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::cloud::deepseek::ToolSpec;
+use crate::core::ToolSpec;
 
 mod animation;
 mod fake;

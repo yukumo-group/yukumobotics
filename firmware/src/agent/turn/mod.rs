@@ -9,6 +9,7 @@ use super::history::History;
 use super::message::Message;
 use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
 use crate::cloud::serial;
+use crate::core::LlmProvider;
 
 mod collect;
 mod collect_flush;
@@ -20,6 +21,7 @@ mod stream;
 pub use collect::{CollectedTurn, StreamCollect};
 
 pub fn run_turn(
+    llm: &mut dyn LlmProvider,
     history: &mut History,
     registry: &ToolRegistry,
     led: &mut dyn LedSink,
@@ -40,6 +42,7 @@ pub fn run_turn(
         cancel.check()?;
         limits.check_time()?;
         let outcome = stream::stream_once(
+            llm,
             history,
             &specs,
             cancel,
@@ -148,7 +151,7 @@ fn run_one(
         Ok(text) => text,
         Err(err) => format!("失败: {err}"),
     };
-    let clipped = limits::TurnLimits::clip_result(raw);
+    let clipped = limits::TurnLimits::new().clip_result(raw);
     executed.insert(call.id.clone(), clipped.clone());
     clipped
 }

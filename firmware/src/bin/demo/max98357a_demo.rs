@@ -79,8 +79,8 @@ fn main() {
 
     let amp = Max98357a::new(
         peripherals.i2s0,
-        peripherals.pins.gpio6, // BCLK
-        peripherals.pins.gpio7, // LRC / WS
+        peripherals.pins.gpio6,  // BCLK
+        peripherals.pins.gpio7,  // LRC / WS
         peripherals.pins.gpio8,  // DIN on amplifier
         peripherals.pins.gpio47, // SD, high enables the amp
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),

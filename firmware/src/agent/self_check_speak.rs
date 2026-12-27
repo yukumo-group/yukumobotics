@@ -2,7 +2,7 @@
 
 use super::tools::{FakeSpeak, speak_execute};
 use super::turn::StreamCollect;
-use crate::cloud::deepseek::ChatEvent;
+use crate::core::ChatEvent;
 pub fn check_speak() -> Result<(), String> {
     let mut speak = FakeSpeak::default();
     speak_execute("{\"koe\":\"こんにちは。\"}", &mut speak)?;

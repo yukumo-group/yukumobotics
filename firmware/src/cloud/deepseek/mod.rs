@@ -4,18 +4,60 @@ use log::info;
 
 use super::http::{self, HttpPost};
 use super::secrets;
-use super::sse::SseAssembler;
-use crate::agent::cancel::CancelToken;
-use crate::agent::message::Message;
 use crate::config::deepseek;
+use crate::core::{CancelToken, LlmProvider, Message, SseAssembler};
 
 mod decode;
 mod request;
 
-pub use decode::{ChatDecoder, ChatEvent};
-pub use request::ToolSpec;
+pub use crate::core::{ChatDecoder, ChatEvent, ToolSpec};
+
+#[derive(Clone, Debug)]
+pub struct DeepseekConfig {
+    pub model: String,
+    pub timeout_ms: u32,
+    pub max_reply_bytes: usize,
+}
+
+impl DeepseekConfig {
+    pub fn from_runtime() -> Self {
+        let live = crate::config::snapshot();
+        Self {
+            model: live.deepseek.model,
+            timeout_ms: live.deepseek.timeout_ms,
+            max_reply_bytes: live.deepseek.max_reply_bytes,
+        }
+    }
+}
+
+pub struct DeepseekClient {
+    config: DeepseekConfig,
+}
+
+impl DeepseekClient {
+    pub fn new(config: DeepseekConfig) -> Self {
+        Self { config }
+    }
+
+    pub fn from_runtime() -> Self {
+        Self::new(DeepseekConfig::from_runtime())
+    }
+}
+
+impl LlmProvider for DeepseekClient {
+    fn stream_chat(
+        &mut self,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        cancel: &CancelToken,
+        emit: &mut dyn FnMut(ChatEvent),
+    ) -> Result<(), String> {
+        stream_chat(&self.config, messages, tools, cancel, emit)
+    }
+}
 
 pub fn stream_chat(
+    config: &DeepseekConfig,
     messages: &[Message],
     tools: &[ToolSpec],
     cancel: &CancelToken,
@@ -30,7 +72,7 @@ pub fn stream_chat(
     }
     cancel.check()?;
 
-    let body = request::encode(messages, tools)?;
+    let body = request::encode(&config.model, messages, tools)?;
     let content_len = body.len().to_string();
     let auth = format!("Bearer {api_key}");
     let headers = [
@@ -41,13 +83,12 @@ pub fn stream_chat(
         ("user-agent", "yukumobotics-esp32s3"),
     ];
 
-    let live = crate::config::snapshot();
-    info!("llm: POST {} model={}", deepseek::URL, live.deepseek.model);
+    info!("llm: POST {} model={}", deepseek::URL, config.model);
     let mut client = http::post(HttpPost {
         url: deepseek::URL,
         headers: &headers,
         body: body.as_bytes(),
-        timeout_ms: live.deepseek.timeout_ms,
+        timeout_ms: config.timeout_ms,
         buffer_size: deepseek::BUFFER_SIZE,
     })?;
 
@@ -59,16 +100,17 @@ pub fn stream_chat(
     }
 
     info!("llm: streaming");
-    read_stream(&mut client, cancel, &mut emit)
+    read_stream(&mut client, config.max_reply_bytes, cancel, &mut emit)
 }
 
 fn read_stream(
     client: &mut esp_idf_svc::http::client::EspHttpConnection,
+    max_reply_bytes: usize,
     cancel: &CancelToken,
     emit: &mut impl FnMut(ChatEvent),
 ) -> Result<(), String> {
     let mut sse = SseAssembler::new();
-    let mut decoder = decode::ChatDecoder::new();
+    let mut decoder = ChatDecoder::new(max_reply_bytes);
     let mut buf = [0u8; 1024];
     let mut parse_error: Option<String> = None;
 

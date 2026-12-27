@@ -58,9 +58,7 @@ pub(crate) fn set_reply(reply: &str) {
     }
 }
 
-pub fn start(
-    modem: esp_idf_svc::hal::modem::BluetoothModem<'static>,
-) -> Result<(), String> {
+pub fn start(modem: esp_idf_svc::hal::modem::BluetoothModem<'static>) -> Result<(), String> {
     ble::start(modem)
 }
 

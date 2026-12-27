@@ -39,7 +39,10 @@ fn main() {
 /// `CONFIG_BT_NIMBLE_GATT_CLIENT`。`esp-idf-svc` 0.54 仍用这个 cfg 打开客户端 API。
 fn emit_nimble_gatt_client_cfg() {
     let defaults = fs::read_to_string("sdkconfig.defaults").unwrap_or_default();
-    if defaults.lines().any(|line| line.trim() == "CONFIG_BT_NIMBLE_ENABLED=y") {
+    if defaults
+        .lines()
+        .any(|line| line.trim() == "CONFIG_BT_NIMBLE_ENABLED=y")
+    {
         println!("cargo:rustc-cfg=esp_idf_bt_nimble_gatt_client");
         println!("cargo:rustc-check-cfg=cfg(esp_idf_bt_nimble_gatt_client)");
     }
@@ -272,7 +275,11 @@ fn emit_servo_u8(
     key: &str,
     comments: &std::collections::BTreeMap<String, Vec<String>>,
 ) {
-    emit_comments(out, &format!("servo.{key}"), comments.get(&format!("servo.{key}")));
+    emit_comments(
+        out,
+        &format!("servo.{key}"),
+        comments.get(&format!("servo.{key}")),
+    );
     let body = items
         .iter()
         .map(|item| {
@@ -296,7 +303,11 @@ fn emit_servo_u32(
     key: &str,
     comments: &std::collections::BTreeMap<String, Vec<String>>,
 ) {
-    emit_comments(out, &format!("servo.{key}"), comments.get(&format!("servo.{key}")));
+    emit_comments(
+        out,
+        &format!("servo.{key}"),
+        comments.get(&format!("servo.{key}")),
+    );
     let body = items
         .iter()
         .map(|item| {
@@ -320,7 +331,11 @@ fn emit_servo_str(
     key: &str,
     comments: &std::collections::BTreeMap<String, Vec<String>>,
 ) {
-    emit_comments(out, &format!("servo.{key}"), comments.get(&format!("servo.{key}")));
+    emit_comments(
+        out,
+        &format!("servo.{key}"),
+        comments.get(&format!("servo.{key}")),
+    );
     let body = items
         .iter()
         .map(|item| {

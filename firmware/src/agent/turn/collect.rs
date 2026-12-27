@@ -2,7 +2,7 @@
 
 use crate::agent::message::ToolCall;
 use crate::agent::tools::SPEAK;
-use crate::cloud::deepseek::ChatEvent;
+use crate::core::ChatEvent;
 
 #[derive(Default)]
 pub(super) struct CallAcc {
