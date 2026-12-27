@@ -28,6 +28,24 @@ const TAB_GROUPS = [
   { name: '网络', ids: ['wifi', 'web_port'] },
 ];
 
+const MODULE_SECTIONS = {
+  'wake-mic': 'wake',
+  led: 'led',
+  speech: 'speech',
+  servo: 'servos',
+  deepseek: 'deepseek',
+  'doubao-asr': 'asr',
+  'aqtk-tts': 'speech',
+};
+
+const ROLE_GROUPS = [
+  { name: '触发', roles: ['Trigger'] },
+  { name: '执行', roles: ['Actuator'] },
+  { name: '模型', roles: ['Llm', 'Asr', 'Tts'] },
+];
+
+let modules = [];
+
 function hint(id) {
   const text = HINTS[id];
   return text ? `<small class="hint">${escapeHtml(text)}</small>` : '';
@@ -87,6 +105,27 @@ function panelHtml(section, data) {
   return `<section class="panel" data-panel="${section}"><h2>${labelOf(section)}</h2>${sectionBody(section, data[section])}</section>`;
 }
 
+function groupsFromModules(data) {
+  if (!modules.length) return TAB_GROUPS;
+  const used = new Set(['secrets']);
+  const groups = [{ name: '接入', ids: ['secrets'] }];
+  for (const group of ROLE_GROUPS) {
+    const ids = [];
+    for (const module of modules) {
+      if (!group.roles.includes(module.role)) continue;
+      const section = MODULE_SECTIONS[module.id];
+      if (!section || used.has(section)) continue;
+      if (section !== 'servos' && !(section in data)) continue;
+      used.add(section);
+      ids.push(section);
+    }
+    if (ids.length) groups.push({ name: group.name, ids });
+  }
+  const rest = TAB_GROUPS.flatMap(group => group.ids).filter(id => !used.has(id) && (id === 'servos' || id in data));
+  if (rest.length) groups.push({ name: '其他', ids: rest });
+  return groups;
+}
+
 function render(data) {
   cfg = data;
   cfg.devices = cfg.devices || {};
@@ -94,7 +133,7 @@ function render(data) {
   const ids = [];
   let tabs = '';
   let panels = '';
-  for (const group of TAB_GROUPS) {
+  for (const group of groupsFromModules(data)) {
     const present = group.ids.filter(id => id === 'secrets' || id === 'servos' || id in data);
     if (!present.length) continue;
     tabs += `<div class="tab-group"><span class="tab-group-name">${group.name}</span>`;
@@ -165,8 +204,9 @@ function collect() {
 }
 
 async function load() {
-  const res = await fetch('/api/config');
-  render(await res.json());
+  const [configRes, moduleRes] = await Promise.all([fetch('/api/config'), fetch('/api/modules')]);
+  modules = moduleRes.ok ? await moduleRes.json() : [];
+  render(await configRes.json());
   status.textContent = '已读取';
 }
 

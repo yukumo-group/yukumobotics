@@ -37,7 +37,7 @@ pub fn start() -> Result<(), String> {
         max_sessions: 4,
         max_open_sockets: 3,
         session_timeout: Duration::from_secs(120),
-        max_uri_handlers: 16,
+        max_uri_handlers: 18,
         lru_purge_enable: true,
         uri_match_wildcard: false,
         ..Default::default()
@@ -57,6 +57,20 @@ pub fn start() -> Result<(), String> {
             Ok::<(), esp_idf_svc::io::EspIOError>(())
         })
         .map_err(|err| format!("http /config: {err}"))?;
+    server
+        .fn_handler("/api/modules", Method::Get, |request| {
+            let body = serde_json::to_vec(&crate::config::module_decls())
+                .unwrap_or_else(|_| b"[]".to_vec());
+            request
+                .into_response(
+                    200,
+                    Some("OK"),
+                    &[("Content-Type", "application/json; charset=utf-8")],
+                )?
+                .write_all(&body)?;
+            Ok::<(), esp_idf_svc::io::EspIOError>(())
+        })
+        .map_err(|err| format!("http get modules: {err}"))?;
     server
         .fn_handler("/api/config", Method::Get, |request| {
             let body = serde_json::to_vec(&current_web()).unwrap_or_else(|_| b"{}".to_vec());

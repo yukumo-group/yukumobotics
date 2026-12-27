@@ -11,7 +11,7 @@
 - [agent](agent/AGENTS.md)　对话调度与历史
 - [audio](audio/AGENTS.md)　采集、录音与播放
 - [bin](bin/AGENTS.md)　主程序入口。实验入口在 [bin/demo](bin/demo/AGENTS.md)
-- [board](board/AGENTS.md)　板级驱动
+- [board](board/AGENTS.md)　板级装配；驱动在 [yukumobotics-board](../crates/yukumobotics-board/AGENTS.md)
 - [cart](cart/AGENTS.md)　ESP32 端 BLE 与控制页
 - [cloud](cloud/AGENTS.md)　网络和凭据
 - [config](config/AGENTS.md)　配置入口与网页；结构、NVS 和校验在 [yukumobotics-config](../crates/yukumobotics-config/AGENTS.md)

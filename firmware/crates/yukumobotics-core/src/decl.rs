@@ -1,6 +1,8 @@
 //! 模块自我声明：职位、配置字段、prompt 模板和 env 键。
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+use serde::Serialize;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub enum ModuleRole {
     Trigger,
     Actuator,
@@ -11,26 +13,26 @@ pub enum ModuleRole {
     Platform,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ConfigField {
     pub path: &'static str,
     pub title: &'static str,
     pub hint: &'static str,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct PromptTemplate {
     pub id: &'static str,
     pub text: &'static str,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct EnvKey {
     pub name: &'static str,
     pub required: bool,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct ModuleDecl {
     pub id: &'static str,
     pub role: ModuleRole,
