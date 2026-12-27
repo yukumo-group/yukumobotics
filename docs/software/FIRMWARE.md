@@ -8,11 +8,11 @@
 source ~/export-esp.sh
 cp -n .env.example .env
 cargo check --locked --bins
-rustc +stable --edition=2024 --test src/board/safety.rs -o /tmp/servo-tests
+rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /tmp/servo-tests
 /tmp/servo-tests
 ```
 
-联网前按 [.env.example](../../firmware/.env.example) 填写 Wi-Fi、语音识别和对话服务凭据，再编译。构建值写入固件，运行配置保存到 NVS。不要发布包含凭据的固件或串口日志。控制与配置页只在受信网络使用。ASR 连接跳过服务端证书校验。
+联网前按 [.env.example](../../firmware/.env.example) 填写 Wi-Fi、语音识别和对话服务凭据，再编译。构建值写入固件，运行配置保存到 NVS。配置 blob 带 schema，旧记录会被忽略，需在 `/config` 重新保存或恢复出厂默认。不要发布包含凭据的固件或串口日志。控制与配置页只在受信网络使用。ASR 连接跳过服务端证书校验。
 
 ## 烧录与测试
 
@@ -41,7 +41,7 @@ rustc +stable --edition=2024 --test src/board/safety.rs -o /tmp/servo-tests
 
 1. 先不接舵机，检查复位时 OE 高、PWM 关闭。拆下连杆，在限流工装上逐只确定中位与小范围行程。
 2. 在串口打印的局域网地址打开 `/config`，逐轴填写脉宽，确认通道、方向与机械余量，再勾选校准、保存并重启。主程序中一次只启用一根已确认的轴。
-3. [软件检查](../../firmware/src/board/safety.rs)只要求最小值 < 中位 < 最大值，步进上限为每 20 ms 改变 80 µs。配置中的宽范围不能用作机械限位。装连杆后再收窄，手动检查全程。OE 无法切断舵机电源。
+3. [软件检查](../../firmware/crates/yukumobotics-board/src/safety.rs)只要求最小值 < 中位 < 最大值，步进上限为每 20 ms 改变 80 µs。配置中的宽范围不能用作机械限位。装连杆后再收窄，手动检查全程。OE 无法切断舵机电源。
 
 ## 运行时
 
