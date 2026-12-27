@@ -1,25 +1,15 @@
 # YukumoBotics
 
-[Rev.A KiCad 工程与接线](hardware/kicad/rev-a/README.md) · [第二批产品参数](docs/hardware/MODULES.md)
-给坐姿布偶加一套可拆卸的动作与语音装置。ESP32-S3 已接入 FumoFumo 唤醒、豆包语音识别和 DeepSeek 流式对话，当前回复输出到串口。下一步接入多轮历史、本地工具和语音播放。双臂与左右起伏仍待联调，轮式底盘单独验证。
+一套可拆卸的坐姿布偶机构。ESP32-S3 负责唤醒、采音、语音合成与动作控制，语音识别和对话通过 Wi-Fi 请求云端服务。两只舵机带动手臂，另外两只通过曲柄和连杆驱动左右起伏。
 
-**2026-12-22 · 语音与动作台架原型**　[目前做到哪里](docs/STATUS.md) · [下一轮实验](docs/planning/OPEN-ISSUES.md) · [阶段验收](docs/planning/ROADMAP.md)
+当前硬件为 **Carrier A Rev.C**，处于试装阶段。载板、模块与外壳尚需实物联调。
 
-| 要做的事 | 入口 |
+| 任务 | 入口 |
 |---|---|
-| 选件和量尺寸 | [物料](docs/hardware/BOM.md) · [实测与参考尺寸](docs/hardware/DIMENSIONS.md) |
-| 改支架、背包和底盘 | [原版模型尺寸与试装](docs/hardware/MECHANICAL.md) · [本地 CAD](hardware/cad/) |
-| 接电源或辨认电调 | [电源与电调](docs/hardware/POWER.md) · [电气资料](hardware/electronics/) |
-| 运行板上实验 | [当前接线](docs/hardware/WIRING.md) · [固件与 GPIO](docs/software/FIRMWARE.md) · [AQ10 测速](docs/software/AQTK10-BENCH.md) · [源码](firmware/src/) |
-| 设计对话与离线反馈 | [Agent Runtime](docs/software/AGENT-RUNTIME.md) · [角色与记忆](docs/software/BEHAVIOR.md) |
-| 了解设备与外部服务分工 | [系统架构](docs/ARCHITECTURE.md) · [协议草案](packages/protocol/) |
-| 查设计依据 | [决策记录](docs/decisions/ADR.md) · [资料来源](docs/SOURCES.md) · [仓库约定](docs/software/MONOREPO.md) |
+| 选件和手焊 | [单机物料表](docs/hardware/BOM.md) · [模块尺寸](docs/hardware/MODULES.md) |
+| 检查电路和供电 | [KiCad 工程](hardware/kicad/rev-c/README.md) · [接线](docs/hardware/WIRING.md) · [首次上电](docs/hardware/POWER.md) |
+| 打印和装配 | [OpenSCAD](hardware/cad/README.md) · [零件与装配顺序](hardware/cad/print/rev-c/MOTION.md) |
+| 运行程序 | [固件构建与校准](docs/software/FIRMWARE.md) · [系统架构](docs/ARCHITECTURE.md) · [台架验证](docs/hardware/TESTS.md) |
+| 查阅设计依据 | [来源与许可](docs/SOURCES.md) · [设计取舍](docs/decisions/ADR.md) · [验证状态](docs/STATUS.md) |
 
-从仓库根目录检查全部固件入口：
-
-```sh
-cd firmware
-cargo check --locked --bins
-```
-
-先核对舵机安装耳和输出轴，再打印单关节。原版模型与电调截图仅保留在本地，获取方法见资料来源。
+固件构建需要单独准备 AquesTalk10 引擎。机械总装可直接用 OpenSCAD 打开。首次插 USB 前断电拔掉 JP1，舵机保持断电。`pca9685_demo` 与 `combo_demo` 会绕过主程序的轴校准设置，勿带机构运行。小车两端的实验协议尚未统一，详见 [UNO 说明](firmware/cart/HiwonderCart/README.md)。
