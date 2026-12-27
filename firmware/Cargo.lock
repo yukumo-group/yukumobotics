@@ -1686,6 +1686,7 @@ dependencies = [
  "yukumobotics-config",
  "yukumobotics-core",
  "yukumobotics-deepseek",
+ "yukumobotics-doubao-asr",
  "yukumobotics-platform",
 ]
 
@@ -1735,6 +1736,18 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "yukumobotics-build",
+ "yukumobotics-config",
+ "yukumobotics-core",
+]
+
+[[package]]
+name = "yukumobotics-doubao-asr"
+version = "0.1.0"
+dependencies = [
+ "embuild",
+ "esp-idf-svc",
+ "log",
  "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
