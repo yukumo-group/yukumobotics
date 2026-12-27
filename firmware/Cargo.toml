@@ -16,6 +16,7 @@ members = [
     "crates/yukumobotics-led",
     "crates/yukumobotics-speech",
     "crates/yukumobotics-servo",
+    "crates/yukumobotics-runtime",
 ]
 
 [package]
@@ -110,6 +111,7 @@ yukumobotics-wake-mic = { path = "crates/yukumobotics-wake-mic" }
 yukumobotics-led = { path = "crates/yukumobotics-led" }
 yukumobotics-speech = { path = "crates/yukumobotics-speech" }
 yukumobotics-servo = { path = "crates/yukumobotics-servo" }
+yukumobotics-runtime = { path = "crates/yukumobotics-runtime" }
 
 [build-dependencies]
 embuild = "0.33.8"

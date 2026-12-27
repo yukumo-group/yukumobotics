@@ -53,6 +53,18 @@ fn main() {
 
     config::runtime::init(Some(nvs.clone()));
     secrets::init(Some(nvs.clone()));
+    config::register_modules(&[
+        yukumobotics_wake_mic::DECL,
+        yukumobotics_boot::DECL,
+        yukumobotics_mpr121::DECL,
+        yukumobotics_ld017::DECL,
+        yukumobotics_led::DECL,
+        yukumobotics_speech::DECL,
+        yukumobotics_servo::DECL,
+        yukumobotics_deepseek::DECL,
+        yukumobotics_doubao_asr::DECL,
+        yukumobotics_aqtk_tts::DECL,
+    ]);
     // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
     let (_gpio1, mut claimed) = gpio_map::claim(p.pins);
     let led = bringup::start_led(claimed.led.take());
@@ -157,7 +169,17 @@ fn main() {
             hw.led.solid(rgb(config::snapshot().led.idle));
         }
         speak_startup(&speech);
-        dispatcher::run(&capture, &mut wake, dialog, hw.led, &mut recording);
+        let mut pipeline = yukumobotics_runtime::Pipeline::new();
+        pipeline.register(Box::new(yukumobotics_mpr121::Mpr121Trigger::idle()));
+        pipeline.register(Box::new(yukumobotics_ld017::Ld017Trigger::idle()));
+        dispatcher::run(
+            &capture,
+            &mut wake,
+            dialog,
+            hw.led,
+            &mut recording,
+            &mut pipeline,
+        );
     } else {
         mark_degraded(&hw.led);
         speak_startup(&speech);

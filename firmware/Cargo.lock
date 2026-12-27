@@ -1693,6 +1693,7 @@ dependencies = [
  "yukumobotics-led",
  "yukumobotics-mpr121",
  "yukumobotics-platform",
+ "yukumobotics-runtime",
  "yukumobotics-servo",
  "yukumobotics-speech",
  "yukumobotics-wake-mic",
@@ -1811,6 +1812,15 @@ dependencies = [
  "embuild",
  "esp-idf-svc",
  "log",
+]
+
+[[package]]
+name = "yukumobotics-runtime"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "yukumobotics-config",
+ "yukumobotics-core",
 ]
 
 [[package]]

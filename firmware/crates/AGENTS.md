@@ -17,3 +17,4 @@
 - [yukumobotics-led](yukumobotics-led/AGENTS.md)　RGB 执行器
 - [yukumobotics-speech](yukumobotics-speech/AGENTS.md)　播报执行器
 - [yukumobotics-servo](yukumobotics-servo/AGENTS.md)　舵机执行器
+- [yukumobotics-runtime](yukumobotics-runtime/AGENTS.md)　事件管线

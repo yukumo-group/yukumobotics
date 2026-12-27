@@ -15,6 +15,7 @@ use crate::board::ws2812::{LedHandle, Rgb};
 use crate::diag;
 use crate::session::{self};
 use crate::wake::WakeEngine;
+use yukumobotics_runtime::Pipeline;
 
 mod frame;
 
@@ -94,6 +95,7 @@ pub fn run(
     dialog: Dialog,
     led_hw: LedHandle,
     recording: &mut PsramPcmBuffer,
+    pipeline: &mut Pipeline,
 ) {
     let led = SharedLed::new(led_hw);
     let interrupt = dialog.interrupt_handle();
@@ -108,6 +110,7 @@ pub fn run(
     diag::log_stacks("dispatcher start");
 
     loop {
+        pipeline.accept_phase_a();
         if dialog_busy && let Some(result) = dialog_worker.try_recv() {
             dialog_busy = false;
             match result {
