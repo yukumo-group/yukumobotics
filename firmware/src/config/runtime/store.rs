@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use super::defaults::RuntimeConfig;
+use crate::config::schema::RuntimeConfig;
 use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs};
 
 const NAMESPACE: &str = "runtime";

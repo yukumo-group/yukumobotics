@@ -1,7 +1,7 @@
 //! GPIO 编号校验。避开不存在的脚，以及本板 Flash / PSRAM 占用的脚。
 
-use super::devices_cfg::DevicesRuntime;
-use super::gpio_cfg::{PinsRuntime, assigned};
+use crate::config::devices_cfg::DevicesRuntime;
+use crate::config::gpio_cfg::{PinsRuntime, assigned};
 
 pub fn check(pins: &PinsRuntime, devices: &DevicesRuntime) -> Result<(), String> {
     if devices.i2c_needed() && !(10..=400).contains(&pins.i2c_baud_khz) {

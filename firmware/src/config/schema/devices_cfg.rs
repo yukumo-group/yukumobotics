@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::devices as compiled;
+use crate::config::devices as compiled;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DevicesRuntime {

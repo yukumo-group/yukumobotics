@@ -1,11 +1,11 @@
 //! 局域网配置页 HTML。字段由页面脚本按 `/api/config` 生成。
 
 pub const PAGE: &str = concat!(
-    include_str!("web_page.html"),
+    include_str!("page.html"),
     "<script>\n",
-    include_str!("web_hints.js"),
-    include_str!("web_servo.js"),
-    include_str!("web_adv.js"),
-    include_str!("web_page.js"),
+    include_str!("hints.js"),
+    include_str!("servo.js"),
+    include_str!("adv.js"),
+    include_str!("page.js"),
     "</script>\n</body>\n</html>\n"
 );

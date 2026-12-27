@@ -1,6 +1,6 @@
 //! 运行时配置的短读取。调用方拿到当前快照里的用户项。
 
-use super::runtime::snapshot;
+use super::snapshot;
 
 pub fn silence_end_ms() -> u32 {
     snapshot().utterance.silence_end_ms

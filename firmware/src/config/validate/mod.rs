@@ -1,8 +1,9 @@
 //! 运行时配置的范围和舵机列表校验。
 
-use super::defaults::{RuntimeConfig, ServoAxis};
-use super::prompts::{MAX_PROMPT, MAX_TOOL_PROMPT};
-use super::validate_pins;
+use crate::config::prompts::{MAX_PROMPT, MAX_TOOL_PROMPT};
+use crate::config::schema::{RuntimeConfig, ServoAxis};
+
+mod pins;
 
 pub const MAX_SERVOS: usize = 16;
 pub const MAX_AXIS_NAME: usize = 32;
@@ -15,7 +16,7 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     if cfg.web_port == 0 {
         return Err("web_port must be 1-65535".into());
     }
-    validate_pins::check(&cfg.pins, &cfg.devices)?;
+    pins::check(&cfg.pins, &cfg.devices)?;
     check_prompts(cfg)?;
     if cfg.deepseek.model.trim().is_empty() {
         return Err("model empty".into());

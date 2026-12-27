@@ -8,12 +8,16 @@ use esp_idf_svc::io::Write;
 use log::info;
 use serde::{Deserialize, Serialize};
 
-use super::defaults::RuntimeConfig;
-use super::runtime;
-use super::web_page::PAGE;
 use crate::cloud::secrets::{self, SecretsForm};
 use crate::cloud::wifi_switch;
+use crate::config::runtime;
+use crate::config::schema::RuntimeConfig;
 use crate::tts::aqtk10;
+
+use page::PAGE;
+
+mod context;
+mod page;
 
 #[derive(Serialize, Deserialize)]
 struct WebConfig {
@@ -123,7 +127,7 @@ pub fn start() -> Result<(), String> {
             Ok::<(), esp_idf_svc::io::EspIOError>(())
         })
         .map_err(|err| format!("http reset config: {err}"))?;
-    super::web_context::attach(&mut server)?;
+    context::attach(&mut server)?;
     std::mem::forget(server);
     info!("web: http://<ip>:{port}/ cart, http://<ip>:{port}/config");
     Ok(())
@@ -139,7 +143,7 @@ fn current_web() -> WebConfig {
 
 fn apply_json(body: &[u8]) -> Result<String, String> {
     let next: WebConfig = serde_json::from_slice(body).map_err(|err| format!("json: {err}"))?;
-    super::validate::check(&next.runtime)?;
+    crate::config::validate::check(&next.runtime)?;
     let live = runtime::snapshot();
     let reboot_needed = live.servos != next.runtime.servos
         || live.pins != next.runtime.pins

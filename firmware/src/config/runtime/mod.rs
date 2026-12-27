@@ -2,10 +2,12 @@
 
 use std::sync::{Mutex, OnceLock};
 
-use super::store;
-use super::validate;
+use crate::config::validate;
 
-pub use super::defaults::{RuntimeConfig, ServoAxis};
+pub mod live;
+mod store;
+
+pub use crate::config::schema::{RuntimeConfig, ServoAxis};
 
 static BOOT_AXES: OnceLock<Vec<ServoAxis>> = OnceLock::new();
 
@@ -31,7 +33,7 @@ pub fn init(nvs: Option<esp_idf_svc::nvs::EspDefaultNvsPartition>) {
                     (a.min_us, a.mid_us, a.max_us) = (500, 1500, 2800);
                 }
             }
-            super::prompts::normalize(&mut saved.prompts, &saved.deepseek.prompt);
+            crate::config::prompts::normalize(&mut saved.prompts, &saved.deepseek.prompt);
             match validate::check(&saved) {
                 Ok(()) => cfg = saved,
                 Err(err) => log::warn!("runtime config ignored: {err}"),
@@ -77,7 +79,7 @@ pub fn reset_defaults() -> Result<(), String> {
 }
 
 pub fn replace(mut next: RuntimeConfig) -> Result<(), String> {
-    super::prompts::normalize(&mut next.prompts, &next.deepseek.prompt);
+    crate::config::prompts::normalize(&mut next.prompts, &next.deepseek.prompt);
     validate::check(&next)?;
     store::save(&next)?;
     if let Some(lock) = STATE.get()

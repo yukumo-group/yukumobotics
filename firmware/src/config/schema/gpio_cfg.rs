@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::pins as compiled;
+use crate::config::pins as compiled;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PinsRuntime {
