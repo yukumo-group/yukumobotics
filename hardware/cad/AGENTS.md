@@ -10,6 +10,8 @@
 
 ## 子目录
 
-- [dafeiyu](dafeiyu/AGENTS.md)　参数模型
+- [dafeiyu](dafeiyu/AGENTS.md)　DeepSeek 专用装配与打印入口
+- [backpack](backpack/AGENTS.md)　共用背包、载板和配合检查
+- [chassis](chassis/AGENTS.md)　原底盘的参数化重建
 - [import](import/AGENTS.md)　原件对照
 - [print](print/AGENTS.md)　打印发布说明

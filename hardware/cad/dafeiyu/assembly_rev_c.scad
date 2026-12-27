@@ -1,13 +1,14 @@
 use <body_c.scad>
 use <motion_c.scad>
 use <pack_c.scad>
+use <../backpack/rev_c.scad>
 include <frame_sizes.scad>
 // Rev.C review assembly. JaviLacking, Fumobotics Chassis V2.0, CC BY-NC-SA.
 // World X across vehicle, +Y rear, Z up. Platform top is Z=0.
-include <stand_parts.scad>
+include <../backpack/stand_parts.scad>
 use <power_base.scad>
 include <pack_sizes.scad>
-use <electronics_c.scad>
+use <../backpack/electronics_c.scad>
 view_mode = "electronics"; // [assembled,exploded,electronics,carrier,desktop,base]
 show_access = false;
 second_deck = false;
@@ -22,8 +23,8 @@ show_lid = true;
 seat_y = 10;
 rise = lift(lower_hole,seat_y,bounce_delta);
 echo("Neutral crank angle, lift",crank(lower_hole,seat_y),rise);
-board_top = 138;
-case_depth = tray_size.y;
+board_y = pack_origin.y + case_board.y;
+board_top = pack_origin.z + case_board.z;
 $fn = 32;
 $vpr = view_mode=="carrier" ? [90,0,180] : [69,0,149];
 $vpt = view_mode=="carrier" ? [37,0,-35] : (view_mode=="exploded" ? [45,55,85] : [0,22,70]);
@@ -33,7 +34,7 @@ gap = view_mode=="exploded" ? 55 : 0;
 rear = 38;
 front = rear-seat_length;
 echo("Optional deck rear overrun incl. UBEC, excluding shoes (mm)",max(0,seat_length+72-rear-170));
-echo("PCA nominal depth allowance",board_y-30.5-32.6);
+echo("PCA nominal depth allowance",case_board.y-30.5-1.6);
 
 module chassis(){
     block([-89,front-12,-6],[178,deck_length,6],"#354458");
@@ -58,24 +59,17 @@ module mechanism(){
 }
 module pack(){
     color("#29547a") cheeks();
-    color("#4786a5",show_lid?1:.28) translate([0,gap,0]) shell();
-    if(show_lid) color("#9cd5dd") translate([0,gap*3,0]) lid(imu_on_board);
-    translate([-37,board_y+gap*2,board_top]) rotate([-90,0,0]){
-
-        pca_c(show_access,gap);
-        if(!gap) servo_power();
-        carrier_c(show_access,gap*.4,imu_on_board);
-    }
+    translate(pack_origin) backpack_c(imu_on_board,show_lid,show_access,gap);
     sides();
 }
 module sides(){
-    for(d=[-1,1]) scale([d,1,1]) translate([52.5,board_y+gap*2+7,125])
+    translate([pack_origin.x,0,0]) for(d=[-1,1]) scale([d,1,1]) translate([case_width/2+11,board_y+gap*2+7,board_top-13])
         rotate([0,90,0]){
             block([-10,-10,0],[20,20,1.6],"#147968");
             post([0,2,1.6],13,.2,"gold");
             block([-8,-9,-11],[13,2.54,11],"#333333");
         }
-    translate([-41.5,board_y+gap*2+8,95]) rotate([0,-90,0]){
+    translate([pack_origin.x-case_width/2,board_y+gap*2+8,board_top-43]) rotate([0,-90,0]){
         block([-13.5,-13.5,0],[27,27,9],"#192531");
         post([0,0,9],26,3,"#364454");
         post([0,0,12],19,.5,"silver");
@@ -93,10 +87,10 @@ else if(view_mode=="test_stand") union(){cheeks();shell();lid(imu_on_board);}
 else if(view_mode=="test_tray") power_payload();
 else if(view_mode=="test_base") power_base();
 else if(view_mode=="test_frame") frame_envelope();
-else if(view_mode=="test_remote") translate([-37,board_y,board_top]) rotate([-90,0,0]) carrier_c(false,0,false);
-else if(view_mode=="test_carrier") translate([-37,board_y,board_top]) rotate([-90,0,0]) carrier_c(false,0,imu_on_board);
-else if(view_mode=="test_pca") translate([-37,board_y,board_top]) rotate([-90,0,0]) pca_c();
-else if(view_mode=="test_limit") translate([-37,board_y,board_top]) rotate([-90,0,0]) pca_limit();
+else if(view_mode=="test_remote") translate(pack_origin) board_pose() carrier_c(false,0,false);
+else if(view_mode=="test_carrier") translate(pack_origin) board_pose() carrier_c(false,0,imu_on_board);
+else if(view_mode=="test_pca") translate(pack_origin) board_pose() pca_c();
+else if(view_mode=="test_limit") translate(pack_origin) board_pose() pca_limit();
 else if(view_mode=="carrier") rotate([-90,0,0]) {
     carrier_c(show_access,0,imu_on_board); pca_c(show_access); servo_power();
 }

@@ -1,5 +1,5 @@
 // Stationary part of the seat, world coordinates. Straps pass through the floor.
-include <stand_parts.scad>
+include <../backpack/stand_parts.scad>
 tray_y=26;
 module power_base(){
     union(){

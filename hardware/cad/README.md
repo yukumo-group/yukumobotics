@@ -14,6 +14,19 @@ openscad -o /tmp/arm.stl -D 'part="arm"' dafeiyu/frame_print.scad
 python3 ../../tools/stl_bounds.py /tmp/base.stl
 ```
 
+## 在另一套装配里复用背包
+
+[底盘](chassis/) 保留原件的参数化重建。[背包](backpack/rev_c.scad) 可单独预览，包含外壳、盖子、载板和 PCA 模块。[dafeiyu](dafeiyu/) 负责转接侧板、环件、供电底板和整包位置。
+
+在与 backpack 同级的装配目录里，可用下面的写法引用整包。示例沿用 dafeiyu 的安装位置，单位为 mm。
+
+```scad
+use <../backpack/rev_c.scad>
+translate([0,31,70]) backpack_c(imu=true, show_lid=true, access=false, gap=0);
+```
+
+平移向量定位的是盒体靠玩偶一面底边的中点。沿 Y 正向往后，沿 Z 正向往上。设计转接件时从 [dimensions_c.scad](backpack/dimensions_c.scad) 读取外形和侧孔位置。当前版本的定位见 [pack_sizes.scad](dafeiyu/pack_sizes.scad)。
+
 ## 与原件做回归测试
 
 先按上面的资料来源解压原件，并确保命令行可以运行 OpenSCAD。以下命令在本目录执行，临时环境与固件项目独立。

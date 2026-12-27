@@ -1,8 +1,8 @@
 // JaviLacking, Fumobotics Chassis V2.0, CC BY-NC-SA.
 // World frame of assembly_rev_c. Servo and linkage poses are nominal.
 use <frame_parts.scad>
-use <side_stabilizer.scad>
-use <bounce_bracket.scad>
+use <../chassis/side_stabilizer.scad>
+use <../chassis/bounce_bracket.scad>
 module neck_c(){
     // 44 mm pitch, feet seated in 2.2 mm original STL recesses in main bracket
     translate([-26.2,-3.8,119.5]) mirror([0,1,0]) frame_neck();

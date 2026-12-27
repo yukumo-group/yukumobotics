@@ -1,8 +1,8 @@
 // Electronics revision of the back cover.
 // Servo mounting stays on the original main bracket.
 // Speaker hole pitch is still unknown, so holes are not cut until measured.
-include <params.scad>
-use <back_cover.scad>
+include <../chassis/params.scad>
+use <../chassis/back_cover.scad>
 
 speaker_origin = [30.2, 13.8];
 

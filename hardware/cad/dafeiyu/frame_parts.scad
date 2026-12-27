@@ -1,8 +1,8 @@
 // Adapted from JaviLacking, Fumobotics Chassis V2.0, CC BY-NC-SA.
 // Local frames match neck_bracket, arm_bracket and lower_plate respectively.
 include <frame_sizes.scad>
-use <geometry.scad>
-use <lower_plate.scad>
+use <../chassis/geometry.scad>
+use <../chassis/lower_plate.scad>
 $fn=64;
 module frame_neck(){
     // Flat print, 44 mm mount pitch. Keep screwdriver path open above feet.

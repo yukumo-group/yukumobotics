@@ -1,10 +1,10 @@
 // World axes X right, Y aft, Z up. Nominal dimensions in mm.
 // SG90 envelope https://towerpro.com.tw/product/sg90-analog/
 // Measured A, B, C and LEGO dimensions. Ear thickness and glue gap are estimates.
-use <bounce_bracket.scad>
+use <../chassis/bounce_bracket.scad>
 use <frame_parts.scad>
 include <frame_sizes.scad>
-use <main_servo_bracket.scad>
+use <../chassis/main_servo_bracket.scad>
 $fn=32;
 servo_w=12.2;
 servo_l=22.7;
