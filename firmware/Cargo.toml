@@ -13,6 +13,9 @@ members = [
     "crates/yukumobotics-mpr121",
     "crates/yukumobotics-ld017",
     "crates/yukumobotics-wake-mic",
+    "crates/yukumobotics-led",
+    "crates/yukumobotics-speech",
+    "crates/yukumobotics-servo",
 ]
 
 [package]
@@ -104,6 +107,9 @@ yukumobotics-boot = { path = "crates/yukumobotics-boot" }
 yukumobotics-mpr121 = { path = "crates/yukumobotics-mpr121" }
 yukumobotics-ld017 = { path = "crates/yukumobotics-ld017" }
 yukumobotics-wake-mic = { path = "crates/yukumobotics-wake-mic" }
+yukumobotics-led = { path = "crates/yukumobotics-led" }
+yukumobotics-speech = { path = "crates/yukumobotics-speech" }
+yukumobotics-servo = { path = "crates/yukumobotics-servo" }
 
 [build-dependencies]
 embuild = "0.33.8"

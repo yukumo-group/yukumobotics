@@ -1690,8 +1690,11 @@ dependencies = [
  "yukumobotics-deepseek",
  "yukumobotics-doubao-asr",
  "yukumobotics-ld017",
+ "yukumobotics-led",
  "yukumobotics-mpr121",
  "yukumobotics-platform",
+ "yukumobotics-servo",
+ "yukumobotics-speech",
  "yukumobotics-wake-mic",
 ]
 
@@ -1786,6 +1789,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "yukumobotics-led"
+version = "0.1.0"
+dependencies = [
+ "embuild",
+ "yukumobotics-board",
+ "yukumobotics-core",
+]
+
+[[package]]
 name = "yukumobotics-mpr121"
 version = "0.1.0"
 dependencies = [
@@ -1799,6 +1811,20 @@ dependencies = [
  "embuild",
  "esp-idf-svc",
  "log",
+]
+
+[[package]]
+name = "yukumobotics-servo"
+version = "0.1.0"
+dependencies = [
+ "yukumobotics-core",
+]
+
+[[package]]
+name = "yukumobotics-speech"
+version = "0.1.0"
+dependencies = [
+ "yukumobotics-core",
 ]
 
 [[package]]

@@ -14,3 +14,6 @@
 - [yukumobotics-mpr121](yukumobotics-mpr121/AGENTS.md)　触摸触发器
 - [yukumobotics-ld017](yukumobotics-ld017/AGENTS.md)　雷达触发器
 - [yukumobotics-wake-mic](yukumobotics-wake-mic/AGENTS.md)　麦克风唤醒触发器
+- [yukumobotics-led](yukumobotics-led/AGENTS.md)　RGB 执行器
+- [yukumobotics-speech](yukumobotics-speech/AGENTS.md)　播报执行器
+- [yukumobotics-servo](yukumobotics-servo/AGENTS.md)　舵机执行器
