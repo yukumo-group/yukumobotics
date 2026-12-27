@@ -149,6 +149,7 @@ pub fn persist(next: Secrets) -> Result<(), String> {
 fn publish_provider_keys(secrets: &Secrets) {
     yukumobotics_deepseek::set_api_key(secrets.deepseek_api_key.clone());
     yukumobotics_doubao_asr::set_api_key(secrets.voice_api_key.clone());
+    yukumobotics_aqtk_tts::set_dev_key(secrets.aqtk10_dev_key.clone());
 }
 
 pub fn wifi_ssid() -> String {

@@ -1681,6 +1681,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "yukumobotics-aqtk-tts",
  "yukumobotics-board",
  "yukumobotics-build",
  "yukumobotics-config",
@@ -1688,6 +1689,15 @@ dependencies = [
  "yukumobotics-deepseek",
  "yukumobotics-doubao-asr",
  "yukumobotics-platform",
+]
+
+[[package]]
+name = "yukumobotics-aqtk-tts"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "yukumobotics-build",
+ "yukumobotics-core",
 ]
 
 [[package]]

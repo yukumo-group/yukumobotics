@@ -8,6 +8,7 @@ members = [
     "crates/yukumobotics-board",
     "crates/yukumobotics-deepseek",
     "crates/yukumobotics-doubao-asr",
+    "crates/yukumobotics-aqtk-tts",
 ]
 
 [package]
@@ -94,6 +95,7 @@ yukumobotics-config = { path = "crates/yukumobotics-config" }
 yukumobotics-board = { path = "crates/yukumobotics-board" }
 yukumobotics-deepseek = { path = "crates/yukumobotics-deepseek" }
 yukumobotics-doubao-asr = { path = "crates/yukumobotics-doubao-asr" }
+yukumobotics-aqtk-tts = { path = "crates/yukumobotics-aqtk-tts" }
 
 [build-dependencies]
 embuild = "0.33.8"

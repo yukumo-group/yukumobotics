@@ -9,3 +9,4 @@
 - [yukumobotics-board](yukumobotics-board/AGENTS.md)　板级驱动
 - [yukumobotics-deepseek](yukumobotics-deepseek/AGENTS.md)　DeepSeek 对话 Provider
 - [yukumobotics-doubao-asr](yukumobotics-doubao-asr/AGENTS.md)　豆包识别 Provider
+- [yukumobotics-aqtk-tts](yukumobotics-aqtk-tts/AGENTS.md)　AquesTalk10 合成 Provider
