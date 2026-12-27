@@ -8,6 +8,6 @@
 4. 播放或思考中可用 BOOT 取消。触摸和雷达不打断当前轮次。启用跟听时，播放结束后进入下一轮采集。录音和识别由 runtime 的 session 编排。
 
 共享类型、`ModuleDecl` 和 Provider / Trigger / Actuator 契约在 `yukumobotics-core`。配置默认值、NVS 和校验在 `yukumobotics-config`；角色提示留在配置里，工具出厂 prompt 从已注册模块收集。共用 GPIO 与 I²C 在 `yukumobotics-board`。输入路径在 `yukumobotics-input`，播放、舵机线程和灯/动作工具在 `yukumobotics-output`。LLM、ASR 分别在 `yukumobotics-llm`、`yukumobotics-asr`。合成流水线、speak 契约、补全提示和流式分句在 `yukumobotics-tts`；假名处理只属于其中的 AquesTalk10 模块。
-事件轮询、触摸/雷达反馈、工具回合和录音识别在 `yukumobotics-runtime`。应用包负责装配、对话调度和网页。当前语音轮次状态机仍由应用包 dispatcher 执行。
+事件轮询、对话调度、触摸/雷达反馈、工具回合和录音识别在 `yukumobotics-runtime`。应用包负责装配、硬件选型和网页。
 
 [运行时设计](software/AGENT-RUNTIME.md)和[离线行为](software/BEHAVIOR.md)包含规划项。当前硬件无需手机常驻。小车 BLE 是独立实验，见[协议限制](../firmware/cart/HiwonderCart/README.md)。
