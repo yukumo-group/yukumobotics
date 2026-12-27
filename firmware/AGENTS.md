@@ -30,5 +30,6 @@ cargo fmt --all -- --check
 - [.cargo](.cargo/AGENTS.md)　Xtensa 目标
 - [cart](cart/AGENTS.md)　独立底盘固件
 - [components](components/AGENTS.md)　ESP-IDF 原生组件
+- [crates](crates/AGENTS.md)　workspace 内部库
 - [models](models/AGENTS.md)　板载模型
 - [src](src/AGENTS.md)　Rust 运行路径
