@@ -7,8 +7,8 @@ use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM};
 
 use super::dialog::Dialog;
 use super::dispatcher::SharedLed;
-use crate::config::agent;
-use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_config::agent;
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 struct DialogJob {
     text: String,
@@ -29,7 +29,7 @@ impl DialogWorker {
                 .with_stack_caps(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
             move || {
                 loop {
-                    if crate::agent::context::take_clear() {
+                    if crate::context::take_clear() {
                         dialog.clear_history();
                     }
                     match job_rx.recv_timeout(Duration::from_millis(200)) {

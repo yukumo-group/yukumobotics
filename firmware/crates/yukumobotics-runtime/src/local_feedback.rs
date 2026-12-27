@@ -8,10 +8,10 @@ use std::time::Duration;
 use log::warn;
 
 use super::dispatcher::SharedLed;
-use crate::board::ws2812::Rgb;
-use crate::thread::{self as fw_thread, ThreadConfig};
+use crate::{FeedbackKind, FeedbackPolicy, Pipeline};
 use yukumobotics_input::{RADAR_KOE, TOUCH_KOE};
-use yukumobotics_runtime::{FeedbackKind, FeedbackPolicy, Pipeline};
+use yukumobotics_output::ws2812::Rgb;
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 use yukumobotics_tts::SpeechEngine;
 
 const STACK: usize = 6144;

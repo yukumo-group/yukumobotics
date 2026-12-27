@@ -1,9 +1,7 @@
-pub mod agent;
 pub mod board;
 #[cfg(esp_idf_bt_nimble_enabled)]
 pub mod cart;
 pub mod config;
-pub mod diag;
 
 pub use yukumobotics_cloud as cloud;
 pub use yukumobotics_core as core;

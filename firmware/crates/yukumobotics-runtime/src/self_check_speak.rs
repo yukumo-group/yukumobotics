@@ -1,8 +1,8 @@
 //! 启动自检：speak 参数守卫和流式提交时机。
 
-use crate::core::ChatEvent;
-use yukumobotics_runtime::tools::{FakeSpeak, speak_execute};
-use yukumobotics_runtime::turn::StreamCollect;
+use crate::tools::{FakeSpeak, speak_execute};
+use crate::turn::StreamCollect;
+use yukumobotics_core::ChatEvent;
 pub fn check_speak() -> Result<(), String> {
     let mut speak = FakeSpeak::default();
     speak_execute("{\"koe\":\"こんにちは。\"}", &mut speak)?;
@@ -53,7 +53,7 @@ pub fn check_speak() -> Result<(), String> {
     if speak
         .last
         .as_ref()
-        .is_none_or(|koe| koe.len() > crate::config::live::max_koe_bytes())
+        .is_none_or(|koe| koe.len() > yukumobotics_config::live::max_koe_bytes())
     {
         return Err("split chunk exceeds max koe bytes".into());
     }

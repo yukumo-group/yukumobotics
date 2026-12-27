@@ -5,8 +5,8 @@ use std::sync::{Mutex, OnceLock};
 
 use serde::Serialize;
 
-use crate::core::Message;
-use yukumobotics_runtime::History;
+use crate::History;
+use yukumobotics_core::Message;
 
 #[derive(Clone, Serialize)]
 pub struct ContextLine {

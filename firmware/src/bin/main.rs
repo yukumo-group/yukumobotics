@@ -15,19 +15,18 @@ use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::sys::{MALLOC_CAP_SPIRAM, heap_caps_get_total_size};
 use esp_idf_svc::wifi::{BlockingWifi, EspWifi};
 use log::{error, info, warn};
-use yukumobotics::agent::dialog::Dialog;
-use yukumobotics::agent::dispatcher;
-use yukumobotics::agent::self_check;
-use yukumobotics::board::boot;
 use yukumobotics::board::bringup::{self, halt_core, mark_degraded};
-use yukumobotics::board::gpio_map;
-use yukumobotics::board::ws2812::{LedHandle, Rgb};
 use yukumobotics::config;
-use yukumobotics::diag;
+use yukumobotics_board::gpio_map;
 use yukumobotics_cloud::secrets::{self};
 use yukumobotics_cloud::wifi::connect_wifi;
 use yukumobotics_input::WakeEngine;
+use yukumobotics_input::boot;
 use yukumobotics_input::record::{MAX_SAMPLES, PsramPcmBuffer};
+use yukumobotics_llm::DeepseekClient;
+use yukumobotics_output::ws2812::{LedHandle, Rgb};
+use yukumobotics_runtime::diag;
+use yukumobotics_runtime::{Dialog, SharedLed, dispatcher, local_feedback, self_check};
 
 const MODEL: &[u8] = include_bytes!("../../models/fumofumo.tflite");
 
@@ -38,7 +37,7 @@ fn rgb(channels: [u8; 3]) -> Rgb {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    gpio_map::safe_start().expect("Rev.A output interlock");
 
     let Ok(p) = Peripherals::take() else {
         error!("core hardware: peripherals unavailable; stop");
@@ -114,16 +113,16 @@ fn main() {
     }
     diag::log_heap("after wifi");
 
-    self_check::run();
+    self_check();
     let hw = bringup::start_optional(claimed, p.i2s0, p.i2s1, p.i2c0, p.i2c1, led);
     let speech = hw.speech.clone();
     let dialog_busy = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut pipeline = yukumobotics_runtime::Pipeline::new();
     pipeline.register(Box::new(hw.touch));
     pipeline.register(Box::new(hw.radar));
-    if let Err(err) = yukumobotics::agent::local_feedback::start(
+    if let Err(err) = local_feedback::start(
         pipeline,
-        dispatcher::SharedLed::new(hw.led.clone()),
+        SharedLed::new(hw.led.clone()),
         speech.clone(),
         dialog_busy.clone(),
     ) {
@@ -133,7 +132,7 @@ fn main() {
     let dialog = Dialog::start(
         hw.speech,
         hw.servo,
-        Box::new(yukumobotics::deepseek::DeepseekClient::from_runtime()),
+        Box::new(DeepseekClient::from_runtime()),
     );
     if let Some(boot_pin) = hw.boot {
         let interrupt = dialog.interrupt_handle();
@@ -183,6 +182,7 @@ fn main() {
             hw.led,
             &mut recording,
             dialog_busy,
+            bringup::is_degraded() || hw.degraded,
         );
     } else {
         mark_degraded(&hw.led);

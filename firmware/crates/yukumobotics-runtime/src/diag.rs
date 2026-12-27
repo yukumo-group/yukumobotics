@@ -9,7 +9,7 @@ use esp_idf_svc::sys::{
 };
 use log::info;
 
-use crate::config::{agent, asr, capture, speech};
+use yukumobotics_config::{agent, asr, capture, speech};
 
 const NAMED_STACKS: &[(&str, usize)] = &[
     ("mic-capture", capture::STACK),

@@ -37,6 +37,15 @@ impl ToolRegistry {
         Self { tools: Vec::new() }
     }
 
+    pub fn local() -> Self {
+        let mut registry = Self::new();
+        registry.register_local_led();
+        registry.register_speak();
+        registry.register_pose();
+        registry.register_animation();
+        registry
+    }
+
     pub fn register_local_led(&mut self) {
         self.insert(ToolEntry {
             name: SET_LED.into(),

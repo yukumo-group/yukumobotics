@@ -6,12 +6,12 @@ use std::sync::{Arc, Mutex};
 use log::info;
 
 use super::prompt;
-use crate::core::LlmProvider;
-use crate::core::{CancelToken, Message};
+use crate::history::{History, HistoryLimits};
+use crate::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
+use crate::turn;
+use yukumobotics_core::LlmProvider;
+use yukumobotics_core::{CancelToken, Message};
 use yukumobotics_output::motion::{Keyframe, ServoHandle};
-use yukumobotics_runtime::history::{History, HistoryLimits};
-use yukumobotics_runtime::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
-use yukumobotics_runtime::turn;
 use yukumobotics_tts::SpeechEngine;
 
 #[derive(Clone)]
@@ -49,14 +49,9 @@ pub struct Dialog {
 
 impl Dialog {
     pub fn start(speech: SpeechEngine, servo: ServoHandle, llm: Box<dyn LlmProvider>) -> Self {
-        let mut registry = ToolRegistry::new();
-        registry.register_local_led();
-        registry.register_speak();
-        registry.register_pose();
-        registry.register_animation();
         Self {
+            registry: ToolRegistry::local(),
             history: History::new(prompt::system_prompt()),
-            registry,
             next_turn: AtomicU32::new(1),
             cancel_slot: Arc::new(Mutex::new(None)),
             speech,

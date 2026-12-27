@@ -3,11 +3,11 @@
 use log::info;
 
 use super::{SharedLed, State, idle_color};
+use crate::session;
+use crate::timing;
 use yukumobotics_input::WakeEngine;
 use yukumobotics_input::frame::CaptureFrame;
 use yukumobotics_input::vad::AmbientNoise;
-use yukumobotics_runtime::session;
-use yukumobotics_runtime::timing;
 
 pub(super) struct FrameCtx<'a> {
     pub state: &'a mut State,
@@ -19,6 +19,7 @@ pub(super) struct FrameCtx<'a> {
     pub follow_up: &'a mut bool,
     pub interrupt: &'a super::InterruptHandle,
     pub asr_prefetch: &'a mut Option<session::AsrPrefetch>,
+    pub degraded: bool,
 }
 
 pub(super) fn process_frame(frame: &CaptureFrame, ctx: &mut FrameCtx<'_>) -> bool {
@@ -26,7 +27,7 @@ pub(super) fn process_frame(frame: &CaptureFrame, ctx: &mut FrameCtx<'_>) -> boo
         State::Idle => {
             observe_ambient(ctx.ambient, frame);
             if !*ctx.idle_logged {
-                ctx.led.set_rgb(idle_color());
+                ctx.led.set_rgb(idle_color(ctx.degraded));
                 *ctx.idle_logged = true;
                 info!("Listening for fumofumo");
             }

@@ -1,11 +1,11 @@
 //! 组装系统提示：角色设定加上各工具 prompt，以及当前可操作舵机。
 
-use crate::config::snapshot;
+use yukumobotics_config::snapshot;
 
 pub fn system_prompt() -> String {
     let cfg = snapshot();
     let mut axes = String::from("可操作舵机：");
-    let calibrated = crate::config::runtime::calibrated_axes();
+    let calibrated = yukumobotics_config::runtime::calibrated_axes();
     if calibrated.is_empty() {
         axes.push_str("当前没有配置舵机。");
     } else {

@@ -2,13 +2,14 @@
 
 use log::{error, info};
 
-use crate::core::{ChatDecoder, ChatEvent, SseAssembler};
-use crate::core::{Message, ToolCall};
-use yukumobotics_runtime::history::History;
-use yukumobotics_runtime::tools::{FakeLed, set_led_execute};
-use yukumobotics_runtime::turn::StreamCollect;
+use crate::history::History;
+use crate::tools::{FakeLed, set_led_execute};
+use crate::turn::StreamCollect;
+use yukumobotics_core::{ChatEvent, Message, SseAssembler, ToolCall};
+use yukumobotics_llm::ChatDecoder;
+
 pub fn run() {
-    if !crate::config::live::self_check() {
+    if !yukumobotics_config::live::self_check() {
         return;
     }
     match check_all() {
@@ -44,7 +45,7 @@ fn check_sse_split() -> Result<(), String> {
         return Err(format!("sse events {}", payloads.len()));
     }
     let mut text = String::new();
-    let mut decoder = ChatDecoder::new(crate::config::snapshot().deepseek.max_reply_bytes);
+    let mut decoder = ChatDecoder::new(yukumobotics_config::snapshot().deepseek.max_reply_bytes);
     for payload in &payloads {
         decoder.push_payload(payload, &mut |event| {
             if let ChatEvent::TextDelta(delta) = event {
@@ -60,7 +61,7 @@ fn check_sse_split() -> Result<(), String> {
 
 fn check_history_trim() -> Result<(), String> {
     let mut history = History::new("sys");
-    let max_turns = crate::config::snapshot().agent.max_turns;
+    let max_turns = yukumobotics_config::snapshot().agent.max_turns;
     for index in 0..=max_turns {
         history.push(Message::user(format!("轮次{index}")));
         if index == 0 {

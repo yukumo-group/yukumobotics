@@ -9,14 +9,14 @@ use log::{error, info};
 
 use super::dialog::{Dialog, InterruptHandle};
 use super::worker::DialogWorker;
-use crate::board::ws2812::{LedHandle, Rgb};
 use crate::diag;
+use crate::session;
+use crate::tools::LedSink;
 use yukumobotics_input::WakeEngine;
 use yukumobotics_input::capture::CaptureHandle;
 use yukumobotics_input::record::PsramPcmBuffer;
 use yukumobotics_input::vad::AmbientNoise;
-use yukumobotics_runtime::session;
-use yukumobotics_runtime::tools::LedSink;
+use yukumobotics_output::ws2812::{LedHandle, Rgb};
 
 mod frame;
 
@@ -24,9 +24,9 @@ fn rgb(channels: [u8; 3]) -> Rgb {
     Rgb::new(channels[0], channels[1], channels[2])
 }
 
-fn idle_color() -> Rgb {
-    let led = crate::config::snapshot().led;
-    if crate::board::bringup::is_degraded() {
+fn idle_color(degraded: bool) -> Rgb {
+    let led = yukumobotics_config::snapshot().led;
+    if degraded {
         rgb(led.warn)
     } else {
         rgb(led.idle)
@@ -34,19 +34,19 @@ fn idle_color() -> Rgb {
 }
 
 fn wake_color() -> Rgb {
-    rgb(crate::config::snapshot().led.wake)
+    rgb(yukumobotics_config::snapshot().led.wake)
 }
 
 fn busy_color() -> Rgb {
-    rgb(crate::config::snapshot().led.busy)
+    rgb(yukumobotics_config::snapshot().led.busy)
 }
 
 fn error_color() -> Rgb {
-    rgb(crate::config::snapshot().led.error)
+    rgb(yukumobotics_config::snapshot().led.error)
 }
 
 fn error_hold() -> Duration {
-    Duration::from_millis(crate::config::snapshot().led.error_hold_ms as u64)
+    Duration::from_millis(yukumobotics_config::snapshot().led.error_hold_ms as u64)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -89,7 +89,7 @@ impl SharedLed {
     }
 
     pub fn listen(&self) {
-        let led_cfg = crate::config::snapshot().led;
+        let led_cfg = yukumobotics_config::snapshot().led;
         if let Ok(mut last) = self.last.lock() {
             *last = wake_color();
         }
@@ -117,6 +117,7 @@ pub fn run(
     led_hw: LedHandle,
     recording: &mut PsramPcmBuffer,
     dialog_busy_flag: Arc<AtomicBool>,
+    degraded: bool,
 ) {
     let led = SharedLed::new(led_hw);
     let interrupt = dialog.interrupt_handle();
@@ -146,7 +147,7 @@ pub fn run(
             diag::log_stacks("after dialog");
             diag::log_heap("after dialog");
             if state != State::Listening && state != State::Idle {
-                follow_up = crate::config::live::follow_up();
+                follow_up = yukumobotics_config::live::follow_up();
                 state = if follow_up {
                     State::Listening
                 } else {
@@ -199,7 +200,7 @@ pub fn run(
             dialog_busy = true;
             dialog_busy_flag.store(true, Ordering::Relaxed);
             state = State::Thinking;
-            if crate::config::live::follow_up() && asr_prefetch.is_none() {
+            if yukumobotics_config::live::follow_up() && asr_prefetch.is_none() {
                 asr_prefetch = Some(session::prefetch_asr());
             }
             continue;
@@ -224,6 +225,7 @@ pub fn run(
             follow_up: &mut follow_up,
             interrupt: &interrupt,
             asr_prefetch: &mut asr_prefetch,
+            degraded,
         };
         if frame::process_frame(&frame, &mut ctx) {
             thread::sleep(Duration::from_millis(1));
