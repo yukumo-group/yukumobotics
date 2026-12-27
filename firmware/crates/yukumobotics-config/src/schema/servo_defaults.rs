@@ -1,7 +1,7 @@
 //! 把编译期 `[[servo]]` 列表转成运行时缺省轴。
 
 use super::defaults::ServoAxis;
-use crate::config::servo;
+use crate::servo;
 
 pub fn from_compiled() -> Vec<ServoAxis> {
     (0..servo::COUNT)

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::devices_cfg::DevicesRuntime;
 use super::gpio_cfg::PinsRuntime;
 use super::prompts::PromptsRuntime;
-use crate::config::{asr, deepseek, utterance, wake, wifi};
+use crate::{asr, deepseek, utterance, wake, wifi};
 
 fn default_trim() -> u32 {
     1000
@@ -181,7 +181,7 @@ fn default_devices() -> DevicesRuntime {
 }
 
 fn default_warn() -> [u8; 3] {
-    crate::config::led::WARN
+    crate::led::WARN
 }
 
 fn default_prompts() -> PromptsRuntime {

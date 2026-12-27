@@ -2,9 +2,9 @@
 
 mod defaults;
 mod defaults_parts;
-pub(crate) mod devices_cfg;
-pub(crate) mod gpio_cfg;
-pub(crate) mod prompts;
+pub mod devices_cfg;
+pub mod gpio_cfg;
+pub mod prompts;
 mod servo_defaults;
 
 pub use defaults::{RuntimeConfig, ServoAxis};

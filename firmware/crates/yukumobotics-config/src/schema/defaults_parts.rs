@@ -1,7 +1,7 @@
 //! 运行时配置里较长的缺省值构造。
 
 use super::defaults::{AgentRuntime, LedRuntime, SpeechRuntime};
-use crate::config::{agent, led, speech};
+use crate::{agent, led, speech};
 
 pub fn agent_defaults() -> AgentRuntime {
     AgentRuntime {

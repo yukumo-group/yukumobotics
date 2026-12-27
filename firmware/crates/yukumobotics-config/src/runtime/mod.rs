@@ -2,12 +2,12 @@
 
 use std::sync::{Mutex, OnceLock};
 
-use crate::config::validate;
+use crate::validate;
 
 pub mod live;
 mod store;
 
-pub use crate::config::schema::{RuntimeConfig, ServoAxis};
+pub use crate::schema::{RuntimeConfig, ServoAxis};
 
 static BOOT_AXES: OnceLock<Vec<ServoAxis>> = OnceLock::new();
 
@@ -23,17 +23,15 @@ pub fn init(nvs: Option<esp_idf_svc::nvs::EspDefaultNvsPartition>) {
     if let Some(partition) = nvs {
         if let Some(mut saved) = store::load(&partition) {
             // Old NVS records have no calibration flag and used 500..2800 us.
-            saved.speech.vol = saved.speech.vol.min(crate::board::safety::MAX_VOLUME);
+            saved.speech.vol = saved.speech.vol.min(crate::MAX_VOLUME);
             for a in &mut saved.servos {
-                if !a.calibrated
-                    && !crate::board::safety::valid_limits(a.min_us, a.mid_us, a.max_us)
-                {
+                if !a.calibrated && !crate::valid_limits(a.min_us, a.mid_us, a.max_us) {
                     (a.min_us, a.mid_us, a.max_us) = default_pulse(a.channel);
                 } else if !a.calibrated && a.channel <= 3 && a.min_us == 1400 && a.max_us == 1600 {
                     (a.min_us, a.mid_us, a.max_us) = (500, 1500, 2800);
                 }
             }
-            crate::config::prompts::normalize(&mut saved.prompts, &saved.deepseek.prompt);
+            crate::prompts::normalize(&mut saved.prompts, &saved.deepseek.prompt);
             match validate::check(&saved) {
                 Ok(()) => cfg = saved,
                 Err(err) => log::warn!("runtime config ignored: {err}"),
@@ -79,7 +77,7 @@ pub fn reset_defaults() -> Result<(), String> {
 }
 
 pub fn replace(mut next: RuntimeConfig) -> Result<(), String> {
-    crate::config::prompts::normalize(&mut next.prompts, &next.deepseek.prompt);
+    crate::prompts::normalize(&mut next.prompts, &next.deepseek.prompt);
     validate::check(&next)?;
     store::save(&next)?;
     if let Some(lock) = STATE.get()

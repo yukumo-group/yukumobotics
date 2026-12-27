@@ -1,7 +1,7 @@
 //! 运行时配置的范围和舵机列表校验。
 
-use crate::config::prompts::{MAX_PROMPT, MAX_TOOL_PROMPT};
-use crate::config::schema::{RuntimeConfig, ServoAxis};
+use crate::prompts::{MAX_PROMPT, MAX_TOOL_PROMPT};
+use crate::schema::{RuntimeConfig, ServoAxis};
 
 mod pins;
 
@@ -24,7 +24,7 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     if !(900..=1100).contains(&cfg.battery_trim_permille) {
         return Err("battery trim must be 900-1100 per mille".into());
     }
-    if cfg.speech.vol > crate::board::safety::MAX_VOLUME {
+    if cfg.speech.vol > crate::MAX_VOLUME {
         return Err("vol out of range".into());
     }
     let mut names = std::collections::BTreeSet::new();
@@ -77,7 +77,7 @@ fn check_axis(axis: &ServoAxis) -> Result<(), String> {
     if axis.description.len() > MAX_AXIS_DESC {
         return Err("axis description too long".into());
     }
-    if !crate::board::safety::valid_limits(axis.min_us, axis.mid_us, axis.max_us) {
+    if !crate::valid_limits(axis.min_us, axis.mid_us, axis.max_us) {
         return Err(format!("{} requires min < mid < max us", axis.name));
     }
     Ok(())

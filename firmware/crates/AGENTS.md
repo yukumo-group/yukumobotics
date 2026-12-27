@@ -1,6 +1,8 @@
 # 固件内部 crate
 
-这里是 `firmware/` workspace 的库。依赖只向下：core 不碰 ESP-IDF；platform 不引用 config。最终装配留在上级 `yukumobotics` 包。
+这里是 `firmware/` workspace 的库。依赖只向下：core 不碰 ESP-IDF；platform 与 config 不互相引用；最终装配留在上级 `yukumobotics` 包。
 
 - [yukumobotics-core](yukumobotics-core/AGENTS.md)　共享类型、声明和 Provider 契约
 - [yukumobotics-platform](yukumobotics-platform/AGENTS.md)　线程启动
+- [yukumobotics-config](yukumobotics-config/AGENTS.md)　编译默认值、NVS 与校验
+- [yukumobotics-build](yukumobotics-build/AGENTS.md)　构建期 env 写入

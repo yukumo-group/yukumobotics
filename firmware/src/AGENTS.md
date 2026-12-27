@@ -14,7 +14,7 @@
 - [board](board/AGENTS.md)　板级驱动
 - [cart](cart/AGENTS.md)　ESP32 端 BLE 与控制页
 - [cloud](cloud/AGENTS.md)　网络和凭据
-- [config](config/AGENTS.md)　编译默认值、NVS 与网页
+- [config](config/AGENTS.md)　配置入口与网页；结构、NVS 和校验在 [yukumobotics-config](../crates/yukumobotics-config/AGENTS.md)
 - [motion](motion/AGENTS.md)　动作线程
 - [session](session/AGENTS.md)　录音会话
 - [tts](tts/AGENTS.md)　语音合成
