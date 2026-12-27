@@ -23,10 +23,9 @@ use crate::audio::record::SAMPLE_RATE;
 use crate::config::snapshot;
 use crate::motion::{self, ServoHandle};
 use crate::tts::speech::SpeechEngine;
-use yukumobotics_board::inmp441::{Inmp441, Inmp441Config};
-use yukumobotics_board::max98357a::{Max98357a, Max98357aConfig};
-use yukumobotics_ld017::Ld017Trigger;
-use yukumobotics_mpr121::Mpr121Trigger;
+use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
+use yukumobotics_input::{Ld017Trigger, Mpr121Trigger};
+use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
 
 static DEGRADED: AtomicBool = AtomicBool::new(false);
 

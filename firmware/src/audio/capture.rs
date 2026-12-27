@@ -11,7 +11,7 @@ use super::frame::CaptureFrame;
 use crate::config::capture;
 use crate::diag;
 use crate::thread::{self as fw_thread, ThreadConfig};
-use yukumobotics_board::inmp441::{Inmp441, pcm24_to_pcm16};
+use yukumobotics_input::inmp441::{Inmp441, pcm24_to_pcm16};
 
 #[derive(Clone)]
 pub struct CaptureHandle {

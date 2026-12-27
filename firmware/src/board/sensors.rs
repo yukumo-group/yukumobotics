@@ -10,7 +10,7 @@ use log::info;
 use crate::board::i2c_bus::SharedI2c;
 use crate::board::mpr121::Mpr121;
 use crate::thread::{self as fw_thread, ThreadConfig};
-use yukumobotics_ld017::RadarSample;
+use yukumobotics_input::RadarSample;
 
 const TOUCH_STACK: usize = 4096;
 const RADAR_STACK: usize = 4096;

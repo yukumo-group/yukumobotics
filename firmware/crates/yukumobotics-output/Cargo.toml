@@ -1,0 +1,15 @@
+[package]
+name = "yukumobotics-output"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[dependencies]
+esp-idf-svc = "0.54.2"
+log = "0.4"
+yukumobotics-board = { path = "../yukumobotics-board" }
+yukumobotics-config = { path = "../yukumobotics-config" }
+yukumobotics-core = { path = "../yukumobotics-core" }
+
+[build-dependencies]
+embuild = "0.33.8"

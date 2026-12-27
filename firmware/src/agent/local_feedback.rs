@@ -11,8 +11,7 @@ use super::dispatcher::SharedLed;
 use crate::board::ws2812::Rgb;
 use crate::thread::{self as fw_thread, ThreadConfig};
 use crate::tts::speech::SpeechEngine;
-use yukumobotics_ld017::RADAR_KOE;
-use yukumobotics_mpr121::TOUCH_KOE;
+use yukumobotics_input::{RADAR_KOE, TOUCH_KOE};
 use yukumobotics_runtime::{FeedbackKind, FeedbackPolicy, Pipeline};
 
 const STACK: usize = 6144;

@@ -5,15 +5,14 @@ use std::time::Instant;
 use log::info;
 
 use crate::audio::pcm::PcmChunk;
-use yukumobotics_aqtk_tts::{self as aqtk10, Aqtk10Voice};
 use yukumobotics_core::TtsProvider;
+use yukumobotics_tts::aqtk::{self as aqtk10, Aqtk10Voice};
 
 pub(super) fn synthesize_chunk(koe: &str, turn_id: u32) -> Result<PcmChunk, String> {
     let started = Instant::now();
     let local_kana = turn_id == u32::MAX || turn_id == u32::MAX - 1;
     let mut chunk = if crate::config::live::tts_doubao() && !local_kana {
-        let pcm =
-            yukumobotics_doubao_tts::DoubaoTts.synthesize(koe, &crate::core::CancelToken::new())?;
+        let pcm = yukumobotics_tts::DoubaoTts.synthesize(koe, &crate::core::CancelToken::new())?;
         PcmChunk::from_samples(pcm).ok_or_else(|| "pcm empty".to_string())?
     } else {
         let wav = aqtk10::synthesize_utf8(

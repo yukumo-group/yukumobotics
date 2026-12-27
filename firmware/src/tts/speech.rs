@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::synth::SynthHandle;
 use crate::audio::playback::PlaybackHandle;
-use yukumobotics_board::max98357a::Max98357a;
+use yukumobotics_output::max98357a::Max98357a;
 
 #[derive(Clone)]
 pub struct SpeechEngine {

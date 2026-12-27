@@ -10,7 +10,7 @@ use log::warn;
 use crate::audio::record::SharedPcm;
 use crate::config::asr;
 use crate::thread::{self as fw_thread, ThreadConfig};
-use yukumobotics_doubao_asr::AsrSession;
+use yukumobotics_asr::AsrSession;
 
 pub struct AsrPrefetch {
     handle: thread::JoinHandle<Result<AsrSession, String>>,

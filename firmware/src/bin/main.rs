@@ -54,17 +54,17 @@ fn main() {
     config::runtime::init(Some(nvs.clone()));
     secrets::init(Some(nvs.clone()));
     config::register_modules(&[
-        yukumobotics_wake_mic::DECL,
-        yukumobotics_boot::DECL,
-        yukumobotics_mpr121::DECL,
-        yukumobotics_ld017::DECL,
-        yukumobotics_led::DECL,
-        yukumobotics_speech::DECL,
-        yukumobotics_servo::DECL,
-        yukumobotics_deepseek::DECL,
-        yukumobotics_doubao_asr::DECL,
-        yukumobotics_aqtk_tts::DECL,
-        yukumobotics_doubao_tts::DECL,
+        yukumobotics_input::wake_mic::DECL,
+        yukumobotics_input::boot_trigger::DECL,
+        yukumobotics_input::mpr121_trigger::DECL,
+        yukumobotics_input::ld017_trigger::DECL,
+        yukumobotics_output::led::DECL,
+        yukumobotics_output::speech::DECL,
+        yukumobotics_output::servo::DECL,
+        yukumobotics_llm::DECL,
+        yukumobotics_asr::DECL,
+        yukumobotics_tts::aqtk::DECL,
+        yukumobotics_tts::doubao::DECL,
     ]);
     // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
     let (_gpio1, mut claimed) = gpio_map::claim(p.pins);

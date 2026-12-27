@@ -8,7 +8,6 @@ rust-version = "1.100"
 esp-idf-svc = "0.54.2"
 log = "0.4"
 yukumobotics-config = { path = "../yukumobotics-config" }
-yukumobotics-platform = { path = "../yukumobotics-platform" }
 
 [build-dependencies]
 embuild = "0.33.8"
