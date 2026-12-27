@@ -1,15 +1,13 @@
 //! 豆包 ASR Provider。密钥由本模块声明，运行时可由装配根覆盖。
 
-mod parse;
-mod proto;
-mod session;
+mod doubao;
 
 use std::io::{self, Write};
 use std::sync::{Mutex, OnceLock};
 
 use yukumobotics_core::{AsrProvider, CancelToken, ConfigField, EnvKey, ModuleDecl, ModuleRole};
 
-pub use session::{AsrSession, transcribe_and_print};
+pub use doubao::{AsrSession, transcribe_and_print};
 
 static API_KEY: OnceLock<Mutex<String>> = OnceLock::new();
 

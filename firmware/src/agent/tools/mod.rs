@@ -1,29 +1,17 @@
-//! 工具注册表：名称、Schema 和执行端。
+//! 工具注册表：向模块要 schema 和执行函数，继续给 dialog / turn 用。
 
 use serde_json::Value;
 
 use crate::core::ToolSpec;
 
-mod animation;
 mod fake;
-mod pose;
 mod schema;
-mod set_led;
-mod speak;
 
-pub use animation::NAME as ANIMATION;
 pub use fake::{FakeLed, FakeServo, FakeSpeak};
-pub use pose::NAME as POSE;
-pub use pose::ServoSink;
-pub use set_led::NAME as SET_LED;
-pub use set_led::execute as set_led_execute;
-pub use speak::NAME as SPEAK;
-pub use speak::SpeakSink;
-pub use speak::execute as speak_execute;
-
-pub trait LedSink {
-    fn set_rgb(&mut self, r: u8, g: u8, b: u8) -> Result<(), String>;
-}
+pub use yukumobotics_output::tools::{
+    ANIMATION, LedSink, POSE, SET_LED, ServoSink, set_led_execute,
+};
+pub use yukumobotics_tts::speak::{NAME as SPEAK, SpeakSink, execute as speak_execute};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ToolTarget {
@@ -52,36 +40,36 @@ impl ToolRegistry {
 
     pub fn register_local_led(&mut self) {
         self.insert(ToolEntry {
-            name: set_led::NAME.into(),
-            description: set_led::DESCRIPTION.into(),
-            parameters: set_led::parameters(),
+            name: SET_LED.into(),
+            description: String::new(),
+            parameters: yukumobotics_output::tools::set_led_parameters(),
             target: ToolTarget::LocalLed,
         });
     }
 
     pub fn register_speak(&mut self) {
         self.insert(ToolEntry {
-            name: speak::NAME.into(),
-            description: speak::DESCRIPTION.into(),
-            parameters: speak::parameters(),
+            name: SPEAK.into(),
+            description: String::new(),
+            parameters: yukumobotics_tts::speak_parameters(),
             target: ToolTarget::Speak,
         });
     }
 
     pub fn register_pose(&mut self) {
         self.insert(ToolEntry {
-            name: pose::NAME.into(),
-            description: pose::DESCRIPTION.into(),
-            parameters: pose::parameters(),
+            name: POSE.into(),
+            description: String::new(),
+            parameters: yukumobotics_output::tools::pose_parameters(),
             target: ToolTarget::Pose,
         });
     }
 
     pub fn register_animation(&mut self) {
         self.insert(ToolEntry {
-            name: animation::NAME.into(),
-            description: animation::DESCRIPTION.into(),
-            parameters: animation::parameters(),
+            name: ANIMATION.into(),
+            description: String::new(),
+            parameters: yukumobotics_output::tools::animation_parameters(),
             target: ToolTarget::Animation,
         });
     }
@@ -136,17 +124,19 @@ impl ToolRegistry {
             .ok_or_else(|| format!("unknown tool {name}"))?;
         schema::validate_limited(&tool_parameters(tool), arguments, arg_limit(tool))?;
         match tool.target {
-            ToolTarget::LocalLed => set_led::execute(arguments, led),
-            ToolTarget::Speak => speak::execute(arguments, speak),
-            ToolTarget::Pose => pose::execute(arguments, servo),
-            ToolTarget::Animation => animation::execute(arguments, servo),
+            ToolTarget::LocalLed => yukumobotics_output::tools::set_led_execute(arguments, led),
+            ToolTarget::Speak => yukumobotics_tts::speak_execute(arguments, speak),
+            ToolTarget::Pose => yukumobotics_output::tools::pose_execute(arguments, servo),
+            ToolTarget::Animation => {
+                yukumobotics_output::tools::animation_execute(arguments, servo)
+            }
         }
     }
 }
 
 fn tool_parameters(tool: &ToolEntry) -> serde_json::Value {
     if tool.target == ToolTarget::Speak {
-        speak::parameters()
+        yukumobotics_tts::speak_parameters()
     } else {
         tool.parameters.clone()
     }
@@ -157,8 +147,8 @@ fn arg_limit(tool: &ToolEntry) -> usize {
     match tool.target {
         ToolTarget::Speak => live.speech.max_speak_arg_bytes,
         ToolTarget::LocalLed => live.agent.max_arg_bytes,
-        ToolTarget::Pose => pose::MAX_ARG_BYTES,
-        ToolTarget::Animation => animation::MAX_ARG_BYTES,
+        ToolTarget::Pose => yukumobotics_output::tools::POSE_MAX_ARG_BYTES,
+        ToolTarget::Animation => yukumobotics_output::tools::ANIMATION_MAX_ARG_BYTES,
     }
 }
 

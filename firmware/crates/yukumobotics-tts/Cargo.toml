@@ -10,6 +10,8 @@ log = "0.4"
 serde_json = "1"
 yukumobotics-config = { path = "../yukumobotics-config" }
 yukumobotics-core = { path = "../yukumobotics-core" }
+yukumobotics-output = { path = "../yukumobotics-output" }
+yukumobotics-platform = { path = "../yukumobotics-platform" }
 
 [build-dependencies]
 embuild = "0.33.8"

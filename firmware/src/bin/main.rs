@@ -27,7 +27,7 @@ use yukumobotics::cloud::secrets::{self};
 use yukumobotics::cloud::wifi::connect_wifi;
 use yukumobotics::config;
 use yukumobotics::diag;
-use yukumobotics::wake::WakeEngine;
+use yukumobotics::wake::{MODEL, WakeEngine};
 
 fn rgb(channels: [u8; 3]) -> Rgb {
     Rgb::new(channels[0], channels[1], channels[2])
@@ -51,21 +51,10 @@ fn main() {
         halt_without_led();
     };
 
+    config::register_factory_modules();
+    yukumobotics_output::playback::set_first_audio_hook(yukumobotics::timing::log_first_audio);
     config::runtime::init(Some(nvs.clone()));
     secrets::init(Some(nvs.clone()));
-    config::register_modules(&[
-        yukumobotics_input::wake_mic::DECL,
-        yukumobotics_input::boot_trigger::DECL,
-        yukumobotics_input::mpr121_trigger::DECL,
-        yukumobotics_input::ld017_trigger::DECL,
-        yukumobotics_output::led::DECL,
-        yukumobotics_output::speech::DECL,
-        yukumobotics_output::servo::DECL,
-        yukumobotics_llm::DECL,
-        yukumobotics_asr::DECL,
-        yukumobotics_tts::aqtk::DECL,
-        yukumobotics_tts::doubao::DECL,
-    ]);
     // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
     let (_gpio1, mut claimed) = gpio_map::claim(p.pins);
     let led = bringup::start_led(claimed.led.take());
@@ -153,7 +142,7 @@ fn main() {
     }
 
     if let Some(capture) = hw.capture {
-        let mut wake = match WakeEngine::new() {
+        let mut wake = match WakeEngine::new(MODEL) {
             Ok(wake) => wake,
             Err(err) => {
                 error!("wake word: {err}; disabling wake word, recording, and ASR");

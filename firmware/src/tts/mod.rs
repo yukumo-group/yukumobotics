@@ -1,7 +1,2 @@
-pub mod koe;
-pub mod koe_chunk;
-pub mod koe_mora;
-pub mod koe_table;
-pub mod speech;
-pub mod synth;
-mod synth_chunk;
+pub use yukumobotics_tts::aqtk::{koe, koe_chunk, koe_mora, koe_table};
+pub use yukumobotics_tts::{speech, synth};

@@ -1,5 +1,5 @@
 # 流式工具回合
 
-`stream.rs` 收取事件，`collect.rs` 和 `collect_flush.rs` 按调用索引合并增量，`speak_stream.rs` 提取已经完整的假名片段。`limits.rs` 控制轮次预算。
+`stream.rs` 收取事件，`collect.rs` 和 `collect_flush.rs` 按调用索引合并增量，`speak_stream.rs` 调用 tts 的分块接口提取已经完整的假名或原文片段。`limits.rs` 控制轮次预算。
 
 回归交错工具调用、字符串转义、半截参数、已提交语音的最终刷新和中途取消。核对同一片段只入队一次，工具结果与调用 ID 对应，失败时历史仍能用于下一轮。

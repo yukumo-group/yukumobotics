@@ -11,9 +11,17 @@ use yukumobotics_core::{
 
 static API_KEY: OnceLock<Mutex<String>> = OnceLock::new();
 
+pub const SPEAK_TEXT: &str = "\
+向用户播报。用户听不到纯文本，每轮必须先在助手正文写出要播报的完整原文，再调用本工具。\
+text 用要说的那种语言书写：中文就写汉字，朗读诗词也先写出原诗。不要只交 speak。\
+用户听不到这段原文，喇叭只播 text。原文用来固定要说的话，并留在对话历史里。\
+text 必须对应刚才写出的原文，不能另写一套。\
+本轮要说的话一次 speak 完。工具返回已播报后结束本轮，不要重复自我介绍或重说同一件事。\
+用户说继续时，根据历史里上次写出的原文，从没念完的地方接着写原文并 speak。没听清就先写「我在听。」再 speak。";
+
 pub const SPEAK_PROMPT: PromptTemplate = PromptTemplate {
-    id: "speak",
-    text: "向用户播报。text 使用要说的那种语言原文，中文写汉字。",
+    id: "speak_text",
+    text: SPEAK_TEXT,
 };
 
 pub const DECL: ModuleDecl = ModuleDecl::new("doubao-tts", ModuleRole::Tts)

@@ -1,6 +1,3 @@
-//! 舵机姿态与关键帧动画。硬件写入集中在独立线程。
+//! 舵机姿态与关键帧动画。硬件写入集中在 output crate 的独立线程。
 
-mod interp;
-mod thread;
-
-pub use thread::{Keyframe, ServoHandle, start};
+pub use yukumobotics_output::motion::{Keyframe, ServoHandle, start};

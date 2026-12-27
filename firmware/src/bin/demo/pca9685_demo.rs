@@ -21,6 +21,7 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let p = Peripherals::take()?;
+    config::register_factory_modules();
     runtime::init(Some(EspDefaultNvsPartition::take()?));
     let axes = demo_axes();
     for axis in &axes {

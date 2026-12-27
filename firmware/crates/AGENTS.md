@@ -7,9 +7,9 @@
 - [yukumobotics-config](yukumobotics-config/AGENTS.md)　编译默认值、NVS 与校验
 - [yukumobotics-build](yukumobotics-build/AGENTS.md)　构建期 env 写入
 - [yukumobotics-board](yukumobotics-board/AGENTS.md)　共用 GPIO 与 I²C
-- [yukumobotics-input](yukumobotics-input/AGENTS.md)　输入硬件与触发器
-- [yukumobotics-output](yukumobotics-output/AGENTS.md)　输出硬件与执行器
+- [yukumobotics-input](yukumobotics-input/AGENTS.md)　输入硬件、采集、录音、VAD 与唤醒
+- [yukumobotics-output](yukumobotics-output/AGENTS.md)　输出硬件、播放、舵机线程与灯/动作工具
 - [yukumobotics-llm](yukumobotics-llm/AGENTS.md)　对话 Provider
 - [yukumobotics-asr](yukumobotics-asr/AGENTS.md)　识别 Provider
-- [yukumobotics-tts](yukumobotics-tts/AGENTS.md)　合成 Provider
+- [yukumobotics-tts](yukumobotics-tts/AGENTS.md)　合成 Provider、speak 契约与合成流水线
 - [yukumobotics-runtime](yukumobotics-runtime/AGENTS.md)　事件管线

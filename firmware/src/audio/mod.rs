@@ -1,7 +1,2 @@
-pub mod capture;
-pub mod frame;
-pub mod level;
-pub mod pcm;
-pub mod playback;
-pub mod record;
-pub mod vad;
+pub use yukumobotics_input::{capture, frame, level, record, vad};
+pub use yukumobotics_output::{pcm, playback};

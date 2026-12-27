@@ -7,6 +7,8 @@
 3. 网页仍在应用包 `src/config/web`。字段读写、提示、重置和重启提示都要对应。
 4. 验证无 NVS、旧 NVS、非法值、保存后重启、恢复默认五种情形。
 
+本 crate 不依赖 input / output / tts。角色提示留在这里；工具出厂文本从已注册的 `ModuleDecl` 收集。启动时先注册模块，再 `runtime::init`。NVS 和网页仍可改 `prompts.*`，空字段回填对应模块的出厂文本。
+
 ## 子目录
 
 - [schema](src/schema/AGENTS.md)　结构体、缺省值与出厂提示

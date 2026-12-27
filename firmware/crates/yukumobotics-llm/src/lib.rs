@@ -1,14 +1,12 @@
 //! DeepSeek 流式对话 Provider。密钥由本模块声明，运行时可由装配根覆盖。
 
-mod client;
-mod http;
-mod request;
+mod deepseek;
 
 use std::sync::{Mutex, OnceLock};
 
 use yukumobotics_core::{ConfigField, EnvKey, ModuleDecl, ModuleRole};
 
-pub use client::{DeepseekClient, DeepseekConfig, stream_chat};
+pub use deepseek::{DeepseekClient, DeepseekConfig, stream_chat};
 pub use yukumobotics_core::{ChatDecoder, ChatEvent, ToolSpec};
 
 static API_KEY: OnceLock<Mutex<String>> = OnceLock::new();

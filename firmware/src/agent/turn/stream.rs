@@ -122,7 +122,7 @@ fn flush_ready_speak(
 }
 
 fn enqueue_speak_delta(speak: &mut dyn SpeakSink, delta: &str) -> Result<u32, String> {
-    let chunks = crate::tts::koe_chunk::prepare_chunks(delta)?;
+    let chunks = yukumobotics_tts::speak::prepare_chunks(delta)?;
     let count = chunks.len() as u32;
     for chunk in chunks {
         speak.enqueue_koe(&chunk)?;

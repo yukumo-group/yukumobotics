@@ -1,17 +1,25 @@
-//! 输入硬件：麦克风、BOOT、触摸、雷达、IMU，以及对应触发器。
+//! 输入硬件：麦克风、BOOT、触摸、雷达、IMU，以及采集、录音、VAD 和唤醒。
 
-pub mod battery_voltage;
+pub mod audio;
+pub mod battery;
 pub mod boot;
-pub mod boot_trigger;
 pub mod inmp441;
 pub mod ld017;
-pub mod ld017_trigger;
 pub mod mpr121;
-pub mod mpr121_trigger;
 pub mod mpu6050;
-pub mod wake_mic;
+pub mod wake;
 
-pub use boot_trigger::BootTrigger;
-pub use ld017_trigger::{Ld017Trigger, RADAR_KOE, RadarSample};
-pub use mpr121_trigger::{Mpr121Trigger, TOUCH_KOE};
-pub use wake_mic::WakeMicTrigger;
+pub use audio::{
+    AmbientNoise, CaptureFrame, CaptureHandle, PsramPcmBuffer, SharedPcm, VadCapture, capture,
+    frame, level, record, vad,
+};
+pub use battery as battery_voltage;
+pub use boot::trigger as boot_trigger;
+pub use boot::trigger::BootTrigger;
+pub use ld017::trigger as ld017_trigger;
+pub use ld017::trigger::{Ld017Trigger, RADAR_KOE, RadarSample};
+pub use mpr121::trigger as mpr121_trigger;
+pub use mpr121::trigger::{Mpr121Trigger, TOUCH_KOE};
+pub use wake::WakeEngine;
+pub use wake::mic as wake_mic;
+pub use wake::mic::WakeMicTrigger;

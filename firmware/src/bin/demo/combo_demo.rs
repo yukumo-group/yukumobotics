@@ -95,6 +95,7 @@ fn run() -> Result<(), String> {
     let p = Peripherals::take().map_err(|err| format!("peripherals: {err}"))?;
     let sys_loop = EspSystemEventLoop::take().map_err(|err| format!("event loop: {err}"))?;
     let nvs = EspDefaultNvsPartition::take().map_err(|err| format!("nvs: {err}"))?;
+    config::register_factory_modules();
     runtime::init(Some(nvs.clone()));
     yukumobotics::secrets::init(Some(nvs.clone()));
 

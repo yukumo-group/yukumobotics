@@ -1,8 +1,6 @@
 //! 假 LED / speak 执行器，统计副作用次数，供启动自检使用。
 
-use super::LedSink;
-use super::pose::ServoSink;
-use super::speak::SpeakSink;
+use super::{LedSink, ServoSink, SpeakSink};
 use crate::motion::Keyframe;
 
 #[derive(Default)]

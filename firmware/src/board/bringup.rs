@@ -18,14 +18,13 @@ use super::mpu6050;
 use super::pca9685::Pca9685;
 use super::sensors;
 use super::ws2812::{LedHandle, Ws2812};
-use crate::audio::capture::CaptureHandle;
-use crate::audio::record::SAMPLE_RATE;
 use crate::config::snapshot;
-use crate::motion::{self, ServoHandle};
-use crate::tts::speech::SpeechEngine;
 use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
-use yukumobotics_input::{Ld017Trigger, Mpr121Trigger};
+use yukumobotics_input::record::SAMPLE_RATE;
+use yukumobotics_input::{CaptureHandle, Ld017Trigger, Mpr121Trigger};
 use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_output::motion::{self, ServoHandle};
+use yukumobotics_tts::speech::SpeechEngine;
 
 static DEGRADED: AtomicBool = AtomicBool::new(false);
 

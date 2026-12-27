@@ -2,14 +2,6 @@
 
 use serde_json::Value;
 
-pub fn validate(schema: &Value, arguments: &str) -> Result<Value, String> {
-    validate_limited(
-        schema,
-        arguments,
-        crate::config::snapshot().agent.max_arg_bytes,
-    )
-}
-
 pub fn validate_limited(
     schema: &Value,
     arguments: &str,

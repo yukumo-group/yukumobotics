@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::tts::koe;
+use yukumobotics_tts::aqtk::koe;
 
 pub struct PartialKoe {
     pub text: String,

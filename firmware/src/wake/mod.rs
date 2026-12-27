@@ -1,54 +1,5 @@
-//! `fumofumo` 唤醒监听：封装 microWakeWord 检测与冷却。
+//! 唤醒模型由应用嵌入，检测与冷却在 input crate。
 
-use std::time::{Duration, Instant};
-
-pub mod word;
-
-use word::WakeWord;
-
-use crate::config::wake;
+pub use yukumobotics_input::wake::{PROBABILITY_CUTOFF, SLIDING_WINDOW, WakeEngine, word};
 
 pub const MODEL: &[u8] = include_bytes!("../../models/fumofumo.tflite");
-/// 约 0.80 * 255，放宽语速和声调后的起始阈值，板上可再调。
-pub const PROBABILITY_CUTOFF: u8 = wake::PROBABILITY_CUTOFF;
-pub const SLIDING_WINDOW: usize = wake::SLIDING_WINDOW;
-fn cooldown() -> Duration {
-    Duration::from_millis(crate::config::live::wake_cooldown_ms() as u64)
-}
-
-pub struct WakeEngine {
-    detector: WakeWord,
-    cooldown_until: Option<Instant>,
-}
-
-impl WakeEngine {
-    pub fn new() -> Result<Self, esp_idf_svc::sys::EspError> {
-        Ok(Self {
-            detector: WakeWord::new(MODEL, PROBABILITY_CUTOFF, SLIDING_WINDOW)?,
-            cooldown_until: None,
-        })
-    }
-
-    pub fn model_len(&self) -> usize {
-        MODEL.len()
-    }
-
-    /// 喂入 16 kHz PCM16。命中且不在冷却期内时返回 true。
-    pub fn listen(&mut self, pcm: &[i16]) -> bool {
-        if pcm.is_empty() {
-            return false;
-        }
-        let detected = self.detector.process(pcm);
-        let now = Instant::now();
-        if detected && self.cooldown_until.is_none_or(|until| now >= until) {
-            self.cooldown_until = Some(now + cooldown());
-            true
-        } else {
-            false
-        }
-    }
-
-    pub fn arm_cooldown(&mut self) {
-        self.cooldown_until = Some(Instant::now() + cooldown());
-    }
-}

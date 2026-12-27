@@ -33,10 +33,10 @@ pub fn system_prompt() -> String {
 
 pub fn speak_prompt(cfg: &crate::config::RuntimeConfig) -> String {
     if cfg.tts.backend == "doubao"
-        && (cfg.prompts.speak == crate::config::prompts::SPEAK
+        && (cfg.prompts.speak == yukumobotics_tts::aqtk::SPEAK
             || cfg.prompts.speak.contains("音译假名"))
     {
-        crate::config::prompts::SPEAK_TEXT.to_string()
+        yukumobotics_tts::doubao::SPEAK_TEXT.to_string()
     } else {
         cfg.prompts.speak.clone()
     }
