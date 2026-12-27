@@ -1,6 +1,6 @@
 # AquesTalk10 合成测速 · 2026-12-22
 
-板上用 [`aqtk10_bench`](../../firmware/src/bin/aqtk10_bench.rs) 测合成耗时和资源占用。入口只合成、不播放。
+板上用 [`aqtk10_bench`](../../firmware/src/bin/demo/aqtk10_bench.rs) 测合成耗时和资源占用。入口只合成、不播放。
 
 ## 条件
 

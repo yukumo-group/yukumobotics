@@ -10,7 +10,7 @@
 
 - [agent](agent/AGENTS.md)　对话调度与历史
 - [audio](audio/AGENTS.md)　采集、录音与播放
-- [bin](bin/AGENTS.md)　可执行入口
+- [bin](bin/AGENTS.md)　主程序入口。实验入口在 [bin/demo](bin/demo/AGENTS.md)
 - [board](board/AGENTS.md)　板级驱动
 - [cart](cart/AGENTS.md)　ESP32 端 BLE 与控制页
 - [cloud](cloud/AGENTS.md)　网络和凭据

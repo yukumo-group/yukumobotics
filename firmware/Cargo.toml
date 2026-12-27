@@ -11,57 +11,57 @@ harness = false
 
 [[bin]]
 name = "inmp441_demo"
-path = "./src/bin/inmp441_demo.rs"
+path = "./src/bin/demo/inmp441_demo.rs"
 harness = false
 
 [[bin]]
 name = "max98357a_demo"
-path = "./src/bin/max98357a_demo.rs"
+path = "./src/bin/demo/max98357a_demo.rs"
 harness = false
 
 [[bin]]
 name = "full_duplex"
-path = "./src/bin/full_duplex.rs"
+path = "./src/bin/demo/full_duplex.rs"
 harness = false
 
 [[bin]]
 name = "push_to_talk"
-path = "./src/bin/push_to_talk.rs"
+path = "./src/bin/demo/push_to_talk.rs"
 harness = false
 
 [[bin]]
 name = "pca9685_demo"
-path = "./src/bin/pca9685_demo.rs"
+path = "./src/bin/demo/pca9685_demo.rs"
 harness = false
 
 [[bin]]
 name = "combo_demo"
-path = "./src/bin/combo_demo.rs"
+path = "./src/bin/demo/combo_demo.rs"
 harness = false
 
 [[bin]]
 name = "mpu6050_demo"
-path = "./src/bin/mpu6050_demo.rs"
+path = "./src/bin/demo/mpu6050_demo.rs"
 harness = false
 
 [[bin]]
 name = "ld017_demo"
-path = "./src/bin/ld017_demo.rs"
+path = "./src/bin/demo/ld017_demo.rs"
 harness = false
 
 [[bin]]
 name = "wifi_demo"
-path = "./src/bin/wifi_demo.rs"
+path = "./src/bin/demo/wifi_demo.rs"
 harness = false
 
 [[bin]]
 name = "aqtk10_demo"
-path = "./src/bin/aqtk10_demo.rs"
+path = "./src/bin/demo/aqtk10_demo.rs"
 harness = false
 
 [[bin]]
 name = "aqtk10_bench"
-path = "./src/bin/aqtk10_bench.rs"
+path = "./src/bin/demo/aqtk10_bench.rs"
 harness = false
 
 [lib]
