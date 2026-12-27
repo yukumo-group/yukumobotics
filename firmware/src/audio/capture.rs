@@ -8,10 +8,10 @@ use std::time::Duration;
 use log::{error, info, warn};
 
 use super::frame::CaptureFrame;
-use super::inmp441::{Inmp441, pcm24_to_pcm16};
 use crate::config::capture;
 use crate::diag;
 use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_board::inmp441::{Inmp441, pcm24_to_pcm16};
 
 #[derive(Clone)]
 pub struct CaptureHandle {

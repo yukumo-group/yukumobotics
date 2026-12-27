@@ -4,12 +4,11 @@ use std::collections::BTreeMap;
 
 use log::{info, warn};
 
-use super::cancel::CancelToken;
 use super::history::History;
-use super::message::Message;
 use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
 use crate::cloud::serial;
 use crate::core::LlmProvider;
+use crate::core::{CancelToken, Message};
 
 mod collect;
 mod collect_flush;
@@ -135,7 +134,7 @@ pub fn run_turn(
 
 fn run_one(
     registry: &ToolRegistry,
-    call: &crate::agent::message::ToolCall,
+    call: &crate::core::ToolCall,
     led: &mut dyn LedSink,
     speak: &mut dyn SpeakSink,
     servo: &mut dyn ServoSink,

@@ -6,7 +6,7 @@ use std::sync::{Mutex, OnceLock};
 use serde::Serialize;
 
 use super::history::History;
-use super::message::Message;
+use crate::core::Message;
 
 #[derive(Clone, Serialize)]
 pub struct ContextLine {

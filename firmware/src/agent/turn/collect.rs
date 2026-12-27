@@ -1,8 +1,8 @@
 //! 工具优先：暂存文本增量，按调用索引拼出完整 tool_calls。
 
-use crate::agent::message::ToolCall;
 use crate::agent::tools::SPEAK;
 use crate::core::ChatEvent;
+use crate::core::ToolCall;
 
 #[derive(Default)]
 pub(super) struct CallAcc {

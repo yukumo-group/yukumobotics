@@ -8,9 +8,9 @@ use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM};
 use log::warn;
 
 use crate::audio::record::SharedPcm;
-use crate::cloud::asr::AsrSession;
 use crate::config::asr;
 use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_doubao_asr::AsrSession;
 
 pub struct AsrPrefetch {
     handle: thread::JoinHandle<Result<AsrSession, String>>,

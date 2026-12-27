@@ -8,12 +8,12 @@ use std::time::Instant;
 
 use log::{info, warn};
 
-use super::aqtk10;
 use super::koe;
 use super::synth_chunk::synthesize_chunk;
 use crate::audio::playback::PlaybackHandle;
 use crate::config::speech;
 use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_aqtk_tts as aqtk10;
 
 struct SynthJob {
     turn_id: u32,

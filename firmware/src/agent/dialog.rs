@@ -5,13 +5,12 @@ use std::sync::{Arc, Mutex};
 
 use log::info;
 
-use super::cancel::CancelToken;
 use super::history::History;
-use super::message::Message;
 use super::prompt;
 use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
 use super::turn;
 use crate::core::LlmProvider;
+use crate::core::{CancelToken, Message};
 use crate::motion::{Keyframe, ServoHandle};
 use crate::tts::speech::SpeechEngine;
 

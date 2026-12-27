@@ -1,6 +1,6 @@
 //! 有界对话历史。按完整轮次裁剪，保留系统提示和当前调用链。
 
-use super::message::Message;
+use crate::core::Message;
 
 #[derive(Clone, Copy, Debug)]
 pub struct HistoryLimits {

@@ -8,10 +8,10 @@ use std::time::{Duration, Instant};
 
 use log::{error, info};
 
-use super::max98357a::Max98357a;
 use super::pcm::PcmChunk;
 use crate::config::speech;
 use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_board::max98357a::Max98357a;
 
 struct Shared {
     queue: Mutex<VecDeque<PcmChunk>>,

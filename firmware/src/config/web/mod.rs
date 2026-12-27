@@ -12,7 +12,7 @@ use crate::cloud::secrets::{self, SecretsForm};
 use crate::cloud::wifi_switch;
 use crate::config::runtime;
 use crate::config::schema::RuntimeConfig;
-use crate::tts::aqtk10;
+use yukumobotics_aqtk_tts as aqtk10;
 
 use page::PAGE;
 

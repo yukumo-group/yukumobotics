@@ -3,10 +3,10 @@
 use log::{error, info};
 
 use super::history::History;
-use super::message::{Message, ToolCall};
 use super::tools::{FakeLed, set_led_execute};
 use super::turn::StreamCollect;
 use crate::core::{ChatDecoder, ChatEvent, SseAssembler};
+use crate::core::{Message, ToolCall};
 pub fn run() {
     if !crate::config::live::self_check() {
         return;

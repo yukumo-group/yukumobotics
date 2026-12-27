@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use log::info;
 
-use super::aqtk10::{self, Aqtk10Voice};
 use crate::audio::pcm::PcmChunk;
+use yukumobotics_aqtk_tts::{self as aqtk10, Aqtk10Voice};
 pub(super) fn synthesize_chunk(koe: &str) -> Result<PcmChunk, String> {
     let started = Instant::now();
     let wav = aqtk10::synthesize_utf8(

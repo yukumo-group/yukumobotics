@@ -126,7 +126,7 @@ fn main() {
     let dialog = Dialog::start(
         hw.speech,
         hw.servo,
-        Box::new(yukumobotics::cloud::deepseek::DeepseekClient::from_runtime()),
+        Box::new(yukumobotics::deepseek::DeepseekClient::from_runtime()),
     );
     if let Some(boot_pin) = hw.boot {
         let interrupt = dialog.interrupt_handle();

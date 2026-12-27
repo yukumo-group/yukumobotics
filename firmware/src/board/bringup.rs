@@ -15,12 +15,12 @@ use super::mpu6050;
 use super::pca9685::Pca9685;
 use super::ws2812::{LedHandle, Ws2812};
 use crate::audio::capture::CaptureHandle;
-use crate::audio::inmp441::{Inmp441, Inmp441Config};
-use crate::audio::max98357a::{Max98357a, Max98357aConfig};
 use crate::audio::record::SAMPLE_RATE;
 use crate::config::snapshot;
 use crate::motion::{self, ServoHandle};
 use crate::tts::speech::SpeechEngine;
+use yukumobotics_board::inmp441::{Inmp441, Inmp441Config};
+use yukumobotics_board::max98357a::{Max98357a, Max98357aConfig};
 
 static DEGRADED: AtomicBool = AtomicBool::new(false);
 
