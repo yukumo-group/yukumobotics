@@ -1,9 +1,9 @@
 use std::thread;
 use std::time::Duration;
 
+use crate::i2c_bus::I2cBus;
 use esp_idf_svc::hal::delay::BLOCK;
 use esp_idf_svc::hal::gpio::{Input, InputPin, PinDriver, Pull};
-use esp_idf_svc::hal::i2c::I2cDriver;
 use esp_idf_svc::hal::task::block_on;
 use esp_idf_svc::sys::EspError;
 use log::warn;
@@ -101,15 +101,15 @@ impl TouchState {
 }
 
 /// 基于 ESP-IDF I²C 主机的 MPR121 12 路电容触摸驱动（支持 IRQ 中断模式）
-pub struct Mpr121<'d> {
-    i2c: I2cDriver<'d>,
+pub struct Mpr121<'d, B = esp_idf_svc::hal::i2c::I2cDriver<'d>> {
+    i2c: B,
     irq: Option<PinDriver<'d, Input>>,
     config: Mpr121Config,
     err_count: u8,
 }
 
-impl<'d> Mpr121<'d> {
-    pub fn new(i2c: I2cDriver<'d>, config: Mpr121Config) -> Self {
+impl<'d, B: I2cBus> Mpr121<'d, B> {
+    pub fn new(i2c: B, config: Mpr121Config) -> Self {
         Self {
             i2c,
             irq: None,
@@ -218,7 +218,7 @@ impl<'d> Mpr121<'d> {
     }
 
     /// 释放驱动并归还底层 I²C 实例
-    pub fn into_inner(self) -> I2cDriver<'d> {
+    pub fn into_inner(self) -> B {
         self.i2c
     }
 }

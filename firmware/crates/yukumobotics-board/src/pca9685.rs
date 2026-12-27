@@ -4,9 +4,9 @@ use std::thread;
 use std::time::Duration;
 use yukumobotics_config::ServoAxis;
 
+use crate::i2c_bus::I2cBus;
 use esp_idf_svc::hal::delay::TickType;
 use esp_idf_svc::hal::gpio::{Output, OutputPin, PinDriver};
-use esp_idf_svc::hal::i2c::I2cDriver;
 use esp_idf_svc::sys::{ESP_ERR_INVALID_ARG, ESP_ERR_INVALID_STATE, EspError};
 
 use yukumobotics_config::board::pca9685;
@@ -63,23 +63,23 @@ pub const fn pulse_us_to_counts(pulse_us: u32, pwm_hz: u32) -> u16 {
     if counts > 4095 { 4095 } else { counts as u16 }
 }
 
-pub struct Pca9685<'d> {
-    i2c: I2cDriver<'d>,
+pub struct Pca9685<'d, B = esp_idf_svc::hal::i2c::I2cDriver<'d>> {
+    i2c: B,
     oe: PinDriver<'d, Output>,
     initialized: bool,
     active: u16,
     limits: [(u32, u32); 16],
 }
 
-impl Drop for Pca9685<'_> {
+impl<B> Drop for Pca9685<'_, B> {
     fn drop(&mut self) {
         // Never wait for a stuck bus before disabling PWM.
         let _ = self.oe.set_high();
     }
 }
 
-impl<'d> Pca9685<'d> {
-    pub fn new(i2c: I2cDriver<'d>, pin: impl OutputPin + 'd) -> Result<Self, EspError> {
+impl<'d, B: I2cBus> Pca9685<'d, B> {
+    pub fn new(i2c: B, pin: impl OutputPin + 'd) -> Result<Self, EspError> {
         esp_idf_svc::sys::esp!(unsafe { esp_idf_svc::sys::gpio_set_level(pin.pin() as _, 1) })?;
         let mut oe = PinDriver::output(pin)?;
         oe.set_high()?;

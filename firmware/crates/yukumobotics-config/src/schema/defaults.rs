@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::devices_cfg::DevicesRuntime;
 use super::gpio_cfg::PinsRuntime;
 use super::prompts::PromptsRuntime;
-use crate::{asr, deepseek, utterance, wake, wifi};
+use crate::{asr, deepseek, feedback, utterance, wake, wifi};
 
 fn default_trim() -> u32 {
     1000
@@ -23,6 +23,8 @@ pub struct RuntimeConfig {
     pub agent: AgentRuntime,
     pub speech: SpeechRuntime,
     pub led: LedRuntime,
+    #[serde(default = "default_feedback")]
+    pub feedback: FeedbackRuntime,
     pub servos: Vec<ServoAxis>,
     pub web_port: u16,
     #[serde(default = "default_pins")]
@@ -99,6 +101,14 @@ pub struct SpeechRuntime {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FeedbackRuntime {
+    pub cooldown_ms: u32,
+    pub hold_ms: u32,
+    pub touch: [u8; 3],
+    pub radar: [u8; 3],
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LedRuntime {
     pub boot: [u8; 3],
     pub idle: [u8; 3],
@@ -162,6 +172,7 @@ impl RuntimeConfig {
             agent: super::defaults_parts::agent_defaults(),
             speech: super::defaults_parts::speech_defaults(),
             led: super::defaults_parts::led_defaults(),
+            feedback: default_feedback(),
             servos: default_servos(),
             battery_trim_permille: default_trim(),
             web_port: 80,
@@ -186,6 +197,15 @@ fn default_warn() -> [u8; 3] {
 
 fn default_prompts() -> PromptsRuntime {
     super::prompts::defaults()
+}
+
+fn default_feedback() -> FeedbackRuntime {
+    FeedbackRuntime {
+        cooldown_ms: feedback::COOLDOWN_MS,
+        hold_ms: feedback::HOLD_MS,
+        touch: feedback::TOUCH,
+        radar: feedback::RADAR,
+    }
 }
 
 pub fn default_servos() -> Vec<ServoAxis> {

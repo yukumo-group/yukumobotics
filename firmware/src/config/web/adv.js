@@ -25,8 +25,9 @@ const PIN_GROUPS = [
   { id: 'inmp441', title: 'INMP441', enable: 'inmp441', pins: ['inmp441_sck', 'inmp441_ws', 'inmp441_sd'], disabled: '唤醒、录音和识别' },
   { id: 'max98357a', title: 'MAX98357A', enable: 'max98357a', pins: ['max98357a_bclk', 'max98357a_lrc', 'max98357a_din', 'max98357a_sd'], disabled: '播报' },
   { id: 'pca9685', title: 'PCA9685', enable: 'pca9685', pins: ['pca9685_oe'], disabled: 'pose 和 animation' },
-  { id: 'mpr121', title: 'MPR121', enable: 'mpr121', pins: ['mpr121_irq'], disabled: '触摸探测' },
+  { id: 'mpr121', title: 'MPR121', enable: 'mpr121', pins: ['mpr121_irq'], disabled: '触摸反馈' },
   { id: 'mpu6050', title: 'MPU6050', enable: 'mpu6050', pins: ['mpu6050_int'], disabled: '姿态探测' },
+  { id: 'ld017', title: 'LD017', enable: 'ld017', pins: ['ld017_a_out', 'ld017_b_out', 'ld017_b_sda', 'ld017_b_scl'], disabled: '雷达反馈' },
 ];
 
 function pinsPanel(data) {

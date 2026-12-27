@@ -1,4 +1,4 @@
-//! 轮询已注册触发器。触摸和雷达事件在第一期丢弃，不改变反馈。
+//! 轮询已注册触发器。语音轮次和 BOOT 取消仍由应用包现有 dispatcher 执行。
 
 use log::info;
 use yukumobotics_core::{Event, Trigger};
@@ -28,24 +28,6 @@ impl Pipeline {
             }
         }
         events
-    }
-
-    /// 第一期只记录并丢弃触摸/雷达；语音和 BOOT 仍走现有主循环。
-    pub fn accept_phase_a(&mut self) {
-        for event in self.poll() {
-            match event {
-                Event::Touch { channel } => {
-                    info!("runtime: ignore touch channel {channel}");
-                }
-                Event::Radar { present } => {
-                    info!("runtime: ignore radar present={present}");
-                }
-                Event::WakeDetected
-                | Event::UtteranceReady
-                | Event::BootPressed
-                | Event::Cancel => {}
-            }
-        }
     }
 }
 

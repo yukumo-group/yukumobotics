@@ -1,6 +1,7 @@
 //! 主程序硬件上电。每个模块独立初始化，失败只停用对应功能。
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use esp_idf_svc::hal::delay::BLOCK;
 use esp_idf_svc::hal::gpio::{AnyIOPin, PinDriver, Pull};
@@ -10,9 +11,12 @@ use esp_idf_svc::hal::units::FromValueType;
 use log::{error, info, warn};
 
 use super::gpio_map::Claimed;
-use super::mpr121;
+use super::i2c_bus::SharedI2c;
+use super::ld017::{Ld017, Ld017Config};
+use super::mpr121::{Mpr121, Mpr121Config};
 use super::mpu6050;
 use super::pca9685::Pca9685;
+use super::sensors;
 use super::ws2812::{LedHandle, Ws2812};
 use crate::audio::capture::CaptureHandle;
 use crate::audio::record::SAMPLE_RATE;
@@ -21,6 +25,8 @@ use crate::motion::{self, ServoHandle};
 use crate::tts::speech::SpeechEngine;
 use yukumobotics_board::inmp441::{Inmp441, Inmp441Config};
 use yukumobotics_board::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_ld017::Ld017Trigger;
+use yukumobotics_mpr121::Mpr121Trigger;
 
 static DEGRADED: AtomicBool = AtomicBool::new(false);
 
@@ -34,6 +40,8 @@ pub struct OptionalHw {
     pub servo: ServoHandle,
     pub boot: Option<PinDriver<'static, esp_idf_svc::hal::gpio::Input>>,
     pub capture: Option<CaptureHandle>,
+    pub touch: Mpr121Trigger,
+    pub radar: Ld017Trigger,
     pub degraded: bool,
 }
 
@@ -61,10 +69,11 @@ pub fn start_led(pin: Option<AnyIOPin<'static>>) -> LedHandle {
 }
 
 pub fn start_optional(
-    claimed: Claimed,
+    mut claimed: Claimed,
     i2s0: esp_idf_svc::hal::i2s::I2S0<'static>,
     i2s1: esp_idf_svc::hal::i2s::I2S1<'static>,
     i2c0: esp_idf_svc::hal::i2c::I2C0<'static>,
+    i2c1: esp_idf_svc::hal::i2c::I2C1<'static>,
     led: LedHandle,
 ) -> OptionalHw {
     let live = snapshot();
@@ -73,10 +82,10 @@ pub fn start_optional(
     let speech = if live.devices.max98357a {
         match start_amp(
             i2s1,
-            claimed.max98357a_bclk,
-            claimed.max98357a_lrc,
-            claimed.max98357a_din,
-            claimed.max98357a_sd,
+            claimed.max98357a_bclk.take(),
+            claimed.max98357a_lrc.take(),
+            claimed.max98357a_din.take(),
+            claimed.max98357a_sd.take(),
         ) {
             Ok(engine) => engine,
             Err(err) => {
@@ -90,19 +99,10 @@ pub fn start_optional(
         SpeechEngine::offline()
     };
 
-    let servo = start_i2c_devices(
-        i2c0,
-        claimed.i2c_sda,
-        claimed.i2c_scl,
-        claimed.pca9685_oe,
-        claimed.mpr121_irq,
-        claimed.mpu6050_int,
-        live.pins.i2c_baud_khz,
-        &mut degraded,
-    );
+    let (servo, touch, radar) = start_i2c_devices(i2c0, i2c1, &mut claimed, &mut degraded);
 
     let boot = if live.devices.boot {
-        match claimed.boot {
+        match claimed.boot.take() {
             Some(pin) => match PinDriver::input(pin, Pull::Up) {
                 Ok(driver) => Some(driver),
                 Err(err) => {
@@ -125,9 +125,9 @@ pub fn start_optional(
     let capture = if live.devices.inmp441 {
         match start_mic(
             i2s0,
-            claimed.inmp441_sck,
-            claimed.inmp441_sd,
-            claimed.inmp441_ws,
+            claimed.inmp441_sck.take(),
+            claimed.inmp441_sd.take(),
+            claimed.inmp441_ws.take(),
         ) {
             Ok(handle) => Some(handle),
             Err(err) => {
@@ -147,6 +147,8 @@ pub fn start_optional(
         servo,
         boot,
         capture,
+        touch,
+        radar,
         degraded,
     }
 }
@@ -190,52 +192,59 @@ fn start_mic(
 
 fn start_i2c_devices(
     i2c0: esp_idf_svc::hal::i2c::I2C0<'static>,
-    sda: Option<AnyIOPin<'static>>,
-    scl: Option<AnyIOPin<'static>>,
-    oe: Option<AnyIOPin<'static>>,
-    irq: Option<AnyIOPin<'static>>,
-    int: Option<AnyIOPin<'static>>,
-    baud_khz: u16,
+    i2c1: esp_idf_svc::hal::i2c::I2C1<'static>,
+    claimed: &mut Claimed,
     degraded: &mut bool,
-) -> ServoHandle {
+) -> (ServoHandle, Mpr121Trigger, Ld017Trigger) {
     let live = snapshot();
+    let mut touch = Mpr121Trigger::idle();
+    let mut radar = Ld017Trigger::idle();
     if !live.devices.i2c_needed() {
         if live.devices.pca9685 {
             skip_optional("PCA9685", "pose and animation");
         }
-        return idle_servos();
+        if live.devices.mpr121 {
+            skip_optional("MPR121", "touch feedback");
+        }
+        if live.devices.ld017 {
+            skip_optional("LD017", "radar feedback");
+        }
+        return (idle_servos(), touch, radar);
     }
-    let (Some(sda), Some(scl)) = (sda, scl) else {
+    let (Some(sda), Some(scl)) = (claimed.i2c_sda.take(), claimed.i2c_scl.take()) else {
         fail_i2c_all("pin missing", degraded);
-        return idle_servos();
+        return (idle_servos(), touch, radar);
     };
-    let mut i2c = match I2cDriver::new(
+    let i2c = match I2cDriver::new(
         i2c0,
         sda,
         scl,
-        &I2cConfig::new().baudrate((u32::from(baud_khz)).kHz().into()),
+        &I2cConfig::new().baudrate((u32::from(live.pins.i2c_baud_khz)).kHz().into()),
     ) {
-        Ok(driver) => driver,
+        Ok(driver) => SharedI2c::new(driver),
         Err(err) => {
             fail_i2c_all(&err.to_string(), degraded);
-            return idle_servos();
+            return (idle_servos(), touch, radar);
         }
     };
 
     if live.devices.mpr121 {
-        match probe_mpr121(&mut i2c, irq) {
-            Ok(()) => info!("MPR121 ready"),
+        match start_mpr121(i2c.clone(), claimed.mpr121_irq.take()) {
+            Ok(trigger) => {
+                info!("MPR121 ready");
+                touch = trigger;
+            }
             Err(err) => {
-                fail_optional("MPR121", &err, "touch input");
+                fail_optional("MPR121", &err, "touch feedback");
                 *degraded = true;
             }
         }
     } else {
-        skip_optional("MPR121", "touch input");
+        skip_optional("MPR121", "touch feedback");
     }
 
     if live.devices.mpu6050 {
-        match probe_mpu6050(&mut i2c, int) {
+        match probe_mpu6050(&mut i2c.clone(), claimed.mpu6050_int.take()) {
             Ok(()) => info!("MPU6050 ready"),
             Err(err) => {
                 fail_optional("MPU6050", &err, "attitude sensing");
@@ -246,51 +255,137 @@ fn start_i2c_devices(
         skip_optional("MPU6050", "attitude sensing");
     }
 
-    if !live.devices.pca9685 {
-        skip_optional("PCA9685", "pose and animation");
-        return idle_servos();
-    }
-    match start_pca(i2c, oe) {
-        Ok(pca) => motion::start(Some(pca)).unwrap_or_else(|err| {
-            fail_optional("PCA9685", &err, "pose and animation");
-            *degraded = true;
-            idle_servos()
-        }),
-        Err(err) => {
-            fail_optional("PCA9685", &err, "pose and animation");
-            *degraded = true;
-            idle_servos()
+    let mut radar_a = None;
+    let mut radar_b = None;
+    if live.devices.ld017 {
+        match start_radar_a(i2c.clone(), claimed.ld017_a_out.take()) {
+            Ok(pin) => {
+                info!("LD017 A ready");
+                radar_a = Some(pin);
+            }
+            Err(err) => {
+                fail_optional("LD017 A", &err, "radar A feedback");
+                *degraded = true;
+            }
         }
+        match start_radar_b(
+            i2c1,
+            claimed.ld017_b_sda.take(),
+            claimed.ld017_b_scl.take(),
+            claimed.ld017_b_out.take(),
+        ) {
+            Ok(pin) => {
+                info!("LD017 B ready");
+                radar_b = Some(pin);
+            }
+            Err(err) => {
+                fail_optional("LD017 B", &err, "radar B feedback");
+                *degraded = true;
+            }
+        }
+        if radar_a.is_some() || radar_b.is_some() {
+            let (tx, trigger) = Ld017Trigger::channel();
+            match sensors::spawn_radar(radar_a, radar_b, tx) {
+                Ok(()) => radar = trigger,
+                Err(err) => {
+                    fail_optional("LD017", &err, "radar feedback");
+                    *degraded = true;
+                }
+            }
+        }
+    } else {
+        skip_optional("LD017", "radar feedback");
+        drop(i2c1);
     }
+
+    let servo = if !live.devices.pca9685 {
+        skip_optional("PCA9685", "pose and animation");
+        idle_servos()
+    } else {
+        match start_pca(i2c, claimed.pca9685_oe.take()) {
+            Ok(pca) => motion::start(Some(pca)).unwrap_or_else(|err| {
+                fail_optional("PCA9685", &err, "pose and animation");
+                *degraded = true;
+                idle_servos()
+            }),
+            Err(err) => {
+                fail_optional("PCA9685", &err, "pose and animation");
+                *degraded = true;
+                idle_servos()
+            }
+        }
+    };
+    (servo, touch, radar)
 }
 
 fn start_pca(
-    i2c: I2cDriver<'static>,
+    i2c: SharedI2c,
     oe: Option<AnyIOPin<'static>>,
-) -> Result<Pca9685<'static>, String> {
+) -> Result<Pca9685<'static, SharedI2c>, String> {
     let oe = oe.ok_or("missing mandatory OE")?;
     let mut pca = Pca9685::new(i2c, oe).map_err(|err| err.to_string())?;
     pca.init_with_retry(5).map_err(|err| err.to_string())?;
     Ok(pca)
 }
 
-fn probe_mpr121(
-    i2c: &mut I2cDriver<'static>,
-    irq: Option<AnyIOPin<'static>>,
-) -> Result<(), String> {
-    let mut status = [0u8; 1];
-    i2c.write_read(mpr121::DEFAULT_ADDR, &[0x00], &mut status, BLOCK)
-        .map_err(|err| err.to_string())?;
+fn start_mpr121(i2c: SharedI2c, irq: Option<AnyIOPin<'static>>) -> Result<Mpr121Trigger, String> {
+    let mut sensor = Mpr121::new(i2c, Mpr121Config::default());
     if let Some(pin) = irq {
-        PinDriver::input(pin, Pull::Up).map_err(|err| err.to_string())?;
+        sensor = sensor.with_irq(pin).map_err(|err| err.to_string())?;
     }
-    Ok(())
+    sensor.init_with_retry(5).map_err(|err| err.to_string())?;
+    let (tx, trigger) = Mpr121Trigger::channel();
+    sensors::spawn_touch(sensor, tx)?;
+    Ok(trigger)
 }
 
-fn probe_mpu6050(
-    i2c: &mut I2cDriver<'static>,
-    int: Option<AnyIOPin<'static>>,
-) -> Result<(), String> {
+fn start_radar_a(
+    i2c: SharedI2c,
+    out: Option<AnyIOPin<'static>>,
+) -> Result<PinDriver<'static, esp_idf_svc::hal::gpio::Input>, String> {
+    let out = out.ok_or("OUT pin missing")?;
+    let mut radar = Ld017::new(i2c, out, Ld017Config::default()).map_err(|err| err.to_string())?;
+    radar.init_with_retry(5).map_err(|err| err.to_string())?;
+    radar
+        .wait_idle(Duration::from_millis(
+            yukumobotics_config::board::ld017::SELF_CHECK_MS as u64 + 1000,
+        ))
+        .map_err(|err| err.to_string())?;
+    Ok(radar.into_out())
+}
+
+fn start_radar_b(
+    i2c1: esp_idf_svc::hal::i2c::I2C1<'static>,
+    sda: Option<AnyIOPin<'static>>,
+    scl: Option<AnyIOPin<'static>>,
+    out: Option<AnyIOPin<'static>>,
+) -> Result<PinDriver<'static, esp_idf_svc::hal::gpio::Input>, String> {
+    let (Some(sda), Some(scl), Some(out)) = (sda, scl, out) else {
+        return Err("pin missing".into());
+    };
+    let i2c = I2cDriver::new(
+        i2c1,
+        sda,
+        scl,
+        &I2cConfig::new().baudrate(
+            (yukumobotics_config::board::ld017::I2C_BAUD_KHZ as u32)
+                .kHz()
+                .into(),
+        ),
+    )
+    .map_err(|err| err.to_string())?;
+    let mut radar = Ld017::new(i2c, out, Ld017Config::default()).map_err(|err| err.to_string())?;
+    radar.init_with_retry(5).map_err(|err| err.to_string())?;
+    radar
+        .wait_idle(Duration::from_millis(
+            yukumobotics_config::board::ld017::SELF_CHECK_MS as u64 + 1000,
+        ))
+        .map_err(|err| err.to_string())?;
+    Ok(radar.into_out())
+}
+
+fn probe_mpu6050(i2c: &mut SharedI2c, int: Option<AnyIOPin<'static>>) -> Result<(), String> {
+    use crate::board::i2c_bus::I2cBus;
     let mut who = [0u8; 1];
     i2c.write_read(mpu6050::DEFAULT_ADDR, &[0x75], &mut who, BLOCK)
         .map_err(|err| err.to_string())?;
@@ -320,6 +415,9 @@ fn fail_i2c_all(err: &str, degraded: &mut bool) {
     }
     if live.devices.pca9685 {
         fail_optional("PCA9685", err, "pose and animation");
+    }
+    if live.devices.ld017 {
+        fail_optional("LD017", err, "radar feedback");
     }
     *degraded = true;
 }

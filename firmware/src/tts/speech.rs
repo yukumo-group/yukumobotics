@@ -67,6 +67,18 @@ impl SpeechEngine {
             .is_some_and(PlaybackHandle::is_playing)
     }
 
+    pub fn speak_local(&self, koe: &str) -> Result<(), String> {
+        if !self.is_ready() || self.is_playing() {
+            return Ok(());
+        }
+        const LOCAL_TURN: u32 = u32::MAX - 1;
+        if self.live_turn() != 0 && self.live_turn() != LOCAL_TURN {
+            return Ok(());
+        }
+        self.begin_turn(LOCAL_TURN);
+        self.submit_koe(koe)
+    }
+
     pub fn submit_koe(&self, koe: &str) -> Result<(), String> {
         let Some(synth) = &self.synth else {
             return Err("amplifier unavailable".into());

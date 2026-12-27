@@ -6,6 +6,6 @@ pub enum Event {
     UtteranceReady,
     BootPressed,
     Touch { channel: u8 },
-    Radar { present: bool },
+    Radar { source: u8, present: bool },
     Cancel,
 }

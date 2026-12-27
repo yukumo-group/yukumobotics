@@ -1,4 +1,5 @@
-//! GPIO 编号校验。避开不存在的脚，以及本板 Flash / PSRAM 占用的脚。
+//! GPIO 编号校验。避开不存在的脚，以及本板 Flash / Octal PSRAM 占用的脚。
+//! ESP32-S3 的 GPIO11–14 可供雷达使用。
 
 use crate::devices_cfg::DevicesRuntime;
 use crate::gpio_cfg::{PinsRuntime, assigned};
@@ -13,7 +14,7 @@ pub fn check(pins: &PinsRuntime, devices: &DevicesRuntime) -> Result<(), String>
     let mut seen = std::collections::BTreeSet::new();
     for (name, pin, _) in assigned(pins, devices) {
         if !exists(pin)
-            || matches!(pin, 3 | 11..=14 | 19 | 20 | 43..=46)
+            || matches!(pin, 3 | 19 | 20 | 26..=37 | 43..=46)
             || (pin == 0 && name != "boot")
         {
             return Err(format!("{name} GPIO{pin} unavailable"));

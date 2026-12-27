@@ -20,11 +20,13 @@ pub struct DevicesRuntime {
     pub mpr121: bool,
     #[serde(default = "default_true")]
     pub mpu6050: bool,
+    #[serde(default = "default_true")]
+    pub ld017: bool,
 }
 
 impl DevicesRuntime {
     pub fn i2c_needed(&self) -> bool {
-        self.pca9685 || self.mpr121 || self.mpu6050
+        self.pca9685 || self.mpr121 || self.mpu6050 || self.ld017
     }
 }
 
@@ -37,6 +39,7 @@ pub fn defaults() -> DevicesRuntime {
         pca9685: compiled::PCA9685,
         mpr121: compiled::MPR121,
         mpu6050: compiled::MPU6050,
+        ld017: compiled::LD017,
     }
 }
 

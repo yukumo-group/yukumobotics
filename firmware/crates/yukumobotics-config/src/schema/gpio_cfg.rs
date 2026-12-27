@@ -24,6 +24,14 @@ pub struct PinsRuntime {
     pub max98357a_sd: u8,
     #[serde(default = "default_battery_voltage", alias = "input_voltage")]
     pub battery_voltage: u8,
+    #[serde(default = "default_ld017_a_out")]
+    pub ld017_a_out: u8,
+    #[serde(default = "default_ld017_b_out")]
+    pub ld017_b_out: u8,
+    #[serde(default = "default_ld017_b_sda")]
+    pub ld017_b_sda: u8,
+    #[serde(default = "default_ld017_b_scl")]
+    pub ld017_b_scl: u8,
 }
 
 fn default_max98357a_sd() -> u8 {
@@ -32,6 +40,22 @@ fn default_max98357a_sd() -> u8 {
 
 fn default_battery_voltage() -> u8 {
     compiled::BATTERY_VOLTAGE
+}
+
+fn default_ld017_a_out() -> u8 {
+    compiled::LD017_A_OUT
+}
+
+fn default_ld017_b_out() -> u8 {
+    compiled::LD017_B_OUT
+}
+
+fn default_ld017_b_sda() -> u8 {
+    compiled::LD017_B_SDA
+}
+
+fn default_ld017_b_scl() -> u8 {
+    compiled::LD017_B_SCL
 }
 
 pub fn defaults() -> PinsRuntime {
@@ -52,6 +76,10 @@ pub fn defaults() -> PinsRuntime {
         max98357a_din: compiled::MAX98357A_DIN,
         max98357a_sd: compiled::MAX98357A_SD,
         battery_voltage: compiled::BATTERY_VOLTAGE,
+        ld017_a_out: compiled::LD017_A_OUT,
+        ld017_b_out: compiled::LD017_B_OUT,
+        ld017_b_sda: compiled::LD017_B_SDA,
+        ld017_b_scl: compiled::LD017_B_SCL,
     }
 }
 
@@ -75,6 +103,12 @@ pub fn assigned(
     }
     if devices.mpu6050 {
         pins_out.push(("mpu6050_int", pins.mpu6050_int, false));
+    }
+    if devices.ld017 {
+        pins_out.push(("ld017_a_out", pins.ld017_a_out, false));
+        pins_out.push(("ld017_b_out", pins.ld017_b_out, false));
+        pins_out.push(("ld017_b_sda", pins.ld017_b_sda, true));
+        pins_out.push(("ld017_b_scl", pins.ld017_b_scl, true));
     }
     pins_out.push(("pca9685_oe", pins.pca9685_oe, true));
     if devices.inmp441 {

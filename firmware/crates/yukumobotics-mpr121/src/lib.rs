@@ -1,10 +1,16 @@
-//! MPR121 触摸触发器。第一期只注册，runtime 默认忽略触摸事件。
+//! MPR121 触摸触发器。短句由本模块声明，runtime 决定何时播报。
 
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
-use yukumobotics_core::{Event, ModuleDecl, ModuleRole, Trigger};
+use yukumobotics_core::{Event, ModuleDecl, ModuleRole, PromptTemplate, Trigger};
 
-pub const DECL: ModuleDecl = ModuleDecl::new("mpr121", ModuleRole::Trigger);
+pub const TOUCH_KOE: PromptTemplate = PromptTemplate {
+    id: "touch_koe",
+    text: "ンー'。",
+};
+
+pub const DECL: ModuleDecl =
+    ModuleDecl::new("mpr121", ModuleRole::Trigger).with_prompts(&[TOUCH_KOE]);
 
 pub struct Mpr121Trigger {
     rx: Receiver<u8>,

@@ -1,5 +1,7 @@
 //! 轮次调度：Idle / Listening / Thinking / Speaking。播放期间用 BOOT 取消本轮。
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -15,7 +17,6 @@ use crate::board::ws2812::{LedHandle, Rgb};
 use crate::diag;
 use crate::session::{self};
 use crate::wake::WakeEngine;
-use yukumobotics_runtime::Pipeline;
 
 mod frame;
 
@@ -59,19 +60,39 @@ enum State {
 #[derive(Clone)]
 pub struct SharedLed {
     led: LedHandle,
+    last: Arc<std::sync::Mutex<Rgb>>,
 }
 
 impl SharedLed {
     pub fn new(led: LedHandle) -> Self {
-        Self { led }
+        Self {
+            led,
+            last: Arc::new(std::sync::Mutex::new(Rgb::new(0, 0, 0))),
+        }
     }
 
     pub fn set_rgb(&self, color: Rgb) {
+        if let Ok(mut last) = self.last.lock() {
+            *last = color;
+        }
+        self.led.solid(color);
+    }
+
+    pub fn restore(&self) {
+        let color = self
+            .last
+            .lock()
+            .ok()
+            .map(|last| *last)
+            .unwrap_or_else(|| Rgb::new(0, 0, 0));
         self.led.solid(color);
     }
 
     pub fn listen(&self) {
         let led_cfg = crate::config::snapshot().led;
+        if let Ok(mut last) = self.last.lock() {
+            *last = wake_color();
+        }
         self.led.breathe(
             wake_color(),
             led_cfg.listen_breathe_period_ms,
@@ -84,7 +105,7 @@ impl SharedLed {
 
 impl LedSink for SharedLed {
     fn set_rgb(&mut self, r: u8, g: u8, b: u8) -> Result<(), String> {
-        self.led.solid(Rgb::new(r, g, b));
+        SharedLed::set_rgb(self, Rgb::new(r, g, b));
         Ok(())
     }
 }
@@ -95,7 +116,7 @@ pub fn run(
     dialog: Dialog,
     led_hw: LedHandle,
     recording: &mut PsramPcmBuffer,
-    pipeline: &mut Pipeline,
+    dialog_busy_flag: Arc<AtomicBool>,
 ) {
     let led = SharedLed::new(led_hw);
     let interrupt = dialog.interrupt_handle();
@@ -110,9 +131,9 @@ pub fn run(
     diag::log_stacks("dispatcher start");
 
     loop {
-        pipeline.accept_phase_a();
         if dialog_busy && let Some(result) = dialog_worker.try_recv() {
             dialog_busy = false;
+            dialog_busy_flag.store(false, Ordering::Relaxed);
             match result {
                 Ok(_) => info!("llm: done"),
                 Err(err) if err == "cancelled" => info!("llm: interrupted"),
@@ -174,6 +195,7 @@ pub fn run(
                 continue;
             }
             dialog_busy = true;
+            dialog_busy_flag.store(true, Ordering::Relaxed);
             state = State::Thinking;
             if crate::config::live::follow_up() && asr_prefetch.is_none() {
                 asr_prefetch = Some(session::prefetch_asr());

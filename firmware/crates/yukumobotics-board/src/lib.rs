@@ -3,6 +3,7 @@
 pub mod battery_voltage;
 pub mod boot;
 pub mod gpio_map;
+pub mod i2c_bus;
 pub mod inmp441;
 pub mod ld017;
 pub mod max98357a;

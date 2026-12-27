@@ -121,8 +121,21 @@ fn main() {
     diag::log_heap("after wifi");
 
     self_check::run();
-    let hw = bringup::start_optional(claimed, p.i2s0, p.i2s1, p.i2c0, led);
+    let hw = bringup::start_optional(claimed, p.i2s0, p.i2s1, p.i2c0, p.i2c1, led);
     let speech = hw.speech.clone();
+    let dialog_busy = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let mut pipeline = yukumobotics_runtime::Pipeline::new();
+    pipeline.register(Box::new(hw.touch));
+    pipeline.register(Box::new(hw.radar));
+    if let Err(err) = yukumobotics::agent::local_feedback::start(
+        pipeline,
+        dispatcher::SharedLed::new(hw.led.clone()),
+        speech.clone(),
+        dialog_busy.clone(),
+    ) {
+        warn!("local feedback: {err}");
+        mark_degraded(&hw.led);
+    }
     let dialog = Dialog::start(
         hw.speech,
         hw.servo,
@@ -169,16 +182,13 @@ fn main() {
             hw.led.solid(rgb(config::snapshot().led.idle));
         }
         speak_startup(&speech);
-        let mut pipeline = yukumobotics_runtime::Pipeline::new();
-        pipeline.register(Box::new(yukumobotics_mpr121::Mpr121Trigger::idle()));
-        pipeline.register(Box::new(yukumobotics_ld017::Ld017Trigger::idle()));
         dispatcher::run(
             &capture,
             &mut wake,
             dialog,
             hw.led,
             &mut recording,
-            &mut pipeline,
+            dialog_busy,
         );
     } else {
         mark_degraded(&hw.led);

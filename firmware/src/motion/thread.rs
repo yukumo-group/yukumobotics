@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use log::{info, warn};
 
 use super::interp;
+use crate::board::i2c_bus::SharedI2c;
 use crate::board::{pca9685::Pca9685, safety};
 use crate::config::runtime;
 use crate::thread::{self as fw_thread, ThreadConfig};
@@ -70,7 +71,7 @@ impl ServoHandle {
     }
 }
 
-pub fn start(pca: Option<Pca9685<'static>>) -> Result<ServoHandle, String> {
+pub fn start(pca: Option<Pca9685<'static, SharedI2c>>) -> Result<ServoHandle, String> {
     let (tx, rx) = mpsc::channel();
     let ready = Arc::new(Mutex::new(false));
     let ready_flag = Arc::clone(&ready);
@@ -83,7 +84,7 @@ pub fn start(pca: Option<Pca9685<'static>>) -> Result<ServoHandle, String> {
     Ok(ServoHandle { tx, ready })
 }
 
-fn run(pca: Option<Pca9685<'static>>, rx: Receiver<Command>, ready: Arc<Mutex<bool>>) {
+fn run(pca: Option<Pca9685<'static, SharedI2c>>, rx: Receiver<Command>, ready: Arc<Mutex<bool>>) {
     let Some(mut driver) = pca else { return };
     let axes = runtime::calibrated_axes();
     if axes.is_empty() {
@@ -107,7 +108,7 @@ fn run(pca: Option<Pca9685<'static>>, rx: Receiver<Command>, ready: Arc<Mutex<bo
 }
 
 fn drive(
-    driver: &mut Pca9685<'static>,
+    driver: &mut Pca9685<'static, SharedI2c>,
     rx: Receiver<Command>,
     axes: &[runtime::ServoAxis],
 ) -> Result<(), esp_idf_svc::sys::EspError> {

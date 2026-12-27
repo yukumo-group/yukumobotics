@@ -8,9 +8,9 @@
 use std::thread;
 use std::time::Duration;
 
+use crate::i2c_bus::I2cBus;
 use esp_idf_svc::hal::delay::BLOCK;
 use esp_idf_svc::hal::gpio::{Input, InputPin, PinDriver, Pull};
-use esp_idf_svc::hal::i2c::I2cDriver;
 use esp_idf_svc::sys::{ESP_ERR_INVALID_ARG, ESP_ERR_INVALID_RESPONSE, EspError};
 use log::warn;
 
@@ -108,19 +108,15 @@ impl Ld017Config {
 }
 
 /// 基于 ESP-IDF I²C 主机的 LD017 驱动
-pub struct Ld017<'d> {
-    i2c: I2cDriver<'d>,
+pub struct Ld017<'d, B = esp_idf_svc::hal::i2c::I2cDriver<'d>> {
+    i2c: B,
     out: PinDriver<'d, Input>,
     config: Ld017Config,
 }
 
-impl<'d> Ld017<'d> {
+impl<'d, B: I2cBus> Ld017<'d, B> {
     /// `out` 为模块 OUT。内部下拉，未接或静默时读到低电平。
-    pub fn new(
-        i2c: I2cDriver<'d>,
-        out: impl InputPin + 'd,
-        config: Ld017Config,
-    ) -> Result<Self, EspError> {
+    pub fn new(i2c: B, out: impl InputPin + 'd, config: Ld017Config) -> Result<Self, EspError> {
         Ok(Self {
             i2c,
             out: PinDriver::input(out, Pull::Down)?,
@@ -196,8 +192,13 @@ impl<'d> Ld017<'d> {
     }
 
     /// 释放驱动并归还底层 I²C 实例
-    pub fn into_inner(self) -> I2cDriver<'d> {
+    pub fn into_inner(self) -> B {
         self.i2c
+    }
+
+    /// 初始化完成后只保留 OUT 脚，便于共用总线上的其他设备继续访问 I²C。
+    pub fn into_out(self) -> PinDriver<'d, Input> {
+        self.out
     }
 
     fn check_config(&self) -> Result<(), EspError> {
