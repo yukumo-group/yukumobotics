@@ -1,20 +1,12 @@
-# AGENTS.md
+# YukumoBotics 工作导览
 
-所有固件路径相对于 `firmware/`，在该目录运行 Cargo。其他子项目独立维护。
+先看 [README](README.md) 了解项目。改文件前，从下表进入对应子树，沿目标路径逐层读取 `AGENTS.md`。下级补充上级，同一事项以更贴近目标文件的说明为准。跨目录改动分别查看两边。
 
-## Project-specific notes
-
-- Target chip: `esp32s3` (`xtensa-esp32s3-espidf`); keep dependencies, HAL features, and examples compatible with this chip.
-- This is a `std` Rust project built on top of ESP-IDF (`esp-idf-svc` / `esp-idf-hal` / `esp-idf-sys`).
-- `.cargo/config.toml` configures the target (`xtensa-esp32s3-espidf`), `ldproxy` linker, `espflash` runner, `build-std`, and `ESP_IDF_VERSION`.
-- `sdkconfig.defaults` holds ESP-IDF Kconfig defaults (240 MHz CPU, 1000 Hz FreeRTOS tick, 16 MB Flash, Octal SPI PSRAM, main/pthread stack sizes).
-- Logging uses the standard `log` crate (`info!`, `warn!`, `error!`), initialized via `esp_idf_svc::log::EspLogger::initialize_default()`.
-- `cargo run --release --bin <name>` uses `espflash flash --monitor` as configured in `.cargo/config.toml`.
-- Build prerequisites: `esp` rustup toolchain (`espup` + `source ~/export-esp.sh`), `ldproxy`, `cmake`, `ninja`, and `espflash` for flashing/monitoring.
-
-## Useful references
-
-- esp-idf-svc docs: https://docs.rs/esp-idf-svc/latest/esp_idf_svc/
-- esp-idf-hal docs: https://docs.rs/esp-idf-hal/latest/esp_idf_hal/
-- esp-idf-sys docs: https://docs.rs/esp-idf-sys/latest/esp_idf_sys/
-- ESP-IDF docs (ESP32-S3): https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/index.html
+| 工作 | 从这里开始 |
+|---|---|
+| ESP32-S3 固件、板载组件、UNO 底盘 | [firmware](firmware/AGENTS.md) |
+| 载板、封装、背包与打印件 | [hardware](hardware/AGENTS.md) |
+| 架构、装配、物料、验证和规划 | [docs](docs/AGENTS.md) |
+| STL 工具和唤醒词训练 | [tools](tools/AGENTS.md) |
+| 手机端、跨端协议、可选服务 | [apps](apps/AGENTS.md) · [packages](packages/AGENTS.md) · [services](services/AGENTS.md) |
+| 持续集成 | [.github](.github/AGENTS.md) |
