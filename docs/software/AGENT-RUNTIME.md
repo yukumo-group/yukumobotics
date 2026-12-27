@@ -1,6 +1,6 @@
 # Agent Runtime 设计草案
 
-当前实现见[固件实验](FIRMWARE.md)。Phase A 已把共享契约、Provider crate 和事件管线放进 firmware workspace。语音加 BOOT 的主路径保持不变；触摸和雷达只注册。下列未标注为已实现的模块、接口和测试仍是开发计划。先保留串口作为输出端，便于独立验证模型与工具循环。
+当前实现见[固件实验](FIRMWARE.md)。共享契约、Provider crate 和事件管线已在 firmware workspace。语音加 BOOT 的主路径保持不变。触摸和雷达接入 runtime：默认灯效，空闲时本地短句，对话中不打断。`tts.backend=doubao` 时 speak 改交原文。下列未标注为已实现的模块、接口和测试仍是开发计划。先保留串口作为输出端，便于独立验证模型与工具循环。
 
 ## 一轮对话
 
