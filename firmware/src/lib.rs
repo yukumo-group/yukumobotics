@@ -23,6 +23,7 @@ pub use yukumobotics_aqtk_tts as aqtk10;
 pub use yukumobotics_board::{inmp441, max98357a};
 pub use yukumobotics_deepseek as deepseek;
 pub use yukumobotics_doubao_asr as asr;
+pub use yukumobotics_doubao_tts as doubao_tts;
 
 // Cargo.toml disables libtest for the ESP-IDF target.
 #[cfg(all(test, target_os = "espidf"))]

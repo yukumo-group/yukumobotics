@@ -11,7 +11,11 @@ pub struct PartialKoe {
 
 pub fn decode_koe(arguments: &str) -> Option<PartialKoe> {
     if let Ok(value) = serde_json::from_str::<Value>(arguments) {
-        let text = value.get("koe")?.as_str()?.to_string();
+        let text = value
+            .get("koe")
+            .or_else(|| value.get("text"))?
+            .as_str()?
+            .to_string();
         return Some(PartialKoe {
             text,
             complete: true,
@@ -34,8 +38,11 @@ pub fn ready_prefix(koe: &str, complete: bool) -> &str {
 }
 
 fn parse_partial_koe(arguments: &str) -> Option<PartialKoe> {
-    let key = arguments.find("\"koe\"")?;
-    let rest = arguments[key + 5..].trim_start();
+    let (key, key_len) = arguments
+        .find("\"koe\"")
+        .map(|index| (index, 5))
+        .or_else(|| arguments.find("\"text\"").map(|index| (index, 6)))?;
+    let rest = arguments[key + key_len..].trim_start();
     let rest = rest.strip_prefix(':')?.trim_start();
     let rest = rest.strip_prefix('"')?;
     decode_json_string(rest)

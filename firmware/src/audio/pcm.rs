@@ -9,6 +9,16 @@ pub struct PcmChunk {
 }
 
 impl PcmChunk {
+    pub fn from_samples(samples: Vec<i16>) -> Option<Self> {
+        if samples.is_empty() {
+            return None;
+        }
+        Some(Self {
+            turn_id: 0,
+            samples,
+        })
+    }
+
     pub fn from_le_bytes(bytes: &[u8]) -> Option<Self> {
         if bytes.len() < 2 || !bytes.len().is_multiple_of(2) {
             return None;

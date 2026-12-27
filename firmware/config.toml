@@ -231,6 +231,21 @@ vol = 100
 # 每句合成音频后面追加的静音，单位 ms。用来隔开相邻句子。
 sentence_pause_ms = 200
 
+# 语音合成后端。aqtk 走本地假名，doubao 走远端原文。改完下一轮生效。
+[tts]
+# 合成后端。可选 aqtk 或 doubao。
+backend = "aqtk"
+# 豆包 V3 HTTP 单向流式合成地址。
+url = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
+# 请求头 X-Api-Resource-Id。seed-tts-2.0 对应语音合成大模型 2.0。
+resource_id = "seed-tts-2.0"
+# 豆包发音人。需与 resource_id 匹配且控制台已开通。
+speaker = "zh_female_vv_uranus_bigtts"
+# HTTP 合成超时，单位 ms。
+timeout_ms = 20000
+# 单次合成响应上限，单位字节。
+max_response_bytes = 1048576
+
 # 常驻麦克风采集线程。
 [capture]
 # 采集线程栈，单位字节。只读麦并组帧。板上高水位约 3 KiB。

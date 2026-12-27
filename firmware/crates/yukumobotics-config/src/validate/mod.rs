@@ -27,6 +27,12 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     if cfg.speech.vol > crate::MAX_VOLUME {
         return Err("vol out of range".into());
     }
+    if cfg.tts.backend != "aqtk" && cfg.tts.backend != "doubao" {
+        return Err("tts.backend must be aqtk or doubao".into());
+    }
+    if cfg.tts.url.trim().is_empty() || cfg.tts.speaker.trim().is_empty() {
+        return Err("tts url or speaker empty".into());
+    }
     let mut names = std::collections::BTreeSet::new();
     let mut channels = std::collections::BTreeSet::new();
     for axis in &cfg.servos {

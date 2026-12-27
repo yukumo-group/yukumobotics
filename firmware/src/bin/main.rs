@@ -64,6 +64,7 @@ fn main() {
         yukumobotics_deepseek::DECL,
         yukumobotics_doubao_asr::DECL,
         yukumobotics_aqtk_tts::DECL,
+        yukumobotics_doubao_tts::DECL,
     ]);
     // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
     let (_gpio1, mut claimed) = gpio_map::claim(p.pins);

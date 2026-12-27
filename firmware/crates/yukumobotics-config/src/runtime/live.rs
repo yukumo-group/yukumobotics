@@ -65,3 +65,11 @@ pub fn max_speak_arg_bytes() -> usize {
 pub fn drain_timeout_ms() -> u32 {
     snapshot().speech.drain_timeout_ms
 }
+
+pub fn tts_backend() -> String {
+    snapshot().tts.backend
+}
+
+pub fn tts_doubao() -> bool {
+    snapshot().tts.backend == "doubao"
+}

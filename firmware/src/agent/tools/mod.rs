@@ -104,11 +104,13 @@ impl ToolRegistry {
             .map(|tool| {
                 let description = match tool.target {
                     ToolTarget::LocalLed => prompts.set_led.clone(),
-                    ToolTarget::Speak => prompts.speak.clone(),
+                    ToolTarget::Speak => {
+                        crate::agent::prompt::speak_prompt(&crate::config::snapshot())
+                    }
                     ToolTarget::Pose => prompts.pose.clone(),
                     ToolTarget::Animation => prompts.animation.clone(),
                 };
-                ToolSpec::function(tool.name.clone(), description, tool.parameters.clone())
+                ToolSpec::function(tool.name.clone(), description, tool_parameters(tool))
             })
             .collect()
     }
@@ -117,7 +119,7 @@ impl ToolRegistry {
         let tool = self
             .get(name)
             .ok_or_else(|| format!("unknown tool {name}"))?;
-        schema::validate_limited(&tool.parameters, arguments, arg_limit(tool))?;
+        schema::validate_limited(&tool_parameters(tool), arguments, arg_limit(tool))?;
         Ok(())
     }
 
@@ -132,13 +134,21 @@ impl ToolRegistry {
         let tool = self
             .get(name)
             .ok_or_else(|| format!("unknown tool {name}"))?;
-        schema::validate_limited(&tool.parameters, arguments, arg_limit(tool))?;
+        schema::validate_limited(&tool_parameters(tool), arguments, arg_limit(tool))?;
         match tool.target {
             ToolTarget::LocalLed => set_led::execute(arguments, led),
             ToolTarget::Speak => speak::execute(arguments, speak),
             ToolTarget::Pose => pose::execute(arguments, servo),
             ToolTarget::Animation => animation::execute(arguments, servo),
         }
+    }
+}
+
+fn tool_parameters(tool: &ToolEntry) -> serde_json::Value {
+    if tool.target == ToolTarget::Speak {
+        speak::parameters()
+    } else {
+        tool.parameters.clone()
     }
 }
 

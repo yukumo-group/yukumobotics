@@ -2,8 +2,39 @@
 
 use super::koe;
 pub fn prepare_chunks(raw: &str) -> Result<Vec<String>, String> {
+    if crate::config::live::tts_doubao() {
+        return split_text(raw, crate::config::live::max_koe_bytes());
+    }
     let koe = koe::sanitize(raw)?;
     split(&koe, crate::config::live::max_koe_bytes())
+}
+
+fn split_text(raw: &str, max: usize) -> Result<Vec<String>, String> {
+    let text = raw.trim();
+    if text.is_empty() {
+        return Err("empty text".into());
+    }
+    if text.len() <= max {
+        return Ok(vec![text.to_string()]);
+    }
+    let mut chunks = Vec::new();
+    let mut current = String::new();
+    for clause in clauses(text) {
+        if clause.len() > max {
+            flush(&mut chunks, &mut current);
+            chunks.extend(hard_split(&clause, max)?);
+            continue;
+        }
+        if current.len() + clause.len() > max {
+            flush(&mut chunks, &mut current);
+        }
+        current.push_str(&clause);
+    }
+    flush(&mut chunks, &mut current);
+    if chunks.is_empty() {
+        return Err("empty text".into());
+    }
+    Ok(chunks)
 }
 
 fn split(koe: &str, max: usize) -> Result<Vec<String>, String> {

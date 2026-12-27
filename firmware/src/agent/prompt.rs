@@ -23,10 +23,21 @@ pub fn system_prompt() -> String {
     format!(
         "{}\n\n{}\n\n{}\n\n{}\n\n{}\n\n{}",
         cfg.prompts.role,
-        cfg.prompts.speak,
+        speak_prompt(&cfg),
         cfg.prompts.set_led,
         cfg.prompts.pose,
         cfg.prompts.animation,
         axes
     )
+}
+
+pub fn speak_prompt(cfg: &crate::config::RuntimeConfig) -> String {
+    if cfg.tts.backend == "doubao"
+        && (cfg.prompts.speak == crate::config::prompts::SPEAK
+            || cfg.prompts.speak.contains("音译假名"))
+    {
+        crate::config::prompts::SPEAK_TEXT.to_string()
+    } else {
+        cfg.prompts.speak.clone()
+    }
 }

@@ -162,7 +162,7 @@ fn synth_loop(shared: Arc<Shared>, playback: PlaybackHandle) {
         shared.busy.store(true, Ordering::Relaxed);
         let live = shared.live_turn.load(Ordering::Relaxed);
         if job.turn_id != 0 && job.turn_id == live {
-            match synthesize_chunk(&job.koe) {
+            match synthesize_chunk(&job.koe, job.turn_id) {
                 Ok(pcm) => {
                     if job.turn_id == shared.live_turn.load(Ordering::Relaxed) {
                         if let Err(err) = playback.enqueue(pcm.with_turn(job.turn_id)) {

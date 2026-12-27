@@ -1,4 +1,4 @@
-//! 本地 speak：校验 koe 后交给合成队列。
+//! 本地 speak：按当前合成后端校验参数后交给合成队列。
 
 use serde_json::{Value, json};
 
@@ -14,17 +14,31 @@ pub trait SpeakSink {
 }
 
 pub fn parameters() -> Value {
-    json!({
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["koe"],
-        "properties": {
-            "koe": {
-                "type": "string",
-                "maxLength": crate::config::live::max_speak_arg_bytes()
+    if crate::config::live::tts_doubao() {
+        json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+                "text": {
+                    "type": "string",
+                    "maxLength": crate::config::live::max_speak_arg_bytes()
+                }
             }
-        }
-    })
+        })
+    } else {
+        json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["koe"],
+            "properties": {
+                "koe": {
+                    "type": "string",
+                    "maxLength": crate::config::live::max_speak_arg_bytes()
+                }
+            }
+        })
+    }
 }
 
 pub fn execute(arguments: &str, speak: &mut dyn SpeakSink) -> Result<String, String> {
@@ -33,11 +47,8 @@ pub fn execute(arguments: &str, speak: &mut dyn SpeakSink) -> Result<String, Str
         arguments,
         crate::config::live::max_speak_arg_bytes(),
     )?;
-    let koe = value
-        .get("koe")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "koe must be a string".to_string())?;
-    let chunks = koe_chunk::prepare_chunks(koe)?;
+    let line = speak_line(&value)?;
+    let chunks = koe_chunk::prepare_chunks(line)?;
     for chunk in &chunks {
         speak.enqueue_koe(chunk)?;
     }
@@ -48,5 +59,19 @@ pub fn execute(arguments: &str, speak: &mut dyn SpeakSink) -> Result<String, Str
             "已播报{}块。没有新内容就结束本轮，不要再 speak。",
             chunks.len()
         ))
+    }
+}
+
+fn speak_line(value: &Value) -> Result<&str, String> {
+    if crate::config::live::tts_doubao() {
+        value
+            .get("text")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "text must be a string".to_string())
+    } else {
+        value
+            .get("koe")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "koe must be a string".to_string())
     }
 }

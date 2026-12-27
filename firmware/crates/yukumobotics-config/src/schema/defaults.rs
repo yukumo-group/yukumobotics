@@ -22,6 +22,8 @@ pub struct RuntimeConfig {
     pub deepseek: DeepseekRuntime,
     pub agent: AgentRuntime,
     pub speech: SpeechRuntime,
+    #[serde(default = "default_tts")]
+    pub tts: TtsRuntime,
     pub led: LedRuntime,
     #[serde(default = "default_feedback")]
     pub feedback: FeedbackRuntime,
@@ -109,6 +111,16 @@ pub struct FeedbackRuntime {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TtsRuntime {
+    pub backend: String,
+    pub url: String,
+    pub resource_id: String,
+    pub speaker: String,
+    pub timeout_ms: u32,
+    pub max_response_bytes: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LedRuntime {
     pub boot: [u8; 3],
     pub idle: [u8; 3],
@@ -171,6 +183,7 @@ impl RuntimeConfig {
             },
             agent: super::defaults_parts::agent_defaults(),
             speech: super::defaults_parts::speech_defaults(),
+            tts: default_tts(),
             led: super::defaults_parts::led_defaults(),
             feedback: default_feedback(),
             servos: default_servos(),
@@ -197,6 +210,17 @@ fn default_warn() -> [u8; 3] {
 
 fn default_prompts() -> PromptsRuntime {
     super::prompts::defaults()
+}
+
+fn default_tts() -> TtsRuntime {
+    TtsRuntime {
+        backend: crate::tts::BACKEND.to_string(),
+        url: crate::tts::URL.to_string(),
+        resource_id: crate::tts::RESOURCE_ID.to_string(),
+        speaker: crate::tts::SPEAKER.to_string(),
+        timeout_ms: crate::tts::TIMEOUT_MS,
+        max_response_bytes: crate::tts::MAX_RESPONSE_BYTES,
+    }
 }
 
 fn default_feedback() -> FeedbackRuntime {

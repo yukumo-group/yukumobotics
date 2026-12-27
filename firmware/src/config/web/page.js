@@ -11,6 +11,7 @@ const LABELS = {
   deepseek: 'DeepSeek',
   agent: 'Agent',
   speech: '语音',
+  tts: '合成',
   led: 'LED',
   feedback: '反馈',
   web_port: '网页',
@@ -24,7 +25,7 @@ const LABELS = {
 const TAB_GROUPS = [
   { name: '接入', ids: ['secrets'] },
   { name: '硬件', ids: ['servos', 'led', 'feedback'] },
-  { name: '对话', ids: ['deepseek', 'speech', 'agent'] },
+  { name: '对话', ids: ['deepseek', 'speech', 'tts', 'agent'] },
   { name: '听音', ids: ['utterance', 'wake', 'asr'] },
   { name: '网络', ids: ['wifi', 'web_port'] },
 ];
@@ -37,6 +38,7 @@ const MODULE_SECTIONS = {
   deepseek: 'deepseek',
   'doubao-asr': 'asr',
   'aqtk-tts': 'speech',
+  'doubao-tts': 'tts',
   mpr121: 'feedback',
   ld017: 'feedback',
 };

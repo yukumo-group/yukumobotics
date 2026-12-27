@@ -1689,6 +1689,7 @@ dependencies = [
  "yukumobotics-core",
  "yukumobotics-deepseek",
  "yukumobotics-doubao-asr",
+ "yukumobotics-doubao-tts",
  "yukumobotics-ld017",
  "yukumobotics-led",
  "yukumobotics-mpr121",
@@ -1777,6 +1778,19 @@ dependencies = [
  "embuild",
  "esp-idf-svc",
  "log",
+ "yukumobotics-build",
+ "yukumobotics-config",
+ "yukumobotics-core",
+]
+
+[[package]]
+name = "yukumobotics-doubao-tts"
+version = "0.1.0"
+dependencies = [
+ "embuild",
+ "esp-idf-svc",
+ "log",
+ "serde_json",
  "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
