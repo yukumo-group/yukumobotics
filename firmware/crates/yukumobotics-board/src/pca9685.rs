@@ -1,15 +1,15 @@
 //! V1246. OE is mandatory. Only calibrated channels may leave FULL_OFF.
 use super::safety;
-use crate::config::ServoAxis;
 use std::thread;
 use std::time::Duration;
+use yukumobotics_config::ServoAxis;
 
 use esp_idf_svc::hal::delay::TickType;
 use esp_idf_svc::hal::gpio::{Output, OutputPin, PinDriver};
 use esp_idf_svc::hal::i2c::I2cDriver;
 use esp_idf_svc::sys::{ESP_ERR_INVALID_ARG, ESP_ERR_INVALID_STATE, EspError};
 
-use crate::config::board::pca9685;
+use yukumobotics_config::board::pca9685;
 
 const TIMEOUT: u32 = TickType::new_millis(50).ticks();
 
@@ -135,7 +135,7 @@ impl<'d> Pca9685<'d> {
 
     /// Preload every midpoint while OE is high. Only the first axis is
     /// armed. The remaining channels retain FULL_OFF until their own slot.
-    pub(crate) fn start_axes(&mut self, axes: &[ServoAxis]) -> Result<(), EspError> {
+    pub fn start_axes(&mut self, axes: &[ServoAxis]) -> Result<(), EspError> {
         self.oe.set_high()?;
         if !self.initialized || axes.is_empty() || self.active != 0 {
             return Err(EspError::from_infallible::<ESP_ERR_INVALID_STATE>());
@@ -179,7 +179,7 @@ impl<'d> Pca9685<'d> {
         Ok(())
     }
 
-    pub(crate) fn write_axis(&mut self, channel: u8, us: u32) -> Result<(), EspError> {
+    pub fn write_axis(&mut self, channel: u8, us: u32) -> Result<(), EspError> {
         let result = (|| {
             let reg = led_reg(channel)?;
             if self.active & (1 << channel) == 0 {
@@ -195,7 +195,7 @@ impl<'d> Pca9685<'d> {
         result
     }
 
-    pub(crate) fn watchdog(&mut self) -> Result<(), EspError> {
+    pub fn watchdog(&mut self) -> Result<(), EspError> {
         if let Err(err) = self.check_mode() {
             self.active = 0;
             self.oe.set_high()?;

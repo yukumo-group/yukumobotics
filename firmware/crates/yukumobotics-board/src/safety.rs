@@ -32,13 +32,13 @@ pub const fn speaker_sample(sample: i16) -> i16 {
     sample / 4
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
+#[cfg(any(test, target_os = "espidf"))]
+pub mod tests {
     use super::*;
 
     // ESP-IDF uses harness=false. Reuse exactly the host assertions on device.
     #[cfg(target_os = "espidf")]
-    pub(crate) fn run() {
+    pub fn run() {
         battery_is_not_usb_voltage();
         discard_both_tails();
         reject_legacy_or_reversed_limits();

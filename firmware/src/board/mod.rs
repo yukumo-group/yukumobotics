@@ -1,11 +1,5 @@
-pub mod battery_voltage;
-pub mod boot;
+pub use yukumobotics_board::{
+    battery_voltage, boot, gpio_map, ld017, mpr121, mpu6050, pca9685, safety, sg90, ws2812,
+};
+
 pub mod bringup;
-pub mod gpio_map;
-pub mod ld017;
-pub mod mpr121;
-pub mod mpu6050;
-pub mod pca9685;
-pub mod safety;
-pub mod sg90;
-pub mod ws2812;

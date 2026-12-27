@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use esp_idf_svc::hal::gpio::{Input, PinDriver};
 use log::info;
 
-use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 pub fn spawn_watch<F>(boot: PinDriver<'static, Input>, mut on_press: F) -> Result<(), String>
 where
@@ -17,7 +17,8 @@ where
 }
 
 fn watch_boot(boot: PinDriver<'static, Input>, on_press: &mut dyn FnMut()) {
-    let debounce = Duration::from_millis(crate::config::snapshot().agent.boot_debounce_ms as u64);
+    let debounce =
+        Duration::from_millis(yukumobotics_config::snapshot().agent.boot_debounce_ms as u64);
     let mut press_since: Option<Instant> = None;
     let mut fired = false;
     loop {

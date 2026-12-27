@@ -14,7 +14,7 @@ use esp_idf_svc::hal::task::block_on;
 use esp_idf_svc::sys::{ESP_ERR_INVALID_RESPONSE, ESP_ERR_INVALID_STATE, EspError};
 use log::warn;
 
-use crate::config::board::mpu6050;
+use yukumobotics_config::board::mpu6050;
 
 /// 7 位 I²C 地址（AD0 接 GND）
 pub const DEFAULT_ADDR: u8 = mpu6050::ADDR;

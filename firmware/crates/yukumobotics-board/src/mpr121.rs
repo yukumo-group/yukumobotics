@@ -8,7 +8,7 @@ use esp_idf_svc::hal::task::block_on;
 use esp_idf_svc::sys::EspError;
 use log::warn;
 
-use crate::config::board::mpr121;
+use yukumobotics_config::board::mpr121;
 
 /// MPR121 默认 I²C 地址（ADDR 接 GND）
 pub const DEFAULT_ADDR: u8 = mpr121::ADDR;

@@ -5,6 +5,7 @@ members = [
     "crates/yukumobotics-platform",
     "crates/yukumobotics-config",
     "crates/yukumobotics-build",
+    "crates/yukumobotics-board",
 ]
 
 [package]
@@ -88,6 +89,7 @@ serde_json = "1"
 yukumobotics-core = { path = "crates/yukumobotics-core" }
 yukumobotics-platform = { path = "crates/yukumobotics-platform" }
 yukumobotics-config = { path = "crates/yukumobotics-config" }
+yukumobotics-board = { path = "crates/yukumobotics-board" }
 
 [build-dependencies]
 embuild = "0.33.8"

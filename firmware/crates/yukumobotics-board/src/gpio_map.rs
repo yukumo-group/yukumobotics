@@ -3,7 +3,7 @@
 
 use esp_idf_svc::hal::gpio::{AnyIOPin, Gpio1, Pins};
 
-use crate::config::snapshot;
+use yukumobotics_config::snapshot;
 
 pub struct Claimed {
     pub led: Option<AnyIOPin<'static>>,

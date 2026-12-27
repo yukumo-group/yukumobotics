@@ -6,3 +6,4 @@
 - [yukumobotics-platform](yukumobotics-platform/AGENTS.md)　线程启动
 - [yukumobotics-config](yukumobotics-config/AGENTS.md)　编译默认值、NVS 与校验
 - [yukumobotics-build](yukumobotics-build/AGENTS.md)　构建期 env 写入
+- [yukumobotics-board](yukumobotics-board/AGENTS.md)　板级驱动
