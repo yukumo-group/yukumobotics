@@ -9,6 +9,10 @@ members = [
     "crates/yukumobotics-deepseek",
     "crates/yukumobotics-doubao-asr",
     "crates/yukumobotics-aqtk-tts",
+    "crates/yukumobotics-boot",
+    "crates/yukumobotics-mpr121",
+    "crates/yukumobotics-ld017",
+    "crates/yukumobotics-wake-mic",
 ]
 
 [package]
@@ -96,6 +100,10 @@ yukumobotics-board = { path = "crates/yukumobotics-board" }
 yukumobotics-deepseek = { path = "crates/yukumobotics-deepseek" }
 yukumobotics-doubao-asr = { path = "crates/yukumobotics-doubao-asr" }
 yukumobotics-aqtk-tts = { path = "crates/yukumobotics-aqtk-tts" }
+yukumobotics-boot = { path = "crates/yukumobotics-boot" }
+yukumobotics-mpr121 = { path = "crates/yukumobotics-mpr121" }
+yukumobotics-ld017 = { path = "crates/yukumobotics-ld017" }
+yukumobotics-wake-mic = { path = "crates/yukumobotics-wake-mic" }
 
 [build-dependencies]
 embuild = "0.33.8"

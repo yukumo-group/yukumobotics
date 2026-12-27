@@ -1,0 +1,9 @@
+[package]
+name = "yukumobotics-wake-mic"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[dependencies]
+yukumobotics-core = { path = "../yukumobotics-core" }
+

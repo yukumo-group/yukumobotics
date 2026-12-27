@@ -1683,12 +1683,16 @@ dependencies = [
  "serde_json",
  "yukumobotics-aqtk-tts",
  "yukumobotics-board",
+ "yukumobotics-boot",
  "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
  "yukumobotics-deepseek",
  "yukumobotics-doubao-asr",
+ "yukumobotics-ld017",
+ "yukumobotics-mpr121",
  "yukumobotics-platform",
+ "yukumobotics-wake-mic",
 ]
 
 [[package]]
@@ -1709,6 +1713,17 @@ dependencies = [
  "log",
  "yukumobotics-config",
  "yukumobotics-platform",
+]
+
+[[package]]
+name = "yukumobotics-boot"
+version = "0.1.0"
+dependencies = [
+ "embuild",
+ "esp-idf-svc",
+ "log",
+ "yukumobotics-board",
+ "yukumobotics-core",
 ]
 
 [[package]]
@@ -1764,12 +1779,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "yukumobotics-ld017"
+version = "0.1.0"
+dependencies = [
+ "yukumobotics-core",
+]
+
+[[package]]
+name = "yukumobotics-mpr121"
+version = "0.1.0"
+dependencies = [
+ "yukumobotics-core",
+]
+
+[[package]]
 name = "yukumobotics-platform"
 version = "0.1.0"
 dependencies = [
  "embuild",
  "esp-idf-svc",
  "log",
+]
+
+[[package]]
+name = "yukumobotics-wake-mic"
+version = "0.1.0"
+dependencies = [
+ "yukumobotics-core",
 ]
 
 [[package]]
