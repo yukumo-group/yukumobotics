@@ -1686,7 +1686,6 @@ dependencies = [
  "yukumobotics-build",
  "yukumobotics-cloud",
  "yukumobotics-config",
- "yukumobotics-core",
  "yukumobotics-input",
  "yukumobotics-llm",
  "yukumobotics-output",
@@ -1730,11 +1729,8 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "yukumobotics-asr",
  "yukumobotics-build",
  "yukumobotics-config",
- "yukumobotics-llm",
- "yukumobotics-tts",
 ]
 
 [[package]]

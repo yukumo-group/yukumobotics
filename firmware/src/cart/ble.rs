@@ -15,7 +15,7 @@ use esp_idf_svc::ble::{BleAddr, BleDriver, BleUuid, ConnHandle, HostEvent};
 use esp_idf_svc::hal::modem::BluetoothModem;
 use esp_idf_svc::sys::*;
 
-use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 const SVC_UUID: BleUuid = BleUuid::uuid16(0xFFE0);
 const CHR_UUID: BleUuid = BleUuid::uuid16(0xFFE1);

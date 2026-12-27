@@ -17,8 +17,8 @@ use esp_idf_svc::hal::peripherals::Peripherals;
 use esp_idf_svc::hal::units::FromValueType;
 use log::{info, warn};
 use yukumobotics::config::{board, demo, pins};
-use yukumobotics::ld017::{Ld017, Ld017Config};
-use yukumobotics::ws2812::{Rgb, Ws2812};
+use yukumobotics_input::ld017::{Ld017, Ld017Config};
+use yukumobotics_output::ws2812::{Rgb, Ws2812};
 
 const POLL: Duration = Duration::from_millis(demo::ld017::POLL_INTERVAL_MS as u64);
 const LOG_EVERY: Duration = Duration::from_millis(demo::ld017::LOG_EVERY_MS as u64);
@@ -57,7 +57,7 @@ fn color_for(a: bool, b: bool) -> Rgb {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let peripherals = Peripherals::take().unwrap();
 

@@ -7,10 +7,10 @@ use std::time::Duration;
 use esp_idf_svc::hal::gpio::{Input, PinDriver};
 use log::info;
 
-use crate::board::i2c_bus::SharedI2c;
-use crate::board::mpr121::Mpr121;
-use crate::thread::{self as fw_thread, ThreadConfig};
+use yukumobotics_board::i2c_bus::SharedI2c;
 use yukumobotics_input::RadarSample;
+use yukumobotics_input::mpr121::Mpr121;
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 const TOUCH_STACK: usize = 4096;
 const RADAR_STACK: usize = 4096;

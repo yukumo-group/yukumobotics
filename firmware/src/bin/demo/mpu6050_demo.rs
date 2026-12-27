@@ -15,8 +15,8 @@ use esp_idf_svc::hal::peripherals::Peripherals;
 use esp_idf_svc::hal::units::FromValueType;
 use log::{info, warn};
 use yukumobotics::config::{demo, pins};
-use yukumobotics::mpu6050::{Mpu6050, Mpu6050Config, RestPose, Vec3};
-use yukumobotics::ws2812::{Rgb, Ws2812};
+use yukumobotics_input::mpu6050::{Mpu6050, Mpu6050Config, RestPose, Vec3};
+use yukumobotics_output::ws2812::{Rgb, Ws2812};
 
 const CALIB_SAMPLES: u16 = demo::mpu6050::CALIB_SAMPLES as u16;
 const LOG_EVERY: Duration = Duration::from_millis(demo::mpu6050::LOG_EVERY_MS as u64);
@@ -134,7 +134,7 @@ impl PoseDetector {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let peripherals = Peripherals::take().unwrap();
 

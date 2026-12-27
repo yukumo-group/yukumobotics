@@ -6,14 +6,14 @@ use esp_idf_svc::hal::units::FromValueType;
 use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use log::info;
 use yukumobotics::config::{self, ServoAxis, pins, runtime};
-use yukumobotics::pca9685::Pca9685;
+use yukumobotics_output::pca9685::Pca9685;
 
 const DEMO_CHANNELS: [u8; 6] = [0, 1, 2, 3, 4, 5];
 
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
     if let Err(err) = run() {
         log::error!("PCA demo stopped, outputs disabled: {err}");
     }

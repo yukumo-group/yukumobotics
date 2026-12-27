@@ -5,7 +5,7 @@
 use esp_idf_svc::hal::peripherals::Peripherals;
 use log::info;
 use yukumobotics::config::{audio, demo};
-use yukumobotics::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
 
 const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
 const AMPLITUDE: i32 = demo::max98357a::AMPLITUDE;
@@ -73,7 +73,7 @@ impl Sequencer {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let peripherals = Peripherals::take().unwrap();
 

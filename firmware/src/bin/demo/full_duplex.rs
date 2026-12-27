@@ -19,12 +19,10 @@ use esp_idf_svc::hal::i2s::I2sDriver;
 use esp_idf_svc::hal::peripherals::Peripherals;
 use log::{info, warn};
 use yukumobotics::config::{audio, demo};
-use yukumobotics::{
-    audio_level::{BrightnessFilter, RmsAccumulator},
-    inmp441::{Inmp441, Inmp441Config},
-    max98357a::{Max98357a, Max98357aConfig},
-    ws2812::{Hsv, Ws2812},
-};
+use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
+use yukumobotics_input::level::{BrightnessFilter, RmsAccumulator};
+use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_output::ws2812::{Hsv, Ws2812};
 
 const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
 const TONE_HZ: u32 = demo::full_duplex::TONE_HZ;
@@ -184,7 +182,7 @@ fn audio_tx_thread(amp: Max98357a<'static>) {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let p = Peripherals::take().unwrap();
 

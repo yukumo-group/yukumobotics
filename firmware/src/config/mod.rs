@@ -20,3 +20,11 @@ pub fn register_factory_modules() {
         yukumobotics_tts::doubao::DECL,
     ]);
 }
+
+pub fn publish_provider_keys() {
+    let secrets = yukumobotics_cloud::secrets::snapshot();
+    yukumobotics_llm::set_api_key(secrets.deepseek_api_key);
+    yukumobotics_asr::set_api_key(secrets.voice_api_key.clone());
+    yukumobotics_tts::set_dev_key(secrets.aqtk10_dev_key);
+    yukumobotics_tts::set_api_key(secrets.voice_api_key);
+}

@@ -28,11 +28,9 @@ use esp_idf_svc::sys::{
 };
 use log::{info, warn};
 use yukumobotics::config::{audio, demo};
-use yukumobotics::{
-    inmp441::{Inmp441, Inmp441Config, Inmp441Stream, pcm24_to_pcm16},
-    max98357a::{Max98357a, Max98357aConfig},
-    ws2812::{Rgb, Ws2812},
-};
+use yukumobotics_input::inmp441::{Inmp441, Inmp441Config, Inmp441Stream, pcm24_to_pcm16};
+use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_output::ws2812::{Rgb, Ws2812};
 
 const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
 const MAX_RECORD_SECONDS: usize = demo::push_to_talk::MAX_RECORD_SECONDS;
@@ -121,7 +119,7 @@ fn playback_sample(sample: i16) -> i16 {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let p = Peripherals::take().unwrap();
 

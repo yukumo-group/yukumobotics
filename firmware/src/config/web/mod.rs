@@ -149,7 +149,7 @@ pub fn start() -> Result<(), String> {
 
 fn current_web() -> WebConfig {
     WebConfig {
-        battery_startup_mv: crate::board::battery_voltage::startup_mv(),
+        battery_startup_mv: yukumobotics_input::battery_voltage::startup_mv(),
         runtime: runtime::snapshot(),
         secrets: secrets::snapshot().public_form(),
     }
@@ -167,8 +167,10 @@ fn apply_json(body: &[u8]) -> Result<String, String> {
     let wifi_changed = old_secrets.wifi_changed(&merged);
     if wifi_changed {
         secrets::replace_ram(merged.clone());
+        crate::config::publish_provider_keys();
         if let Err(err) = wifi_switch::reconnect() {
             secrets::replace_ram(old_secrets);
+            crate::config::publish_provider_keys();
             wifi_switch::reconnect_or_warn();
             return Err(format!("wifi connect failed, rolled back: {err}"));
         }
@@ -176,10 +178,12 @@ fn apply_json(body: &[u8]) -> Result<String, String> {
     if let Err(err) = secrets::persist(merged) {
         if wifi_changed {
             secrets::replace_ram(old_secrets);
+            crate::config::publish_provider_keys();
             wifi_switch::reconnect_or_warn();
         }
         return Err(err);
     }
+    crate::config::publish_provider_keys();
     runtime::replace(next.runtime)?;
     aqtk10::apply_dev_key_now();
     if reboot_needed {

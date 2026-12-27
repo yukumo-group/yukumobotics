@@ -16,10 +16,10 @@ use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::wifi::{BlockingWifi, EspWifi};
 use log::{error, info, warn};
 use yukumobotics::config::{self, ServoAxis, audio, demo, pins, runtime};
-use yukumobotics::max98357a::{Max98357a, Max98357aConfig};
-use yukumobotics::pca9685::Pca9685;
-use yukumobotics::thread::{self as fw_thread, ThreadConfig};
-use yukumobotics::wifi::connect_wifi;
+use yukumobotics_cloud::wifi::connect_wifi;
+use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_output::pca9685::Pca9685;
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 const DEMO_CHANNELS: [u8; 6] = [0, 1, 2, 3, 4, 5];
 const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
@@ -85,7 +85,7 @@ impl Sequencer {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
     if let Err(err) = run() {
         error!("combo demo stopped: {err}");
     }
@@ -97,7 +97,8 @@ fn run() -> Result<(), String> {
     let nvs = EspDefaultNvsPartition::take().map_err(|err| format!("nvs: {err}"))?;
     config::register_factory_modules();
     runtime::init(Some(nvs.clone()));
-    yukumobotics::secrets::init(Some(nvs.clone()));
+    yukumobotics_cloud::secrets::init(Some(nvs.clone()));
+    config::publish_provider_keys();
 
     start_wifi_and_ble(p.modem, sys_loop, nvs)?;
     start_servo_thread(p.i2c0, p.pins.gpio5, p.pins.gpio4, p.pins.gpio18)?;

@@ -9,14 +9,14 @@ use std::time::Instant;
 use esp_idf_svc::hal::peripherals::Peripherals;
 use esp_idf_svc::sys::{uxTaskGetStackHighWaterMark, xTaskGetCurrentTaskHandle};
 use log::{error, info};
-use yukumobotics::aqtk10::{self, Aqtk10Voice};
 use yukumobotics::config::{demo, speech};
-use yukumobotics::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
+use yukumobotics_tts::aqtk::{self as aqtk10, Aqtk10Voice};
 
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let koe = demo::aqtk10::KOE;
     let stack = demo::aqtk10::TASK_STACK;

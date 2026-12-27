@@ -10,21 +10,21 @@ use esp_idf_svc::hal::i2s::I2sDriver;
 use esp_idf_svc::hal::units::FromValueType;
 use log::{error, info, warn};
 
-use super::gpio_map::Claimed;
-use super::i2c_bus::SharedI2c;
-use super::ld017::{Ld017, Ld017Config};
-use super::mpr121::{Mpr121, Mpr121Config};
-use super::mpu6050;
-use super::pca9685::Pca9685;
 use super::sensors;
-use super::ws2812::{LedHandle, Ws2812};
 use crate::config::snapshot;
+use yukumobotics_board::gpio_map::Claimed;
+use yukumobotics_board::i2c_bus::SharedI2c;
 use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
+use yukumobotics_input::ld017::{Ld017, Ld017Config};
+use yukumobotics_input::mpr121::{Mpr121, Mpr121Config};
+use yukumobotics_input::mpu6050;
 use yukumobotics_input::record::SAMPLE_RATE;
 use yukumobotics_input::{CaptureHandle, Ld017Trigger, Mpr121Trigger};
 use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
 use yukumobotics_output::motion::{self, ServoHandle};
-use yukumobotics_tts::speech::SpeechEngine;
+use yukumobotics_output::pca9685::Pca9685;
+use yukumobotics_output::ws2812::{LedHandle, Ws2812};
+use yukumobotics_tts::SpeechEngine;
 
 static DEGRADED: AtomicBool = AtomicBool::new(false);
 
@@ -383,7 +383,7 @@ fn start_radar_b(
 }
 
 fn probe_mpu6050(i2c: &mut SharedI2c, int: Option<AnyIOPin<'static>>) -> Result<(), String> {
-    use crate::board::i2c_bus::I2cBus;
+    use yukumobotics_board::i2c_bus::I2cBus;
     let mut who = [0u8; 1];
     i2c.write_read(mpu6050::DEFAULT_ADDR, &[0x75], &mut who, BLOCK)
         .map_err(|err| err.to_string())?;
@@ -431,7 +431,7 @@ fn skip_optional(name: &str, disabled: &str) {
 pub fn halt_core(led: &LedHandle, reason: &str) -> ! {
     error!("core hardware: {reason}; stop");
     let cfg = snapshot().led;
-    led.solid(crate::board::ws2812::Rgb::new(
+    led.solid(yukumobotics_output::ws2812::Rgb::new(
         cfg.error[0],
         cfg.error[1],
         cfg.error[2],
@@ -444,7 +444,7 @@ pub fn halt_core(led: &LedHandle, reason: &str) -> ! {
 pub fn mark_degraded(led: &LedHandle) {
     DEGRADED.store(true, Ordering::Relaxed);
     let cfg = snapshot().led;
-    led.solid(crate::board::ws2812::Rgb::new(
+    led.solid(yukumobotics_output::ws2812::Rgb::new(
         cfg.warn[0],
         cfg.warn[1],
         cfg.warn[2],

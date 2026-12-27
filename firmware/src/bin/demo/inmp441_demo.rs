@@ -7,11 +7,9 @@ use esp_idf_svc::hal::i2s::I2sDriver;
 use esp_idf_svc::hal::peripherals::Peripherals;
 use log::info;
 use yukumobotics::config::{audio, demo};
-use yukumobotics::{
-    audio_level::{BrightnessFilter, RmsAccumulator},
-    inmp441::{Inmp441, Inmp441Config},
-    ws2812::{Hsv, Ws2812},
-};
+use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
+use yukumobotics_input::level::{BrightnessFilter, RmsAccumulator};
+use yukumobotics_output::ws2812::{Hsv, Ws2812};
 
 const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
 const WINDOW_FRAMES: u32 = demo::inmp441::WINDOW_FRAMES as u32;
@@ -30,7 +28,7 @@ fn rms_to_brightness(rms: u32) -> u8 {
 fn main() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics::board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
 
     let p = Peripherals::take().unwrap();
 
