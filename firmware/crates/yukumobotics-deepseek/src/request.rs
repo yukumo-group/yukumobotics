@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::core::{Message, ToolSpec};
+use yukumobotics_core::{Message, ToolSpec};
 
 #[derive(Serialize)]
 struct ChatRequest<'a> {

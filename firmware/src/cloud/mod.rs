@@ -1,6 +1,5 @@
 pub mod asr;
 pub mod deepseek;
-pub mod http;
 pub mod secrets;
 mod secrets_store;
 pub mod serial;

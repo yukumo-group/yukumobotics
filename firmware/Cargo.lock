@@ -1685,6 +1685,7 @@ dependencies = [
  "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
+ "yukumobotics-deepseek",
  "yukumobotics-platform",
 ]
 
@@ -1723,6 +1724,20 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "yukumobotics-deepseek"
+version = "0.1.0"
+dependencies = [
+ "embuild",
+ "esp-idf-svc",
+ "log",
+ "serde",
+ "serde_json",
+ "yukumobotics-build",
+ "yukumobotics-config",
+ "yukumobotics-core",
 ]
 
 [[package]]

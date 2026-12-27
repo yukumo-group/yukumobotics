@@ -120,7 +120,8 @@ pub fn init(nvs: Option<esp_idf_svc::nvs::EspDefaultNvsPartition>) {
         }
         secrets_store::remember_partition(partition);
     }
-    let _ = STATE.set(Mutex::new(secrets));
+    let _ = STATE.set(Mutex::new(secrets.clone()));
+    publish_provider_keys(&secrets);
 }
 
 pub fn snapshot() -> Secrets {
@@ -134,14 +135,19 @@ pub fn replace_ram(next: Secrets) {
     if let Some(lock) = STATE.get()
         && let Ok(mut cfg) = lock.lock()
     {
-        *cfg = next;
+        *cfg = next.clone();
     }
+    publish_provider_keys(&next);
 }
 
 pub fn persist(next: Secrets) -> Result<(), String> {
     secrets_store::save(&next)?;
     replace_ram(next);
     Ok(())
+}
+
+fn publish_provider_keys(secrets: &Secrets) {
+    yukumobotics_deepseek::set_api_key(secrets.deepseek_api_key.clone());
 }
 
 pub fn wifi_ssid() -> String {

@@ -6,6 +6,7 @@ members = [
     "crates/yukumobotics-config",
     "crates/yukumobotics-build",
     "crates/yukumobotics-board",
+    "crates/yukumobotics-deepseek",
 ]
 
 [package]
@@ -90,6 +91,7 @@ yukumobotics-core = { path = "crates/yukumobotics-core" }
 yukumobotics-platform = { path = "crates/yukumobotics-platform" }
 yukumobotics-config = { path = "crates/yukumobotics-config" }
 yukumobotics-board = { path = "crates/yukumobotics-board" }
+yukumobotics-deepseek = { path = "crates/yukumobotics-deepseek" }
 
 [build-dependencies]
 embuild = "0.33.8"

@@ -7,3 +7,4 @@
 - [yukumobotics-config](yukumobotics-config/AGENTS.md)　编译默认值、NVS 与校验
 - [yukumobotics-build](yukumobotics-build/AGENTS.md)　构建期 env 写入
 - [yukumobotics-board](yukumobotics-board/AGENTS.md)　板级驱动
+- [yukumobotics-deepseek](yukumobotics-deepseek/AGENTS.md)　DeepSeek 对话 Provider
