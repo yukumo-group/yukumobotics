@@ -2,10 +2,9 @@
 
 use serde_json::Value;
 
-use crate::core::ToolSpec;
+use yukumobotics_core::ToolSpec;
 
 mod fake;
-mod schema;
 
 pub use fake::{FakeLed, FakeServo, FakeSpeak};
 pub use yukumobotics_output::tools::{
@@ -86,15 +85,13 @@ impl ToolRegistry {
     }
 
     pub fn specs(&self) -> Vec<ToolSpec> {
-        let prompts = crate::config::snapshot().prompts;
+        let prompts = yukumobotics_config::snapshot().prompts;
         self.tools
             .iter()
             .map(|tool| {
                 let description = match tool.target {
                     ToolTarget::LocalLed => prompts.set_led.clone(),
-                    ToolTarget::Speak => {
-                        crate::agent::prompt::speak_prompt(&crate::config::snapshot())
-                    }
+                    ToolTarget::Speak => yukumobotics_tts::speak_prompt(),
                     ToolTarget::Pose => prompts.pose.clone(),
                     ToolTarget::Animation => prompts.animation.clone(),
                 };
@@ -107,7 +104,11 @@ impl ToolRegistry {
         let tool = self
             .get(name)
             .ok_or_else(|| format!("unknown tool {name}"))?;
-        schema::validate_limited(&tool_parameters(tool), arguments, arg_limit(tool))?;
+        yukumobotics_core::schema::validate_limited(
+            &tool_parameters(tool),
+            arguments,
+            arg_limit(tool),
+        )?;
         Ok(())
     }
 
@@ -122,7 +123,11 @@ impl ToolRegistry {
         let tool = self
             .get(name)
             .ok_or_else(|| format!("unknown tool {name}"))?;
-        schema::validate_limited(&tool_parameters(tool), arguments, arg_limit(tool))?;
+        yukumobotics_core::schema::validate_limited(
+            &tool_parameters(tool),
+            arguments,
+            arg_limit(tool),
+        )?;
         match tool.target {
             ToolTarget::LocalLed => yukumobotics_output::tools::set_led_execute(arguments, led),
             ToolTarget::Speak => yukumobotics_tts::speak_execute(arguments, speak),
@@ -143,7 +148,7 @@ fn tool_parameters(tool: &ToolEntry) -> serde_json::Value {
 }
 
 fn arg_limit(tool: &ToolEntry) -> usize {
-    let live = crate::config::snapshot();
+    let live = yukumobotics_config::snapshot();
     match tool.target {
         ToolTarget::Speak => live.speech.max_speak_arg_bytes,
         ToolTarget::LocalLed => live.agent.max_arg_bytes,

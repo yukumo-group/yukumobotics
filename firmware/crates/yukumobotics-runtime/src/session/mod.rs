@@ -6,11 +6,10 @@ use std::time::Duration;
 
 use log::{error, info, warn};
 
-use crate::audio::capture::CaptureHandle;
-use crate::audio::frame::CaptureFrame;
-use crate::audio::record::PsramPcmBuffer;
-use crate::audio::vad::VadCapture;
-use crate::diag;
+use yukumobotics_input::capture::CaptureHandle;
+use yukumobotics_input::frame::CaptureFrame;
+use yukumobotics_input::record::PsramPcmBuffer;
+use yukumobotics_input::vad::VadCapture;
 
 mod stream;
 
@@ -79,12 +78,10 @@ pub fn capture_utterance(
             warn!("no speech after wake");
         }
         let _ = wait_asr_worker(capture_rx, worker);
-        log_after_utterance();
         return UtteranceResult { text: None };
     }
 
     let asr_result = wait_asr_worker(capture_rx, worker);
-    log_after_utterance();
     match asr_result {
         Ok(text) => {
             info!("asr: done");
@@ -100,11 +97,6 @@ pub fn capture_utterance(
             UtteranceResult { text: None }
         }
     }
-}
-
-fn log_after_utterance() {
-    diag::log_stacks("after utterance");
-    diag::log_heap("after utterance");
 }
 
 fn apply_asr_text(capture: &mut VadCapture<'_>, transcript: &Mutex<String>) {

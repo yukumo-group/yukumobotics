@@ -42,7 +42,7 @@ fn clauses(text: &str) -> Vec<String> {
     let mut current = String::new();
     for ch in text.chars() {
         current.push(ch);
-        if crate::aqtk::koe::is_break(ch) {
+        if super::is_break(ch) {
             out.push(std::mem::take(&mut current));
         }
     }

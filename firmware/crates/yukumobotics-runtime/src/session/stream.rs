@@ -7,10 +7,10 @@ use std::time::{Duration, Instant};
 use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM};
 use log::warn;
 
-use crate::audio::record::SharedPcm;
-use crate::config::asr;
-use crate::thread::{self as fw_thread, ThreadConfig};
 use yukumobotics_asr::AsrSession;
+use yukumobotics_config::asr;
+use yukumobotics_input::record::SharedPcm;
+use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 pub struct AsrPrefetch {
     handle: thread::JoinHandle<Result<AsrSession, String>>,

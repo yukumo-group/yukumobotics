@@ -12,7 +12,7 @@ pub struct TurnLimits {
 
 impl TurnLimits {
     pub fn new() -> Self {
-        let agent = crate::config::snapshot().agent;
+        let agent = yukumobotics_config::snapshot().agent;
         Self {
             started: Instant::now(),
             calls: 0,

@@ -10,9 +10,9 @@ use log::warn;
 use super::dispatcher::SharedLed;
 use crate::board::ws2812::Rgb;
 use crate::thread::{self as fw_thread, ThreadConfig};
-use crate::tts::speech::SpeechEngine;
 use yukumobotics_input::{RADAR_KOE, TOUCH_KOE};
 use yukumobotics_runtime::{FeedbackKind, FeedbackPolicy, Pipeline};
+use yukumobotics_tts::SpeechEngine;
 
 const STACK: usize = 6144;
 const POLL: Duration = Duration::from_millis(20);

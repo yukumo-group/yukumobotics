@@ -15,4 +15,5 @@ pub use pipeline::speech;
 pub use pipeline::synth;
 pub use speak::{
     SpeakSink, execute as speak_execute, parameters as speak_parameters, prepare_chunks,
+    prompt as speak_prompt,
 };

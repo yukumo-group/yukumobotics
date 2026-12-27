@@ -1,6 +1,6 @@
 //! 有界对话历史。按完整轮次裁剪，保留系统提示和当前调用链。
 
-use crate::core::Message;
+use yukumobotics_core::Message;
 
 #[derive(Clone, Copy, Debug)]
 pub struct HistoryLimits {
@@ -12,7 +12,7 @@ pub struct HistoryLimits {
 
 impl HistoryLimits {
     pub fn from_runtime() -> Self {
-        let agent = crate::config::snapshot().agent;
+        let agent = yukumobotics_config::snapshot().agent;
         Self {
             max_turns: agent.max_turns,
             max_history_bytes: agent.max_history_bytes,

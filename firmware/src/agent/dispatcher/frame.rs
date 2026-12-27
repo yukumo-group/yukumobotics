@@ -3,11 +3,11 @@
 use log::info;
 
 use super::{SharedLed, State, idle_color};
-use crate::audio::frame::CaptureFrame;
-use crate::audio::vad::AmbientNoise;
-use crate::session::{self};
-use crate::timing;
-use crate::wake::WakeEngine;
+use yukumobotics_input::WakeEngine;
+use yukumobotics_input::frame::CaptureFrame;
+use yukumobotics_input::vad::AmbientNoise;
+use yukumobotics_runtime::session;
+use yukumobotics_runtime::timing;
 
 pub(super) struct FrameCtx<'a> {
     pub state: &'a mut State,

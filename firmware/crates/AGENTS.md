@@ -12,4 +12,5 @@
 - [yukumobotics-llm](yukumobotics-llm/AGENTS.md)　对话 Provider
 - [yukumobotics-asr](yukumobotics-asr/AGENTS.md)　识别 Provider
 - [yukumobotics-tts](yukumobotics-tts/AGENTS.md)　合成 Provider、speak 契约与合成流水线
-- [yukumobotics-runtime](yukumobotics-runtime/AGENTS.md)　事件管线
+- [yukumobotics-cloud](yukumobotics-cloud/AGENTS.md)　Wi-Fi 与运行时凭据
+- [yukumobotics-runtime](yukumobotics-runtime/AGENTS.md)　事件管线、工具回合与录音识别

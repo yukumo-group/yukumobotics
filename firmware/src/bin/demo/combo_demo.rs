@@ -143,7 +143,7 @@ fn start_wifi_and_ble(
         }
         Err(err) => warn!("Wi-Fi: {err}"),
     }
-    yukumobotics::cloud::wifi_switch::hold(wifi, sys_loop);
+    yukumobotics_cloud::wifi_switch::hold(wifi, sys_loop);
 
     #[cfg(esp_idf_bt_nimble_enabled)]
     {

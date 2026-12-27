@@ -1,43 +1,43 @@
-//! 从尚未收齐的 speak 参数里取出已经完整的假名句子。
+//! 从尚未收齐的 speak 参数里取出已经完整的播报片段。
 
 use serde_json::Value;
 
-use yukumobotics_tts::aqtk::koe;
+use super::is_break;
 
-pub struct PartialKoe {
+pub struct PartialSpeak {
     pub text: String,
     pub complete: bool,
 }
 
-pub fn decode_koe(arguments: &str) -> Option<PartialKoe> {
+pub fn decode(arguments: &str) -> Option<PartialSpeak> {
     if let Ok(value) = serde_json::from_str::<Value>(arguments) {
         let text = value
             .get("koe")
             .or_else(|| value.get("text"))?
             .as_str()?
             .to_string();
-        return Some(PartialKoe {
+        return Some(PartialSpeak {
             text,
             complete: true,
         });
     }
-    parse_partial_koe(arguments)
+    parse_partial(arguments)
 }
 
-pub fn ready_prefix(koe: &str, complete: bool) -> &str {
+pub fn ready_prefix(text: &str, complete: bool) -> &str {
     if complete {
-        return koe;
+        return text;
     }
     let mut end = 0;
-    for (index, ch) in koe.char_indices() {
-        if koe::is_break(ch) {
+    for (index, ch) in text.char_indices() {
+        if is_break(ch) {
             end = index + ch.len_utf8();
         }
     }
-    &koe[..end]
+    &text[..end]
 }
 
-fn parse_partial_koe(arguments: &str) -> Option<PartialKoe> {
+fn parse_partial(arguments: &str) -> Option<PartialSpeak> {
     let (key, key_len) = arguments
         .find("\"koe\"")
         .map(|index| (index, 5))
@@ -48,20 +48,20 @@ fn parse_partial_koe(arguments: &str) -> Option<PartialKoe> {
     decode_json_string(rest)
 }
 
-fn decode_json_string(input: &str) -> Option<PartialKoe> {
+fn decode_json_string(input: &str) -> Option<PartialSpeak> {
     let mut out = String::new();
     let mut chars = input.chars();
     while let Some(ch) = chars.next() {
         match ch {
             '"' => {
-                return Some(PartialKoe {
+                return Some(PartialSpeak {
                     text: out,
                     complete: true,
                 });
             }
             '\\' => {
                 let Some(esc) = chars.next() else {
-                    return Some(PartialKoe {
+                    return Some(PartialSpeak {
                         text: out,
                         complete: false,
                     });
@@ -77,7 +77,7 @@ fn decode_json_string(input: &str) -> Option<PartialKoe> {
                         let mut hex = String::new();
                         for _ in 0..4 {
                             let Some(digit) = chars.next() else {
-                                return Some(PartialKoe {
+                                return Some(PartialSpeak {
                                     text: out,
                                     complete: false,
                                 });
@@ -93,7 +93,7 @@ fn decode_json_string(input: &str) -> Option<PartialKoe> {
             other => out.push(other),
         }
     }
-    Some(PartialKoe {
+    Some(PartialSpeak {
         text: out,
         complete: false,
     })

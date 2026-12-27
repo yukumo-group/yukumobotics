@@ -18,16 +18,18 @@ use log::{error, info, warn};
 use yukumobotics::agent::dialog::Dialog;
 use yukumobotics::agent::dispatcher;
 use yukumobotics::agent::self_check;
-use yukumobotics::audio::record::{MAX_SAMPLES, PsramPcmBuffer};
 use yukumobotics::board::boot;
 use yukumobotics::board::bringup::{self, halt_core, mark_degraded};
 use yukumobotics::board::gpio_map;
 use yukumobotics::board::ws2812::{LedHandle, Rgb};
-use yukumobotics::cloud::secrets::{self};
-use yukumobotics::cloud::wifi::connect_wifi;
 use yukumobotics::config;
 use yukumobotics::diag;
-use yukumobotics::wake::{MODEL, WakeEngine};
+use yukumobotics_cloud::secrets::{self};
+use yukumobotics_cloud::wifi::connect_wifi;
+use yukumobotics_input::WakeEngine;
+use yukumobotics_input::record::{MAX_SAMPLES, PsramPcmBuffer};
+
+const MODEL: &[u8] = include_bytes!("../../models/fumofumo.tflite");
 
 fn rgb(channels: [u8; 3]) -> Rgb {
     Rgb::new(channels[0], channels[1], channels[2])
@@ -52,7 +54,9 @@ fn main() {
     };
 
     config::register_factory_modules();
-    yukumobotics_output::playback::set_first_audio_hook(yukumobotics::timing::log_first_audio);
+    yukumobotics_output::playback::set_first_audio_hook(
+        yukumobotics_runtime::timing::log_first_audio,
+    );
     config::runtime::init(Some(nvs.clone()));
     secrets::init(Some(nvs.clone()));
     // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
@@ -95,7 +99,7 @@ fn main() {
         Err(err) => halt_core(&led, &format!("Wi-Fi DHCP: {err}")),
     };
     info!("Wi-Fi ready, DHCP: {ip_info:?}");
-    yukumobotics::cloud::wifi_switch::hold(wifi, sys_loop.clone());
+    yukumobotics_cloud::wifi_switch::hold(wifi, sys_loop.clone());
     #[cfg(esp_idf_bt_nimble_enabled)]
     if let Err(err) = yukumobotics::cart::start(bt_modem) {
         warn!("cart ble: {err}");
@@ -187,7 +191,7 @@ fn main() {
     }
 }
 
-fn speak_startup(speech: &yukumobotics::tts::speech::SpeechEngine) {
+fn speak_startup(speech: &yukumobotics_tts::SpeechEngine) {
     if !speech.is_ready() {
         return;
     }

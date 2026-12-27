@@ -2,7 +2,7 @@
 
 应用通过本模块使用 [yukumobotics-config](../../crates/yukumobotics-config/AGENTS.md)。结构、默认值、NVS 和校验在那个 crate。`register_factory_modules` 先收集各模块声明，再交给 `runtime::init`。
 
-[web](web/AGENTS.md) 提供配置接口和页面。字段读写、提示、重置和重启提示都要对应。密钥由 cloud 单独管理，GET 不应返回密码。
+[web](web/AGENTS.md) 提供配置接口和页面。字段读写、提示、重置和重启提示都要对应。密钥由 [yukumobotics-cloud](../../crates/yukumobotics-cloud/AGENTS.md) 单独管理，GET 不应返回密码。
 
 验证无 NVS、旧 NVS、非法值、保存后重启、恢复默认五种情形。
 

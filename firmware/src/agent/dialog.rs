@@ -5,14 +5,14 @@ use std::sync::{Arc, Mutex};
 
 use log::info;
 
-use super::history::History;
 use super::prompt;
-use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
-use super::turn;
 use crate::core::LlmProvider;
 use crate::core::{CancelToken, Message};
-use crate::motion::{Keyframe, ServoHandle};
-use crate::tts::speech::SpeechEngine;
+use yukumobotics_output::motion::{Keyframe, ServoHandle};
+use yukumobotics_runtime::history::{History, HistoryLimits};
+use yukumobotics_runtime::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
+use yukumobotics_runtime::turn;
+use yukumobotics_tts::SpeechEngine;
 
 #[derive(Clone)]
 pub struct InterruptHandle {
@@ -67,8 +67,7 @@ impl Dialog {
 
     pub fn clear_history(&mut self) {
         self.history.clear_turns();
-        self.history
-            .set_limits(super::history::HistoryLimits::from_runtime());
+        self.history.set_limits(HistoryLimits::from_runtime());
         self.history.set_system(prompt::system_prompt());
         super::context::publish(&self.history);
     }
@@ -89,8 +88,7 @@ impl Dialog {
         if super::context::take_clear() {
             self.history.clear_turns();
         }
-        self.history
-            .set_limits(super::history::HistoryLimits::from_runtime());
+        self.history.set_limits(HistoryLimits::from_runtime());
         self.history.set_system(prompt::system_prompt());
         super::context::publish(&self.history);
         let turn_id = self.next_turn.fetch_add(1, Ordering::Relaxed);

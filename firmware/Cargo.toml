@@ -11,6 +11,7 @@ members = [
     "crates/yukumobotics-llm",
     "crates/yukumobotics-asr",
     "crates/yukumobotics-tts",
+    "crates/yukumobotics-cloud",
     "crates/yukumobotics-runtime",
 ]
 
@@ -101,6 +102,7 @@ yukumobotics-output = { path = "crates/yukumobotics-output" }
 yukumobotics-llm = { path = "crates/yukumobotics-llm" }
 yukumobotics-asr = { path = "crates/yukumobotics-asr" }
 yukumobotics-tts = { path = "crates/yukumobotics-tts" }
+yukumobotics-cloud = { path = "crates/yukumobotics-cloud" }
 yukumobotics-runtime = { path = "crates/yukumobotics-runtime" }
 
 [build-dependencies]

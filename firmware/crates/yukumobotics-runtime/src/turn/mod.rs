@@ -6,15 +6,13 @@ use log::{info, warn};
 
 use super::history::History;
 use super::tools::{LedSink, ServoSink, SpeakSink, ToolRegistry};
-use crate::cloud::serial;
-use crate::core::LlmProvider;
-use crate::core::{CancelToken, Message};
+use crate::serial;
+use yukumobotics_core::LlmProvider;
+use yukumobotics_core::{CancelToken, Message};
 
 mod collect;
 mod collect_flush;
 pub(crate) mod limits;
-mod recite;
-mod speak_stream;
 mod stream;
 
 pub use collect::{CollectedTurn, StreamCollect};
@@ -65,10 +63,10 @@ pub fn run_turn(
             if !line.is_empty() {
                 history.push(Message::assistant_text(line.clone()));
             }
-            if !spoke && nudges < recite::MAX_NUDGES {
+            if !spoke && nudges < yukumobotics_tts::speak::MAX_NUDGES {
                 nudges = nudges.saturating_add(1);
                 info!("speak nudge {nudges}");
-                extra_user = Some(recite::CONTINUE_PROMPT);
+                extra_user = Some(yukumobotics_tts::speak::continue_prompt());
                 continue;
             }
             if spoke {
@@ -80,16 +78,16 @@ pub fn run_turn(
         let speaking = collected
             .tool_calls
             .iter()
-            .any(|call| call.function.name == crate::agent::tools::SPEAK);
-        if speaking && line.is_empty() && nudges < recite::MAX_NUDGES {
+            .any(|call| call.function.name == crate::tools::SPEAK);
+        if speaking && line.is_empty() && nudges < yukumobotics_tts::speak::MAX_NUDGES {
             nudges = nudges.saturating_add(1);
             info!("speak text nudge {nudges}");
-            extra_user = Some(recite::TEXT_FIRST_PROMPT);
+            extra_user = Some(yukumobotics_tts::speak::text_first_prompt());
             continue;
         }
 
         validate_all(registry, &collected)?;
-        if speaking && speak_rounds >= crate::config::snapshot().agent.max_speak_rounds {
+        if speaking && speak_rounds >= yukumobotics_config::snapshot().agent.max_speak_rounds {
             info!("speak rounds reached, stop turn");
             history.push(Message::assistant_turn(
                 if line.is_empty() { None } else { Some(line) },
@@ -118,7 +116,7 @@ pub fn run_turn(
             if !already {
                 info!("tool: {} -> {result}", call.function.name);
             }
-            if call.function.name == crate::agent::tools::SPEAK && !result.starts_with("失败:") {
+            if call.function.name == crate::tools::SPEAK && !result.starts_with("失败:") {
                 spoke = true;
             }
             history.push(Message::tool(call.id.clone(), result));
@@ -134,7 +132,7 @@ pub fn run_turn(
 
 fn run_one(
     registry: &ToolRegistry,
-    call: &crate::core::ToolCall,
+    call: &yukumobotics_core::ToolCall,
     led: &mut dyn LedSink,
     speak: &mut dyn SpeakSink,
     servo: &mut dyn ServoSink,

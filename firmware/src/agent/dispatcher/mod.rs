@@ -8,15 +8,15 @@ use std::time::Duration;
 use log::{error, info};
 
 use super::dialog::{Dialog, InterruptHandle};
-use super::tools::LedSink;
 use super::worker::DialogWorker;
-use crate::audio::capture::CaptureHandle;
-use crate::audio::record::PsramPcmBuffer;
-use crate::audio::vad::AmbientNoise;
 use crate::board::ws2812::{LedHandle, Rgb};
 use crate::diag;
-use crate::session::{self};
-use crate::wake::WakeEngine;
+use yukumobotics_input::WakeEngine;
+use yukumobotics_input::capture::CaptureHandle;
+use yukumobotics_input::record::PsramPcmBuffer;
+use yukumobotics_input::vad::AmbientNoise;
+use yukumobotics_runtime::session;
+use yukumobotics_runtime::tools::LedSink;
 
 mod frame;
 
@@ -168,6 +168,8 @@ pub fn run(
                 asr_prefetch.take(),
             );
             preroll.clear();
+            diag::log_stacks("after utterance");
+            diag::log_heap("after utterance");
             let Some(text) = captured.text else {
                 follow_up = false;
                 wake.arm_cooldown();

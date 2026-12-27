@@ -1,8 +1,8 @@
 //! 启动自检：speak 参数守卫和流式提交时机。
 
-use super::tools::{FakeSpeak, speak_execute};
-use super::turn::StreamCollect;
 use crate::core::ChatEvent;
+use yukumobotics_runtime::tools::{FakeSpeak, speak_execute};
+use yukumobotics_runtime::turn::StreamCollect;
 pub fn check_speak() -> Result<(), String> {
     let mut speak = FakeSpeak::default();
     speak_execute("{\"koe\":\"こんにちは。\"}", &mut speak)?;

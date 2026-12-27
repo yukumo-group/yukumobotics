@@ -8,10 +8,10 @@ use esp_idf_svc::io::Write;
 use log::info;
 use serde::{Deserialize, Serialize};
 
-use crate::cloud::secrets::{self, SecretsForm};
-use crate::cloud::wifi_switch;
 use crate::config::runtime;
 use crate::config::schema::RuntimeConfig;
+use yukumobotics_cloud::secrets::{self, SecretsForm};
+use yukumobotics_cloud::wifi_switch;
 use yukumobotics_tts::aqtk as aqtk10;
 
 use page::PAGE;

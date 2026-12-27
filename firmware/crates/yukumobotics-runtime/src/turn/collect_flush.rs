@@ -1,8 +1,8 @@
 //! 从流式 speak 参数里取出尚未入队的完整假名。
 
 use super::collect::StreamCollect;
-use super::speak_stream;
-use crate::agent::tools::SPEAK;
+use crate::tools::SPEAK;
+use yukumobotics_tts::speak;
 
 pub struct SpeakFlush {
     pub id: String,
@@ -19,10 +19,10 @@ impl StreamCollect {
             if acc.submitted || acc.name != SPEAK || acc.id.is_empty() {
                 continue;
             }
-            let Some(parsed) = speak_stream::decode_koe(&acc.arguments) else {
+            let Some(parsed) = speak::decode_stream(&acc.arguments) else {
                 continue;
             };
-            let prefix = speak_stream::ready_prefix(&parsed.text, parsed.complete);
+            let prefix = speak::ready_prefix(&parsed.text, parsed.complete);
             if prefix.len() < acc.submitted_koe || !prefix.is_char_boundary(acc.submitted_koe) {
                 continue;
             }
