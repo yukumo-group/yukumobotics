@@ -13,7 +13,7 @@
 
 ## 工具注册与执行
 
-Function Calling 表达模型的调用意图。应用包保留薄的 `ToolRegistry`：向 `yukumobotics-tts` 要 `speak` 的 schema 和执行函数，向 `yukumobotics-output` 要 `set_led`、`pose`、`animation`。系统提示由应用拼接角色、当前 speak prompt、各工具 prompt 和已校准轴。出厂工具文本由对应模块声明，网页和 NVS 仍可覆盖。
+Function Calling 表达模型的调用意图。`yukumobotics-runtime` 的 `ToolRegistry` 向 `yukumobotics-tts` 要 `speak` 的 schema 和执行函数，向 `yukumobotics-output` 要 `set_led`、`pose`、`animation`。工具回合、流式 speak 入队和历史裁剪也在 runtime。系统提示由应用拼接角色、当前 speak prompt、各工具 prompt 和已校准轴。出厂工具文本和 speak 补全提示由对应模块声明，网页和 NVS 仍可覆盖。
 
 - 先注册本地 `set_led`，再接只读触摸和已校准的 `wave_hand`。模型只选动作名，输出端检查轴方向、中心、软限位与速度，拒绝原始 PWM。立即动作返回“已排队”或失败，实际完成另记事件。
 - 报时等只读查询做成固件本地工具，由本体直接请求公开 HTTP 接口。远端错误作为数据返回，不能扩大本地权限。对同一轮已执行的调用 ID 复用结果，超时后不自动重放动作。
@@ -23,7 +23,7 @@ Function Calling 表达模型的调用意图。应用包保留薄的 `ToolRegist
 
 优先级依次为安全停止、前台打断与交互、后台反思。由分发器切换轮次，网络、合成、播放分别由工作线程处理。共享 I²C 经同一总线管理器串行访问，网络等待期间不持有外设锁。
 
-新轮次使旧令牌失效。在每次 SSE 读取后、工具调用前、分句合成前、PCM 块之间及持久化前检查令牌。阻塞 I/O 设置超时，同步合成允许完成当前小块。接收端再次核对轮次，释放迟到的缓冲，不强杀线程。已经启动的动作需显式通知控制器停止。当前实现见 [`agent/dispatcher/mod.rs`](../../firmware/src/agent/dispatcher/mod.rs)：BOOT 取消时先停播，再取消令牌；未完成的 assistant/tool 链从历史中去掉，保留已写入的 user。
+新轮次使旧令牌失效。在每次 SSE 读取后、工具调用前、分句合成前、PCM 块之间及持久化前检查令牌。阻塞 I/O 设置超时，同步合成允许完成当前小块。接收端再次核对轮次，释放迟到的缓冲，不强杀线程。已经启动的动作需显式通知控制器停止。当前实现见 [`agent/dispatcher/mod.rs`](../../firmware/src/agent/dispatcher/mod.rs)：BOOT 取消时先停播，再取消令牌；未完成的 assistant/tool 链由 runtime 历史去掉，保留已写入的 user。
 
 ## 分句合成与播放
 
