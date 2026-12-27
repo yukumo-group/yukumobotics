@@ -60,6 +60,6 @@ compile_commands.json
 /hardware/kicad/*/*.png
 /hardware/kicad/*/*.pdf
 /hardware/kicad/*/routes.html
-/hardware/kicad/rev-b/Fumo.svg
+/hardware/kicad/rev-b/YB_Carrier_A.svg
 /hardware/cad/preview/
 /hardware/cad/print/**/*.stl

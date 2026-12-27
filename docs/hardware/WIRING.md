@@ -1,6 +1,6 @@
 # Rev.C 接线
 
-以下数字为 ESP32-S3 GPIO。板端按[原理图](../../hardware/kicad/rev-c/Fumo.kicad_sch)的脚号核对，程序默认值见 [config.toml](../../firmware/config.toml)。模块共地，传感器和 PCA 逻辑使用 3.3 V。
+以下数字为 ESP32-S3 GPIO。板端按[原理图](../../hardware/kicad/rev-c/YB_Carrier_A.kicad_sch)的脚号核对，程序默认值见 [config.toml](../../firmware/config.toml)。模块共地，传感器和 PCA 逻辑使用 3.3 V。
 
 | 接口 | 连接 |
 |---|---|

@@ -6,7 +6,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.colors import HexColor
 for n,s in [('R','Regular'),('B','Demibold')]:pdfmetrics.registerFont(TTFont(n,os.path.expanduser('~/.local/share/fonts/misans/MiSans-'+s+'.ttf')))
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-b=k.LoadBoard('Fumo.kicad_pcb')
+b=k.LoadBoard('YB_Carrier_A.kicad_pcb')
 c=Canvas('RevC-fit-1to1.pdf',pagesize=(210*mm,297*mm));c.setTitle('YukumoBotics Carrier A Rev.C / 1:1 对孔纸样')
 c.scale(mm,mm)
 ink='#132c40';teal='#006e72';grey='#8396a1'

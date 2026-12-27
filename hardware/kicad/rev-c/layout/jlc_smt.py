@@ -10,7 +10,11 @@ with (root / 'smt-rfq.csv').open(encoding='utf-8-sig') as f:
 with (root / 'smt-pos.csv').open() as f:
     positions = list(csv.DictReader(f))
 with zipfile.ZipFile(root / 'Carrier-A-RevC-DFM-review.zip') as z:
-    copper = z.read('Fumo-F_Cu.gtl').decode()
+    # Archived fabrication runs may use a previous project prefix.
+    layers = [n for n in z.namelist() if '/' not in n and n.endswith('-F_Cu.gtl')]
+    if len(layers) != 1:
+        raise ValueError(f'Expected one root-level front copper layer, found {layers}')
+    copper = z.read(layers[0]).decode()
 pads = {}
 for ref, pin, x, y in re.findall(r'%TO\.P,([RCU]\d+),(\d+)[^\n]*\n(?:%TO\.[^\n]*\n)*X(-?\d+)Y(-?\d+)D03', copper):
     pads.setdefault(ref, {})[int(pin)] = (int(x)/1e6, int(y)/1e6)

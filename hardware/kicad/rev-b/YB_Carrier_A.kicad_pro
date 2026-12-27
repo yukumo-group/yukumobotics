@@ -492,7 +492,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "Fumo.kicad_pro",
+    "filename": "YB_Carrier_A.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -660,8 +660,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "Fumo.kicad_sch",
-        "name": "Fumo",
+        "filename": "YB_Carrier_A.kicad_sch",
+        "name": "YB_Carrier_A",
         "uuid": "00000000-0000-0000-0000-000000000000"
       }
     ],

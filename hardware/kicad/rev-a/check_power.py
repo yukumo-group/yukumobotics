@@ -100,7 +100,7 @@ def check(netlist):
         "J3": "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical",
         "J4": "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
         "J5": "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical",
-        "J6": "Fumo:PinSocket_2x03_P2.54mm_P8.00mm_Vertical",
+        "J6": "YB_Carrier_A:PinSocket_2x03_P2.54mm_P8.00mm_Vertical",
         "J7": "Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical",
         "J9": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
         "J10": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
@@ -119,7 +119,7 @@ def check(netlist):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python3 check_power.py Fumo.xml")
+        sys.exit("Usage: python3 check_power.py YB_Carrier_A.xml")
     errors = list(check(ET.parse(sys.argv[1])))
     if errors:
         sys.exit("\n".join(errors))

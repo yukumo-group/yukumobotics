@@ -2,12 +2,12 @@ set -e
 cd "$(dirname "$0")"
 python3 make.py
 cd ..
-kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/fumo-c-drc.txt Fumo.kicad_pcb
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/yb-carrier-a-c-drc.txt YB_Carrier_A.kicad_pcb
 python3 - <<'PY'
 import math
 import pcbnew as k
 
-board = k.LoadBoard('Fumo.kicad_pcb')
+board = k.LoadBoard('YB_Carrier_A.kicad_pcb')
 OX, OY = 100.0, 70.0
 zones = {z.GetLayer(): z for z in board.Zones() if z.GetNetname() == '/GND'}
 gnd = zones[k.F_Cu].GetNet()
@@ -209,12 +209,12 @@ for track in board.GetTracks():
 for track in remove:
     board.Remove(track)
 if added_vias or added_tracks or remove:
-    k.SaveBoard('Fumo.kicad_pcb', board)
+    k.SaveBoard('YB_Carrier_A.kicad_pcb', board)
     print(f'ground repair: vias {added_vias}, tracks {added_tracks}, removed {len(remove)} dangling vias')
 PY
-kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/fumo-c-drc.txt Fumo.kicad_pcb
-cat /tmp/fumo-c-drc.txt
-grep -q "Found 0 DRC violations" /tmp/fumo-c-drc.txt
-grep -q "Found 0 unconnected pads" /tmp/fumo-c-drc.txt
-grep -q "Found 0 Footprint errors" /tmp/fumo-c-drc.txt
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/yb-carrier-a-c-drc.txt YB_Carrier_A.kicad_pcb
+cat /tmp/yb-carrier-a-c-drc.txt
+grep -q "Found 0 DRC violations" /tmp/yb-carrier-a-c-drc.txt
+grep -q "Found 0 unconnected pads" /tmp/yb-carrier-a-c-drc.txt
+grep -q "Found 0 Footprint errors" /tmp/yb-carrier-a-c-drc.txt
 python3 layout/check_fit.py

@@ -30,4 +30,4 @@ J13 和 J8 是同一 UBEC 的两支 5 V 线，共地。按 [JST XH 规格](https
 - 分别上传 [BOM](JLC-RevC-BOM.csv) 和 [坐标 CPL](JLC-RevC-CPL.csv)。这是单板用量，数量在下单页选。仅贴 Top 面 7 种 21 件，通孔和模块自行装配。若系统要求手动映射，将 LCSC Part # 对应到嘉立创 C 编号。
 - U3 指定 [TI TXU0104PWR，C2938871](https://item.szlcsc.com/3297389.html)。正面 USB 朝下，1 脚在 U3 左上角、靠 C14。坐标以器件中心为准，KiCad 原点与本版 Gerber 一致，勿自行翻转 Y 轴。以最终贴装图复核。
 - 阻容按规格匹配，未锁定商城编号。C2/C5 导入默认 10 µF、16 V、X5R，允许核对后换同规格 X7R。比较代采、上料和备损价格，先确认料号及实际贴装方向。
-- 将本版制造文件打包为 `Carrier-A-RevC-DFM-review.zip`，根目录应含 `Fumo-F_Cu.gtl`。在本目录运行 `python3 layout/jlc_smt.py` 从询价表和 KiCad 坐标生成两份导入文件，并对照当前 ZIP 顶层铜焊盘核验中心位置。工程变更后须先同步询价表、坐标和 Gerber。
+- 将本版制造文件打包为 `Carrier-A-RevC-DFM-review.zip`，根目录应含唯一的顶层铜文件 `YB_Carrier_A-F_Cu.gtl`（兼容旧制造包的文件名前缀）。在本目录运行 `python3 layout/jlc_smt.py` 从询价表和 KiCad 坐标生成两份导入文件，并对照当前 ZIP 顶层铜焊盘核验中心位置。工程变更后须先同步询价表、坐标和 Gerber。

@@ -2,7 +2,7 @@
 from pathlib import Path
 import pcbnew as k
 
-board = k.LoadBoard(str(Path(__file__).resolve().parents[1] / 'Fumo.kicad_pcb'))
+board = k.LoadBoard(str(Path(__file__).resolve().parents[1] / 'YB_Carrier_A.kicad_pcb'))
 fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
 
 for ref, x, y in [('H3',3.5,3.5), ('H4',70.5,3.5), ('H5',3.5,61.5), ('H6',70.5,61.5)]:
@@ -37,7 +37,7 @@ at('J17', 64.6, 1.9)
 at('J18', 49.4, 1.9)
 assert 'J16' not in fps
 assert fps['J3'].GetOrientationDegrees() == 180
-assert fps['J3'].GetFPIDAsString() == 'Fumo:MPR121_20x30'
+assert fps['J3'].GetFPIDAsString() == 'YB_Carrier_A:MPR121_20x30'
 for pad in fps['J13'].Pads():
     assert pad.GetDrillSize().x == k.FromMM(1)
     assert k.ToMM(pad.GetSize()) == (1.7,4)

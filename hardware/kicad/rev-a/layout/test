@@ -2,5 +2,5 @@ set -e
 cd "$(dirname "$0")"
 python3 make.py
 cd ..
-kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/fumo-pcb-drc.txt Fumo.kicad_pcb
-head -30 /tmp/fumo-pcb-drc.txt
+kicad-cli pcb drc --refill-zones --save-board --schematic-parity -o /tmp/yb-carrier-a-pcb-drc.txt YB_Carrier_A.kicad_pcb
+head -30 /tmp/yb-carrier-a-pcb-drc.txt

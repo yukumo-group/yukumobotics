@@ -1,6 +1,6 @@
 # Rev.C 模块配合
 
-按[板图](../../hardware/kicad/rev-c/Fumo.kicad_pcb)选模块。芯片相同的转接板也可能交换引脚或改变排距。先断电对孔，再按[针序](WIRING.md)核对。
+按[板图](../../hardware/kicad/rev-c/YB_Carrier_A.kicad_pcb)选模块。芯片相同的转接板也可能交换引脚或改变排距。先断电对孔，再按[针序](WIRING.md)核对。
 
 | 模块 | 检查项（mm） |
 |---|---|

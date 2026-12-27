@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a clickable front/back routing map from Fumo.kicad_pcb."""
+"""Build a clickable front/back routing map from YB_Carrier_A.kicad_pcb."""
 
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 import pcbnew as k
 
 ROOT = Path(__file__).resolve().parent
-BOARD = ROOT.parent / "Fumo.kicad_pcb"
+BOARD = ROOT.parent / "YB_Carrier_A.kicad_pcb"
 OUT = ROOT.parent / "routes.html"
 OX, OY = 100.0, 70.0
 

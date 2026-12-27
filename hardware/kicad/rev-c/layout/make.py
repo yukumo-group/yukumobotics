@@ -145,7 +145,7 @@ modules = {
 
 def load_fp(full):
     lib, fp = full.split(":")
-    pretty = os.path.join(ROOT, "Fumo.pretty") if lib == "Fumo" else f"/usr/share/kicad/footprints/{lib}.pretty"
+    pretty = os.path.join(ROOT, "YB_Carrier_A.pretty") if lib == "YB_Carrier_A" else f"/usr/share/kicad/footprints/{lib}.pretty"
     return k.FootprintLoad(pretty, fp)
 
 
@@ -162,8 +162,8 @@ for c in x.findall("components/comp"):
     f.SetReference(r)
     f.SetValue(c.findtext("value"))
     f.SetPath(k.KIID_PATH("/" + c.findtext("tstamps")))
-    f.SetSheetfile("Fumo.kicad_sch")
-    f.SetSheetname("Fumo")
+    f.SetSheetfile("YB_Carrier_A.kicad_sch")
+    f.SetSheetname("YB_Carrier_A")
     f.SetDNP(c.find("property[@name='dnp']") is not None)
     for fld in c.findall("fields/field"):
         name = fld.get("name")
@@ -338,7 +338,7 @@ for layer in (front, back):
 
 if os.path.exists("silk.py"):
     exec(open("silk.py").read())
-k.SaveBoard(os.path.join(ROOT, "Fumo.kicad_pcb"), b)
+k.SaveBoard(os.path.join(ROOT, "YB_Carrier_A.kicad_pcb"), b)
 print(f"placed {BW} x {BH} mm")
 
 # Shared plan view for the OpenSCAD backpack fit study.

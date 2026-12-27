@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a clickable front/back routing map from Fumo.kicad_pcb."""
+"""Build a clickable front/back routing map from YB_Carrier_A.kicad_pcb."""
 
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ from pathlib import Path
 import pcbnew as k
 
 ROOT = Path(__file__).resolve().parent
-BOARD = ROOT.parent / "Fumo.kicad_pcb"
+BOARD = ROOT.parent / "YB_Carrier_A.kicad_pcb"
 OUT = ROOT.parent / "routes.html"
 OX, OY = 100.0, 70.0
 
@@ -136,7 +136,7 @@ HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fumo Rev.B 线路</title>
+<title>YB_Carrier_A Rev.B 线路</title>
 <style>
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -164,7 +164,7 @@ label { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 </head>
 <body>
 <header>
-  <h1>Fumo Rev.B 下一版线路</h1>
+  <h1>YB_Carrier_A Rev.B 下一版线路</h1>
   <p class="sub">按模块外廓重排的双层板。点选网络，或按电源、I²C、音频、GPIO 查看正反面走线。PCA 四角有无焊盘穿孔，载板自身固定孔未放，功放外形仍待核。PCA 在背面。</p>
 </header>
 <main>

@@ -8,5 +8,5 @@
 
 ## 子目录
 
-- [Fumo.pretty](Fumo.pretty/AGENTS.md)　Rev.C 本地封装
+- [YB_Carrier_A.pretty](YB_Carrier_A.pretty/AGENTS.md)　Rev.C 本地封装
 - [layout](layout/AGENTS.md)　Rev.C 布局与制造脚本

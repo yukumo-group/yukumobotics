@@ -1,6 +1,6 @@
 set -e
 cd "$(dirname "$0")"
-kicad-cli sch export netlist --format kicadxml -o n.xml ../Fumo.kicad_sch
+kicad-cli sch export netlist --format kicadxml -o n.xml ../YB_Carrier_A.kicad_sch
 python3 make.py
 g++ -O3 route.cpp -o route
 ./route <pads >tracks

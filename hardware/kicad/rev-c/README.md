@@ -1,19 +1,19 @@
 # YukumoBotics Carrier A Rev.C
 
-[KiCad 10 工程](Fumo.kicad_pro) · [原理图](Fumo.kicad_sch) · [双层 PCB](Fumo.kicad_pcb) · [首板复查](PRE-FAB.md) · [手焊物料](../../../docs/hardware/BOM.md) · [背包装配](../../cad/print/rev-c/MOTION.md)
+[KiCad 10 工程](YB_Carrier_A.kicad_pro) · [原理图](YB_Carrier_A.kicad_sch) · [双层 PCB](YB_Carrier_A.kicad_pcb) · [首板复查](PRE-FAB.md) · [手焊物料](../../../docs/hardware/BOM.md) · [背包装配](../../cad/print/rev-c/MOTION.md)
 
 板框 74 × 65 mm，厚 1.6 mm。正面朝外，双 USB 向下。背面丝印的[图案](layout/chen.json)和[署名](layout/credit.json)由 [brand.py](layout/brand.py) 放置。
 
 ## 接线与装配
 
 - 同一 UBEC 的 A 路接右侧 J13，B 路接下侧 J8，JP1 供 ESP，JP2 供功放。两路共地，正极在板上分网。两个 XH 均为 2.50 节距，1 地、2 正。严禁接入原始 2S。断电后拔 JP1 再插 USB。沿用原局部旁路，未恢复已取消的大电容。
-- **J14 已取消。** J13 使用基于 KiCad JST S2B-XH-A 修改的[加长焊盘封装](Fumo.pretty/XH_2P_LongPad.kicad_mod)。每脚一块 1.7 × 4 通孔焊盘，Ø1 插针孔保持原位，铜面朝板内延伸 2。先焊并检查座子，再把两根短线平焊在背面延长区。不要把导线和插针同穿一孔。1 接 PCA 长边 J12 GND，2 接 V+。用框上扎带槽固定绝缘段，避免拉力传到焊盘，检查焊锡桥、极性、接头温升和反复拆装。此改动节省两个孔，板框大小仍由模块及四角决定。
+- **J14 已取消。** J13 使用基于 KiCad JST S2B-XH-A 修改的[加长焊盘封装](YB_Carrier_A.pretty/XH_2P_LongPad.kicad_mod)。每脚一块 1.7 × 4 通孔焊盘，Ø1 插针孔保持原位，铜面朝板内延伸 2。先焊并检查座子，再把两根短线平焊在背面延长区。不要把导线和插针同穿一孔。1 接 PCA 长边 J12 GND，2 接 V+。用框上扎带槽固定绝缘段，避免拉力传到焊盘，检查焊锡桥、极性、接头温升和反复拆装。此改动节省两个孔，板框大小仍由模块及四角决定。
 - 背面 J5 直接接 PCA 短边排针，1–6 依次为 GND、OE、SCL、SDA、3V3、NC。载板第六脚没有走线，若模块 V+ 针已插入，该焊点仍可能带电。保持模块 VCC 与 V+ 断开。J11、J9、J10 沿背面左侧排列（正面投影），探头分别朝左右。五路舵机线需在合上外框前插好，绕开连杆。
 - MPR121 元件面朝外，控制排和电极排合成一个封装。封装转 180° 后电极朝顶边。正视下方控制排，从左到右是 3V3、IRQ、SCL、SDA、GND、GND。上方电极排从右到左是 E0–E11。**排距按 17.78 mm（7 × 2.54）设计，两排居中仍待实插确认**。J17、J18 为 2.00 节距裸排针，各 6P，朝顶边。J17 在右侧接 E0–5，先分前额、后脑、左手、右手，余两路。J18 在左侧接 E6–11，先分左右腿和裙内，余三路。拔插时注意顶边净空。
 - J6 是两条 1×3 排母，排距 8，针距 2.54。上排 SCK / WS / L-R，下排 SD / VDD / GND。J4 使用弯针竖插 MPU6050，先试导槽，未按粗测孔位钻板。固定后校准相对零位。
 - MAX98357A 按 18 × 18，端子朝下，J7 最左为 VIN。GAIN 直接接地，删除 R13/R14，按 12 dB 复测削波。H1/H2 暂按中心距 13、距 J7 排线 13.60 开 Ø2.5 非金属化孔，配 M2 绝缘柱，模块自身约 Ø2.8。
 - **J20 选定 JST S2B-PH-K，2.00 节距，背面侧插。** J19 仅表示功放模块自带的绿色端子，载板取消这对独立焊孔。两根短线直接焊到 J20 正面加长区。1 为 SPK+，2 为 SPK−，均不可接地。以板正面、USB 向下看，右正左负，翻到背面左右互换。先焊座子并检查，再把线平焊到伸出的铜面，固定线根，最后插功放。按端子丝印接线，勿按照片左右猜极性。插头还需实插核对。喇叭移至侧面，四孔和声腔未定。
-- [J20 封装](Fumo.pretty/PH_2P_LongPad.kicad_mod)基于 KiCad Connector_JST 的同型号封装，保留 Ø0.75 通孔。焊盘 1.2 × 3.75，向板内延长 2，两焊盘间净距 0.8。线皮应靠近焊点，不能将插针和导线塞进同一孔。
+- [J20 封装](YB_Carrier_A.pretty/PH_2P_LongPad.kicad_mod)基于 KiCad Connector_JST 的同型号封装，保留 Ø0.75 通孔。焊盘 1.2 × 3.75，向板内延长 2，两焊盘间净距 0.8。线皮应靠近焊点，不能将插针和导线塞进同一孔。
 
 ## 安装基准
 
@@ -48,10 +48,10 @@ ESP32 外廓按排针对齐：J1/J2 首脚 Y=10.16，末脚 Y=63.5；天线在�
 在本目录使用 KiCad 10、系统符号和封装库、Python pcbnew。以下命令检查现有设计并生成交互走线图。
 
 ```sh
-kicad-cli sch erc --exit-code-violations -o /tmp/carrier-erc.txt Fumo.kicad_sch
-kicad-cli sch export netlist --format kicadxml -o layout/n.xml Fumo.kicad_sch
+kicad-cli sch erc --exit-code-violations -o /tmp/carrier-erc.txt YB_Carrier_A.kicad_sch
+kicad-cli sch export netlist --format kicadxml -o layout/n.xml YB_Carrier_A.kicad_sch
 python3 check_power.py layout/n.xml
-kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o /tmp/carrier-drc.txt Fumo.kicad_pcb
+kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o /tmp/carrier-drc.txt YB_Carrier_A.kicad_pcb
 python3 layout/check_fit.py
 python3 layout/routes.py
 ```

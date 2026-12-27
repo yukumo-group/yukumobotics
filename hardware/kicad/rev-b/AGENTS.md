@@ -4,5 +4,5 @@
 
 ## 子目录
 
-- [Fumo.pretty](Fumo.pretty/AGENTS.md)　Rev.B 板级封装
+- [YB_Carrier_A.pretty](YB_Carrier_A.pretty/AGENTS.md)　Rev.B 板级封装
 - [layout](layout/AGENTS.md)　Rev.B 布线脚本

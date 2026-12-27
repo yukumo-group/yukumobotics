@@ -1,6 +1,6 @@
 # KiCad 工程
 
-先确认修订号。各版都叫 Fumo，须在目标版本目录打开工程、解析库表和执行命令。KiCad 10 的 Python 脚本需要能导入 pcbnew 的解释器。
+先确认修订号。各版都叫 YB_Carrier_A，须在目标版本目录打开工程、解析库表和执行命令。KiCad 10 的 Python 脚本需要能导入 pcbnew 的解释器。
 
 ## 检查现有设计
 
@@ -8,10 +8,10 @@
 
 ```sh
 out=$(mktemp -d)
-kicad-cli sch erc --exit-code-violations -o "$out/erc.txt" Fumo.kicad_sch
-kicad-cli sch export netlist --format kicadxml -o "$out/net.xml" Fumo.kicad_sch
+kicad-cli sch erc --exit-code-violations -o "$out/erc.txt" YB_Carrier_A.kicad_sch
+kicad-cli sch export netlist --format kicadxml -o "$out/net.xml" YB_Carrier_A.kicad_sch
 python3 check_power.py "$out/net.xml"
-kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o "$out/drc.txt" Fumo.kicad_pcb
+kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o "$out/drc.txt" YB_Carrier_A.kicad_pcb
 ```
 
 ## 重新生成

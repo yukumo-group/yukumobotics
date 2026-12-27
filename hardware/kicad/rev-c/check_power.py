@@ -105,13 +105,13 @@ def check(netlist):
     expected_footprints = {
         "J17": "Connector_PinHeader_2.00mm:PinHeader_1x06_P2.00mm_Vertical",
         "J18": "Connector_PinHeader_2.00mm:PinHeader_1x06_P2.00mm_Vertical",
-        "J20": "Fumo:PH_2P_LongPad",
-        "J13": "Fumo:XH_2P_LongPad",
+        "J20": "YB_Carrier_A:PH_2P_LongPad",
+        "J13": "YB_Carrier_A:XH_2P_LongPad",
         "J8": "Connector_JST:JST_XH_S2B-XH-A_1x02_P2.50mm_Horizontal",
-        "J3": "Fumo:MPR121_20x30",
+        "J3": "YB_Carrier_A:MPR121_20x30",
         "J4": "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical",
         "J5": "Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical",
-        "J6": "Fumo:PinSocket_2x03_P2.54mm_P8.00mm_Vertical",
+        "J6": "YB_Carrier_A:PinSocket_2x03_P2.54mm_P8.00mm_Vertical",
         "J7": "Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical",
         "J9": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
         "J10": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
@@ -130,7 +130,7 @@ def check(netlist):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python3 check_power.py Fumo.xml")
+        sys.exit("Usage: python3 check_power.py YB_Carrier_A.xml")
     errors = list(check(ET.parse(sys.argv[1])))
     if errors:
         sys.exit("\n".join(errors))
