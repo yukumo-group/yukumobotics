@@ -46,7 +46,7 @@ def main(tmp):
         jobs[f"rise{delta}"] = f"translate([0,0,lift(1,10,{delta})]) cube(1);"
     with ThreadPoolExecutor(4) as pool:
         tasks = {n: pool.submit(part,n,expr) for n,expr in jobs.items()}
-        for n in ("remote","base","carrier","pca","limit","neck","seat","tray","regulator","sides"):
+        for n in ("ports","loom","remote","base","carrier","pca","limit","neck","seat","tray","regulator","sides"):
             tasks[n] = pool.submit(assembly,n)
         solids = {n:task.result() for n,task in tasks.items()}
     ok = True
@@ -57,15 +57,18 @@ def main(tmp):
     for a, others in {
         "shell":"cheeks lid carrier pca limit sides main drives",
         "cheeks":"main drives neck sides",
+        "sides":"carrier pca",
         "main":"drives neck",
         "lid":"carrier sides", "flat":"remote sides",
         "seat":"tray regulator",
         "base":"tray regulator",
+        "loom":"shell main neck drives cheeks",
+        "ports":"shell lid cheeks sides",
     }.items():
         for b in others.split():
             test(a,b)
     for angle in (-30,0,18):
-        for b in ("main","neck","drives","cheeks"):
+        for b in ("main","neck","drives","cheeks","shell","sides"):
             test(f"ring{angle}", b)
     for delta in (-8,0,8):
         z = solids[f"rise{delta}"].bounding_box()[2]

@@ -29,9 +29,12 @@ function crank(p,seat_y)=let(dy=by-seat_y,dz=61.5-7.4,dx=boss-25-2*ball_out,
 function top_ball(p,a)=[boss-ball_out,by+slot_r*cos(a)-drop(p)*sin(a),61.5-slot_r*sin(a)-drop(p)*cos(a)];
 function low_ball(y)=[25+ball_out,y,7.4];
 module frame_main(){
-    // Preserve screw pitch. Only widen the four servo pockets.
+    // Preserve screw pitch, the neck nut traps and the rear clip.
     difference(){
         main_servo_bracket();
+        // One 12 x 8 rounded slot through the top web, centred at world (-9.3,12).
+        translate([0,43,0]) rotate([90,0,0]) linear_extrude(9)
+            hull() for(x=[27.2,37.2],z=[15,21]) translate([x,z]) circle(r=1);
         for(x=[16,67]) translate([x,27,4.3]) cube([servo_l+.6,servo_w+.4,9],center=true);
         for(x=[25.9,57.1]) translate([x,7.5,16]) cube([9.2,servo_w+.4,servo_l+.6],center=true);
     }

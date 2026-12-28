@@ -9,7 +9,7 @@ include <../backpack/stand_parts.scad>
 use <power_base.scad>
 include <pack_sizes.scad>
 use <../backpack/electronics_c.scad>
-view_mode = "electronics"; // [assembled,exploded,electronics,carrier,desktop,base]
+view_mode = "exploded"; // [assembled,exploded,electronics,carrier,desktop,base,wiring]
 show_access = false;
 second_deck = false;
 deck_length = 270;
@@ -33,8 +33,8 @@ $vpd = view_mode=="carrier" ? 235 : (view_mode=="exploded" ? 1160 : (view_mode==
 gap = view_mode=="exploded" ? 55 : 0;
 rear = 38;
 front = rear-seat_length;
-echo("Optional deck rear overrun incl. UBEC, excluding shoes (mm)",max(0,seat_length+72-rear-170));
-echo("PCA nominal depth allowance",case_board.y-30.5-1.6);
+echo("Optional deck rear overrun incl. UBEC, excluding shoes (mm)",max(0,seat_length+base_rear()-rear-170));
+echo("PCA solid clearance excluding wires through vent",case_board.y-30.5-1.6);
 
 module chassis(){
     block([-89,front-12,-6],[178,deck_length,6],"#354458");
@@ -57,19 +57,28 @@ module mechanism(){
     translate([-41.5,-6,86+upper_shift]) rotate([-90,0,0]) mirror([0,1,0])
         color("#d4e1e9") render(convexity=12) frame_main();
 }
+// Five adjacent 3-wire groups. End at the free space above the servos.
+module loom(){
+    for(i=[0:4],j=[0:2]){
+        p=servo_exit(i,j);
+        x=pack_origin.x+case_board.x+p.x;
+        z=board_top-p.y;
+        y=12+(i-2)*1.3;
+        bend=function(a) [x,y+5-5*sin(a),z-5+5*cos(a)];
+        jumper([x,board_y+p.z,z],bend(0),servo_color(j),.48);
+        for(a=[0:15:75]) jumper(bend(a),bend(a+15),servo_color(j),.48);
+        jumper(bend(90),[x,y,88.5],servo_color(j),.48);
+    }
+}
 module pack(){
+    if(!gap) loom();
     color("#29547a") cheeks();
-    translate(pack_origin) backpack_c(imu_on_board,show_lid,show_access,gap);
+    translate(pack_origin) backpack_c(imu_on_board,show_lid,show_access,gap) lid_art();
     sides();
 }
 module sides(){
-    translate([pack_origin.x,0,0]) for(d=[-1,1]) scale([d,1,1]) translate([case_width/2+11,board_y+gap*2+7,board_top-13])
-        rotate([0,90,0]){
-            block([-10,-10,0],[20,20,1.6],"#147968");
-            post([0,2,1.6],13,.2,"gold");
-            block([-8,-9,-11],[13,2.54,11],"#333333");
-        }
-    translate([pack_origin.x-case_width/2,board_y+gap*2+8,board_top-43]) rotate([0,-90,0]){
+    // External speaker only. Radar placement and spacer length are user-selected.
+    translate([pack_origin.x-case_width/2-3,pack_origin.y+speaker_y+gap*2,pack_origin.z+speaker_z]) rotate([0,-90,0]){
         block([-13.5,-13.5,0],[27,27,9],"#192531");
         post([0,0,9],26,3,"#364454");
         post([0,0,12],19,.5,"silver");
@@ -78,6 +87,12 @@ module sides(){
 // Solid envelopes exported independently by check_rev_c.py.
 module frame_envelope(){translate([-39,board_y-30.5,board_top-65]) cube([78,56.5,65]);}
 if(view_mode=="base"){color("#e7b77d") seat_c();power_tray();}
+else if(view_mode=="wiring"){
+    mechanism(); drives(); loom();
+    color("#4786a5",.32) shell();
+    translate(pack_origin) board_pose() pca_c();
+}
+else if(view_mode=="test_loom") loom();
 else if(view_mode=="test_arms") arm_pair(0,arm_angle);
 else if(view_mode=="test_seat") seat_c();
 else if(view_mode=="test_neck") translate([0,0,upper_shift]) neck_c();
@@ -88,6 +103,7 @@ else if(view_mode=="test_tray") power_payload();
 else if(view_mode=="test_base") power_base();
 else if(view_mode=="test_frame") frame_envelope();
 else if(view_mode=="test_remote") translate(pack_origin) board_pose() carrier_c(false,0,false);
+else if(view_mode=="test_ports") translate(pack_origin) board_pose() case_ports();
 else if(view_mode=="test_carrier") translate(pack_origin) board_pose() carrier_c(false,0,imu_on_board);
 else if(view_mode=="test_pca") translate(pack_origin) board_pose() pca_c();
 else if(view_mode=="test_limit") translate(pack_origin) board_pose() pca_limit();
@@ -95,7 +111,7 @@ else if(view_mode=="carrier") rotate([-90,0,0]) {
     carrier_c(show_access,0,imu_on_board); pca_c(show_access); servo_power();
 }
 else {
-    if(view_mode=="assembled" || view_mode=="exploded") chassis();
+    // if(view_mode=="assembled" || view_mode=="exploded") chassis();
     if(second_deck) color("#ff9141",.5) translate([-77,front,0.2]) cube([154,170,.6]);
     power_tray();
     translate([0,0,rise]) {mechanism();pack();}
