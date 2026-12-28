@@ -86,6 +86,13 @@ module frame_seat(caps=false){
                 translate([mid-25,0,24]) cube([25,2.4,2]);
                 at_leg() translate([-r-2,0,-6]) cube([2*r+4,2.4,12]);
             }
+            // Low forward contact pads. Keep the cuff behind the shoe.
+            if(toe_extension>0) at_leg() difference(){
+                hull() for(x=[-11,11],z=[4,7+toe_extension-3])
+                    along_y(0,2.4) translate([x,z]) circle(r=3);
+                if(toe_extension>=18) for(x=[-9,9])
+                    translate([x-1,-1,7+toe_extension-13]) cube([2,5,8]);
+            }
             at_leg() translate([0,r+4,-7]){
                 cuff_half(false);
                 if(caps) color("#ed9261") cuff_half(true);

@@ -18,7 +18,7 @@ module collar(w,d){
 linear_extrude(2){
     translate([35,1]) collar(neck_xy.x,neck_xy.y);
     // Right column, smallest first. Sizes are clear diameters.
-    for(pair=[[22,14],[30,47],[32,85],[35,126]])
+    for(pair=[[22,14],[sleeve_bore,47],[leg_bore,85],[35,126]])
         translate([94,pair.y]) difference(){
             circle(d=pair.x+4);
             circle(d=pair.x);
