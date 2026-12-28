@@ -62,13 +62,18 @@ module carrier_c(access=false,spread=0,imu=true){
     for(y=[37,58.3]) block([64,y,0],[5,.7,19],"#82cacf");
     }
     if(access) color("#ffae3b",.45){
-        translate([10,63.5,z+1]) cube([22,24,7]);
-        translate([74,27,0]) cube([18,9,8]);
-        translate([56,65,0]) cube([9,18,8]);
-        translate([42,65,-8]) cube([8,18,7]);
+        case_ports();
         for(p=[J9,J10,J11]) translate([p.x-2,p.y-2,-26]) cube([4,17,16.4]);
-        translate([38,-1.2,7]) cube([28,3.6,14]);
+
     }
+}
+// Approximate straight plug access, in PCB coordinates. Test at zero spread.
+module case_ports(){
+    translate([10,63.5,10]) cube([22,24,7]);
+    translate([74,27,0]) cube([18,9,8]);
+    translate([56,65,0]) cube([9,18,8]);
+    translate([42,65,-8]) cube([8,18,7]);
+    translate([38,-14,7]) cube([28,16.4,12]);
 }
 // Four independent ears keep the USB, XH and microphone clear.
 module frame_c(){
@@ -89,6 +94,9 @@ module frame_c(){
     }
 }
 // J5 at the lower short edge after a 180 deg turn. Positive local Z points into the chassis.
+function servo_color(j)=["#63372d","#df5230","#ffb235"][j];
+// End of each straight lead, in board coordinates.
+function servo_exit(i,j)=[body_PCA.x+16.65+2.54*j,body_PCA.y+11.7+i*2.54,-34.6];
 module pca_c(limit=false,spread=0){
     x=body_PCA.x; y=body_PCA.y;
     assert(abs(J5.x+6.35-x-12.5)<.001 && abs(J5.y-(y+61.5-pca_pin_inset))<.001);
@@ -108,13 +116,8 @@ module pca_c(limit=false,spread=0){
         for(i=[0:15],j=[0:2]) post([x+16.65+2.54*j,y+11.7+i*2.54,4.6],.65,5.8,"gold");
         for(i=[0:4]) let(v=y+11.7+i*2.54){
             block([x+15.4,v-1.24,4.6],[7.6,2.48,11],"#272c34");
-            // Fan out to separate lanes above the plugs. Wire path is schematic.
-            for(j=[0:2]) let(u=x+16.65+2.54*j,c=["#63372d","#df5230","#ffb235"][j],
-                    lane=x+19-i*3.7+j*1.1,h=17+j*1.05){
-                jumper([u,v,15.6],[lane,v-1,h],c,.48);
-                jumper([lane,v-1,h],[lane,v-3,h+.25],c,.48);
-                jumper([lane,v-3,h+.25],[lane,-12,h+.25],c,.48);
-            }
+            for(j=[0:2]) let(u=x+16.65+2.54*j)
+                jumper([u,v,15.6],[u,v,24],servo_color(j),.48);
         }
         if(limit) color("orange",.22) translate([x,y,-1.5]) cube([25,61.5,21.4]);
     }

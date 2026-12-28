@@ -9,7 +9,7 @@ module board_pose(gap=0){
 
 module backpack_c(imu=true,show_lid=true,access=false,gap=0){
     color("#4786a5",show_lid?1:.28) translate([0,gap,0]) case_shell();
-    if(show_lid) color("#9cd5dd") translate([0,gap*3,0]) case_lid(imu);
+    if(show_lid) color("#9cd5dd") translate([0,gap*3,0]) case_lid(imu) children();
     board_pose(gap){
         pca_c(access,gap);
         if(!gap) servo_power();
