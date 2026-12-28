@@ -62,6 +62,7 @@ def main(tmp):
         "lid":"carrier sides", "flat":"remote sides",
         "seat":"tray regulator",
         "base":"tray regulator",
+        "tray":"regulator",
         "loom":"shell main neck drives cheeks",
         "ports":"shell lid cheeks sides",
     }.items():

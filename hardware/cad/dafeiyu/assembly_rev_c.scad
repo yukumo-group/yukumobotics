@@ -9,7 +9,7 @@ include <../backpack/stand_parts.scad>
 use <power_base.scad>
 include <pack_sizes.scad>
 use <../backpack/electronics_c.scad>
-view_mode = "exploded"; // [assembled,exploded,electronics,carrier,desktop,base,wiring]
+view_mode = "assembled"; // [assembled,exploded,electronics,carrier,desktop,base,wiring]
 show_access = false;
 second_deck = false;
 deck_length = 270;
@@ -33,7 +33,7 @@ $vpd = view_mode=="carrier" ? 235 : (view_mode=="exploded" ? 1160 : (view_mode==
 gap = view_mode=="exploded" ? 55 : 0;
 rear = 38;
 front = rear-seat_length;
-echo("Optional deck rear overrun incl. UBEC, excluding shoes (mm)",max(0,seat_length+base_rear()-rear-170));
+echo("Optional deck rear overrun incl. battery tray, excluding shoes (mm)",max(0,seat_length+base_rear()-rear-170));
 echo("PCA solid clearance excluding wires through vent",case_board.y-30.5-1.6);
 
 module chassis(){
