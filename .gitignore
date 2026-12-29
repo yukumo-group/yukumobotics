@@ -43,6 +43,7 @@ target/
 
 # Local notebooks, order exports and workstation settings
 /.private/
+/tools/hiwonder_pi.local
 __pycache__/
 *.pyc
 .pio/

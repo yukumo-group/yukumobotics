@@ -1,0 +1,4 @@
+# Copy to tools/hiwonder_pi.local. Do not put passwords in git.
+PI_HOST=192.168.1.24
+PI_USER=dnv
+# PI_SSH_PASSWORD=
