@@ -73,6 +73,27 @@ void Tank::move(float vx, float omega)
   motor.set_speed(tank.motor_type, 2, 0, tank.rps_r);
 }
 
+void Tank::drive(float left_mm_s, float right_mm_s)
+{
+  tank.v_l = left_mm_s;
+  tank.v_r = right_mm_s;
+  tank.rps_l = linear_speed_to_rps(&tank, tank.v_l);
+  tank.rps_r = linear_speed_to_rps(&tank, tank.v_r);
+  motor.set_speed(tank.motor_type, 1, 0, tank.rps_l);
+  motor.set_speed(tank.motor_type, 2, 0, tank.rps_r);
+}
+
+void Tank::stop(void)
+{
+  tank.v_l = 0.0f;
+  tank.v_r = 0.0f;
+  tank.rps_l = 0.0f;
+  tank.rps_r = 0.0f;
+  /* 开环 PWM 置 0，避免闭环零速保持时电机啸叫。 */
+  motor.set_speed(tank.motor_type, 1, 1, 0.0f);
+  motor.set_speed(tank.motor_type, 2, 1, 0.0f);
+}
+
 void Tank::set_velocity_radius(float linear, float r,  bool insitu)
 {
   if(insitu){

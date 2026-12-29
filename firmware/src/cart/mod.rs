@@ -78,7 +78,7 @@ pub fn format_command(value: &serde_json::Value) -> Result<String, String> {
         .trim()
         .to_ascii_uppercase();
     match cmd.as_str() {
-        "PING" | "STOP" | "S" | "F" | "B" | "L" | "R" | "SCAN" | "PINS" => Ok(cmd),
+        "PING" | "STOP" | "S" | "HALT" | "F" | "B" | "L" | "R" | "SCAN" | "PINS" => Ok(cmd),
         "MOTOR" => {
             let left = json_i64(value, "left")?;
             let right = json_i64(value, "right")?;

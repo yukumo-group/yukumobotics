@@ -53,6 +53,8 @@ class Tank{
      *
      */
     void move(float vx, float omega);
+    void drive(float left_mm_s, float right_mm_s);
+    void stop(void);
     void set_velocity_radius(float linear, float r,  bool insitu);
     void set_offset(uint8_t mode, uint8_t wheel, float offset);
     float get_right_wheel_speed_result(void);
