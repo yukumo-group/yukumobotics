@@ -9,6 +9,20 @@ pub mod sg90;
 
 use yukumobotics_core::{Actuator, Command, ModuleDecl, ModuleRole, PromptTemplate};
 
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServoAxis {
+    #[serde(default)]
+    pub calibrated: bool,
+    pub channel: u8,
+    pub min_us: u32,
+    pub max_us: u32,
+    pub mid_us: u32,
+    pub name: String,
+    pub description: String,
+}
+
 pub const POSE: &str = "设置一个或多个舵机的当前姿态。需要摆姿势时调用。axes 里每项是轴名称和脉宽 µs。轴名必须是配置里的 unique 名称。";
 pub const ANIMATION: &str = "播放一段姿势动画。需要连续动作时调用。keyframes 每项包含时间 t_ms、轴名称 axis 和脉宽 us。t_ms 从动画开始计，单位毫秒。";
 

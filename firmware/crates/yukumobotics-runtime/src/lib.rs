@@ -33,3 +33,5 @@ pub use yukumobotics_core::{Command, Event, Trigger};
 pub(crate) mod tuning {
     include!(concat!(env!("OUT_DIR"), "/tuning.rs"));
 }
+
+pub mod settings;

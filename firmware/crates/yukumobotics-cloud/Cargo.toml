@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.100"
 
 [dependencies]
+yukumobotics-core = { path = "../yukumobotics-core" }
 esp-idf-svc = "0.54.2"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }

@@ -1734,6 +1734,7 @@ dependencies = [
  "serde_json",
  "yukumobotics-build",
  "yukumobotics-config",
+ "yukumobotics-core",
 ]
 
 [[package]]

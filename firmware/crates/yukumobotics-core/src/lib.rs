@@ -8,6 +8,7 @@ pub mod event;
 pub mod message;
 pub mod provider;
 pub mod schema;
+pub mod settings;
 pub mod sse;
 pub mod trigger;
 
