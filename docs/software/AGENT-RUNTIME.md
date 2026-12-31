@@ -13,7 +13,7 @@
 
 ## 工具注册与执行
 
-Function Calling 表达模型的调用意图。`yukumobotics-runtime` 的 `ToolRegistry` 向 `yukumobotics-tts` 要 `speak` 的 schema 和执行函数，向 `yukumobotics-output` 要 `set_led`、`pose`、`animation`。工具回合、流式 speak 入队和历史裁剪也在 runtime。系统提示由 runtime 拼接角色、当前 speak prompt、各工具 prompt 和已校准轴。出厂工具文本和 speak 补全提示由对应模块声明，网页和 NVS 仍可覆盖。
+Function Calling 表达模型的调用意图。`yukumobotics-runtime` 的 `ToolRegistry` 向 `yukumobotics-tts` 要 `speak` 的 schema 和执行函数，向 `yukumobotics-output` 要 `set_led`、`pose`、`animation`。工具回合、流式 speak 入队和历史裁剪也在 runtime。系统提示由 runtime 拼接角色、当前 speak prompt、各工具 prompt 和启动时配置的舵机轴。出厂工具文本和 speak 补全提示由对应模块声明，网页和 NVS 仍可覆盖。
 
 - 先注册本地 `set_led`，再接只读触摸和已校准的 `wave_hand`。模型只选动作名，输出端检查轴方向、中心、软限位与速度，拒绝原始 PWM。立即动作返回“已排队”或失败，实际完成另记事件。
 - 报时等只读查询做成固件本地工具，由本体直接请求公开 HTTP 接口。远端错误作为数据返回，不能扩大本地权限。对同一轮已执行的调用 ID 复用结果，超时后不自动重放动作。

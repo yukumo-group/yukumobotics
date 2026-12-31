@@ -1,12 +1,13 @@
 # ESP32-S3 固件
 
-在仓库的 `firmware/` 目录运行 Cargo。目标为 `xtensa-esp32s3-espidf`，ESP-IDF v5.3.3，使用 Rust std。准备 espup 安装的 esp 工具链、ldproxy、CMake、Ninja，以及烧录用的 espflash。
+在仓库的 `firmware/` 目录运行 Cargo。目标为 `xtensa-esp32s3-espidf`，ESP-IDF v5.3.3，使用 Rust std。准备 espup 安装的 esp 工具链、ldproxy、CMake、Ninja、Node.js 24 与 pnpm 12，以及烧录用的 espflash。首次构建及前端依赖变化后安装[网页依赖](../../apps/web/README.md)，Cargo 会自动构建并嵌入压缩资源。
 
 **构建前需要外部依赖。** [AquesTalk10 组件](../../firmware/components/aquestalk10/CMakeLists.txt)在配置阶段生成镜像。将 `AQTK10_DIR` 指向兼容的引擎目录，需包含 `port/src/decomp.c`、`port/src/wasm_api.c` 和[生成脚本](../../firmware/components/aquestalk10/gen_image_esp.py)所需数据。默认目录为仓库同级的 `aquestalk/engines/aquestalk10`。引擎和服务密钥不随仓库分发。
 
 ```sh
 source ~/export-esp.sh
 cp -n .env.example .env
+pnpm --dir ../apps/web install --frozen-lockfile
 cargo check --locked --bins
 rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /tmp/servo-tests
 /tmp/servo-tests
@@ -35,14 +36,14 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 
 ## 舵机校准
 
-**不要用 `pca9685_demo` 或 `combo_demo` 做装机校准。** 两者会同时扫动 CH0–5，不检查校准标志，并强制把 CH0–3 的范围设为 500–2800 µs。
+**不要用 `pca9685_demo` 或 `combo_demo` 做装机校准。** 两者会同时扫动 CH0–5，并强制把 CH0–3 的范围设为 500–2800 µs。
 
-主程序只使用启用 PCA9685 且已校准的轴。[硬件清单](../../firmware/hardware-components.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。默认均未校准。已有 NVS 配置可能覆盖默认值。PCA9685 启动后，主程序按每路 250 ms 把已校准轴依次写到配置中位并保持；未校准轴不输出。取消本轮仍关闭 PWM。
+**升级注意：启用 PCA9685 后，全部配置轴都可动作。** 旧版 NVS 的校准勾选不再生效。主程序启动时关闭 PWM，首次回中或动作指令按每路 250 ms 依次启用并保持，取消本轮仍关闭 PWM。[硬件清单](../../firmware/hardware-components.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。不需要的通道请从配置删除并重启。
 
 1. 先不接舵机，检查复位时 OE 高、PWM 关闭。拆下连杆，在限流工装上逐只确定中位与小范围行程。
-2. 在串口打印的局域网地址打开 `/config`，逐轴填写脉宽，确认通道、方向与机械余量，再勾选校准、保存并重启。主程序中一次只启用一根已确认的轴。
+2. 关闭配网热点，在 `/config` 的「舵机」中逐轴填写脉宽。保存后点「回中测试 · 90°」，确认后各轴按各自的 `mid_us` 回中并保持。90° 是中位标称值，不是角度测量。通道和限位变更需重启。一次只接一根舵机确认方向与机械余量。
 3. [软件检查](../../firmware/crates/yukumobotics-board/src/safety.rs)只要求最小值 < 中位 < 最大值，步进上限为每 20 ms 改变 80 µs。配置中的宽范围不能用作机械限位。装连杆后再收窄，手动检查全程。OE 无法切断舵机电源。
 
 ## 运行时
 
-[语音链路](../ARCHITECTURE.md)在板上采集、唤醒和合成。配置页可修改服务、音量、设备和轴参数。改 GPIO、设备开关与舵机后重启。启动与取消时检查 GPIO18 和 GPIO47，先在低音量下测试 Rev.C 的固定接地增益。
+[语音链路](../ARCHITECTURE.md)在板上采集、唤醒和合成。配置页可修改服务、音量、设备和轴参数。在「设置 → 网络配置」中开启配网热点，选择 Wi-Fi、填写密码并点「连接」。热点入口 `/setup` 也会直接打开此页。修改 GPIO、设备开关、端口与舵机配置后重启以使所有改动生效。启动与取消时检查 GPIO18 和 GPIO47，先在低音量下测试 Rev.C 的固定接地增益。

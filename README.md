@@ -12,4 +12,4 @@
 | 运行程序 | [固件构建与校准](docs/software/FIRMWARE.md) · [系统架构](docs/ARCHITECTURE.md) · [台架验证](docs/hardware/TESTS.md) |
 | 查阅设计依据 | [来源与许可](docs/SOURCES.md) · [设计取舍](docs/decisions/ADR.md) · [验证状态](docs/STATUS.md) |
 
-固件构建需要单独准备 AquesTalk10 引擎。机械总装可直接用 OpenSCAD 打开。首次插 USB 前断电拔掉 JP1，舵机保持断电。`pca9685_demo` 与 `combo_demo` 会绕过主程序的轴校准设置，勿带机构运行。小车按 [UNO 说明](firmware/cart/HiwonderCart/README.md) 使用整行命令；树莓派可用 USB 发送同一套命令，烧录走 `python3 tools/hiwonder_pi.py flash`。
+固件构建需要单独准备 AquesTalk10 引擎和[设备网页依赖](apps/web/README.md)。机械总装可直接用 OpenSCAD 打开。首次插 USB 前断电拔掉 JP1，舵机保持断电。启用 PCA9685 后，回中和动作指令可驱动所有配置轴，旧校准标记不再生效。`pca9685_demo` 与 `combo_demo` 会同时扫动多轴，勿带机构运行。小车按 [UNO 说明](firmware/cart/HiwonderCart/README.md) 使用整行命令；树莓派可用 USB 发送同一套命令，烧录走 `python3 tools/hiwonder_pi.py flash`。
