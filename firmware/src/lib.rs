@@ -21,5 +21,5 @@ pub fn startup() {
 fn main() {
     startup();
     yukumobotics_board::safety::tests::run();
-    println!("Rev.A safety checks passed");
+    println!("Rev.C safety checks passed");
 }

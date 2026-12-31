@@ -22,7 +22,7 @@ static STATE: OnceLock<Mutex<AppConfig>> = OnceLock::new();
 
 pub fn init(nvs: Option<esp_idf_svc::nvs::EspDefaultNvsPartition>) {
     let mut cfg = AppConfig::defaults();
-    validate::check(&cfg).expect("unsafe or invalid compiled Rev.A defaults");
+    validate::check(&cfg).expect("unsafe or invalid compiled Rev.C defaults");
     if let Some(partition) = nvs {
         let store = Store::new(partition, "runtime", "cfg", SCHEMA);
         match store.load() {

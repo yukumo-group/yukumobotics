@@ -57,7 +57,7 @@ fn main() {
     config::runtime::init(Some(nvs.clone()));
     secrets::init(Some(nvs.clone()));
     config::publish_provider_keys();
-    // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
+    // Rev.C takes regulated 5 V only. GPIO1 has no battery divider.
     let live = config::snapshot();
     let (_gpio1, mut claimed) = pins::claim(p.pins, &live.pins, &live.devices);
     let led = bringup::start_led(claimed.take("led"));

@@ -165,7 +165,7 @@ play_prio = 6
 drain_timeout_ms = 300000
 # 软件播放队列排空后继续等待的时间，单位 ms。用来等功放 DMA 尾音播完。
 dma_drain_ms = 260
-# AquesTalk10 合成音量，Rev.A 限 0–100。所有播放路径另有 PCM 幅度上限。
+# AquesTalk10 合成音量，Rev.C 限 0–100。所有播放路径另有 PCM 幅度上限。
 vol = 100
 # 每句合成音频后面追加的静音，单位 ms。用来隔开相邻句子。
 sentence_pause_ms = 200
