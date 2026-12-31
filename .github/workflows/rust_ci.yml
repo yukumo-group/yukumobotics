@@ -33,6 +33,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - name: Prepare embedded web app
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile && pnpm test
       - name: Setup Rust
         uses: esp-rs/xtensa-toolchain@v1.5
         with:

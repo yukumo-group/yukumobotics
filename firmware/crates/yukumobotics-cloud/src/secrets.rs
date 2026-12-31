@@ -24,11 +24,8 @@ pub struct Secrets {
     pub aqtk10_dev_key: String,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SecretsForm {
-    pub wifi_ssid: String,
-    #[serde(default)]
-    pub wifi_pass: String,
     #[serde(default)]
     pub voice_api_key: String,
     #[serde(default)]
@@ -48,27 +45,8 @@ impl Secrets {
         }
     }
 
-    pub fn public_form(&self) -> SecretsForm {
-        SecretsForm {
-            wifi_ssid: self.wifi_ssid.clone(),
-            wifi_pass: String::new(),
-            voice_api_key: String::new(),
-            deepseek_api_key: String::new(),
-            aqtk10_dev_key: String::new(),
-        }
-    }
-
     pub fn merge_form(&self, form: &SecretsForm) -> Result<Self, String> {
         let mut next = self.clone();
-        let ssid = form.wifi_ssid.trim();
-        if ssid.is_empty() {
-            return Err("WIFI_SSID empty".into());
-        }
-        if ssid.len() > 32 {
-            return Err("WIFI_SSID longer than 32 bytes".into());
-        }
-        next.wifi_ssid = ssid.to_string();
-        merge_secret(&mut next.wifi_pass, &form.wifi_pass, 64, "WIFI_PASS")?;
         merge_secret(
             &mut next.voice_api_key,
             &form.voice_api_key,
@@ -94,10 +72,6 @@ impl Secrets {
             return Err("DEEPSEEK_API_KEY empty".into());
         }
         Ok(next)
-    }
-
-    pub fn wifi_changed(&self, next: &Self) -> bool {
-        self.wifi_ssid != next.wifi_ssid || self.wifi_pass != next.wifi_pass
     }
 }
 

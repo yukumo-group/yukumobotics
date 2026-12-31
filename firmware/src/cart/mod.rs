@@ -1,14 +1,12 @@
-//! 履带车 BLE 链路和局域网主页面。
+//! 履带车 BLE 链路和局域网 API。
 
 mod ble;
-mod page;
 mod web;
 
 use std::sync::{Mutex, OnceLock};
 
 use serde::Serialize;
 
-pub use page::PAGE as CART_PAGE;
 pub use web::attach;
 
 static STATUS: OnceLock<Mutex<CartStatus>> = OnceLock::new();

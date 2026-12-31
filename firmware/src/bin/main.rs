@@ -102,7 +102,10 @@ fn main() {
             halt_core(&led, &format!("SoftAP: {err}"));
         }
     }
-    if let Err(err) = config::start_web() {
+    // 配网需要先启动 HTTP 服务，舵机在可选外设初始化后才可用。
+    static SERVO: std::sync::OnceLock<yukumobotics_output::ServoHandle> =
+        std::sync::OnceLock::new();
+    if let Err(err) = config::start_web(&SERVO) {
         warn!("config web: {err}");
     }
     if !sta_ready {
@@ -135,6 +138,7 @@ fn main() {
 
     self_check();
     let hw = bringup::start_optional(claimed, p.i2s0, p.i2s1, p.i2c0, p.i2c1, led);
+    let _ = SERVO.set(hw.servo.clone());
     let speech = hw.speech.clone();
     let dialog_busy = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut pipeline = yukumobotics_runtime::Pipeline::new();

@@ -40,20 +40,48 @@ fn main() {
         "AQTK10_DEV_KEY",
     ]);
     embuild::espidf::sysenv::output();
-    emit_nimble_gatt_client_cfg();
+    let cart = emit_nimble_gatt_client_cfg();
+    build_web(&dest, cart);
+}
+
+fn build_web(dest: &std::path::Path, cart: bool) {
+    for path in [
+        "src",
+        "index.html",
+        "vite.config.ts",
+        "tsconfig.json",
+        "test",
+        "package.json",
+        "pnpm-lock.yaml",
+    ] {
+        println!("cargo:rerun-if-changed=../apps/web/{path}");
+    }
+    let status = std::process::Command::new("pnpm")
+        .current_dir("../apps/web")
+        .env("YUKUMO_CART", if cart { "1" } else { "0" })
+        .args(["run", "build", "--outDir"])
+        .arg(dest.join("web"))
+        .arg("--emptyOutDir")
+        .status()
+        .expect("构建网页需要 Node.js 和 pnpm");
+    assert!(
+        status.success(),
+        "网页构建失败，请先在 apps/web 运行 pnpm install --frozen-lockfile"
+    );
 }
 
 /// ESP-IDF 5.3 的 NimBLE 在打开 Central 后就会编译 GATT client，但不再导出
 /// `CONFIG_BT_NIMBLE_GATT_CLIENT`。`esp-idf-svc` 0.54 仍用这个 cfg 打开客户端 API。
-fn emit_nimble_gatt_client_cfg() {
+fn emit_nimble_gatt_client_cfg() -> bool {
     let defaults = fs::read_to_string("sdkconfig.defaults").unwrap_or_default();
-    if defaults
+    let enabled = defaults
         .lines()
-        .any(|line| line.trim() == "CONFIG_BT_NIMBLE_ENABLED=y")
-    {
+        .any(|line| line.trim() == "CONFIG_BT_NIMBLE_ENABLED=y");
+    if enabled {
         println!("cargo:rustc-cfg=esp_idf_bt_nimble_gatt_client");
         println!("cargo:rustc-check-cfg=cfg(esp_idf_bt_nimble_gatt_client)");
     }
+    enabled
 }
 
 fn component_newer_than_sdkconfig(component_files: &[&str]) -> bool {
