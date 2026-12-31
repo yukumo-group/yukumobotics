@@ -1,0 +1,6 @@
+title = "WS2812"
+device = "ws2812"
+disabled = "状态灯"
+pins = [
+  { key = "led", title = "LED", hint = "板载 WS2812 数据脚。" },
+]

@@ -1,0 +1,7 @@
+title = "共享 I²C"
+shared_i2c = true
+pins = [
+  { key = "i2c_sda", title = "I2C SDA", hint = "I2C 数据线，MPU6050 / MPR121 / PCA9685 共用。" },
+  { key = "i2c_scl", title = "I2C SCL", hint = "I2C 时钟线，MPU6050 / MPR121 / PCA9685 共用。" },
+  { key = "i2c_baud_khz", title = "I2C 速率", hint = "I2C 速率，单位 kHz。当前板级实验用 50。", kind = "rate" },
+]

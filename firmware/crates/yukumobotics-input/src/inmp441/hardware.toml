@@ -1,0 +1,8 @@
+title = "INMP441"
+device = "inmp441"
+disabled = "唤醒、录音和识别"
+pins = [
+  { key = "inmp441_sck", title = "INMP441 SCK", hint = "INMP441 I2S 位时钟。" },
+  { key = "inmp441_ws", title = "INMP441 WS", hint = "INMP441 I2S 左右声道时钟。" },
+  { key = "inmp441_sd", title = "INMP441 SD", hint = "INMP441 I2S 数据输出。" },
+]

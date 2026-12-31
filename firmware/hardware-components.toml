@@ -1,0 +1,135 @@
+# 本机硬件清单。每项选择组件并给出板级接线，设备开关在此设置出厂值。
+startup_pins = ["pca9685_oe", "max98357a_sd"]
+
+[[component]]
+declaration = "crates/yukumobotics-board/src/hardware.toml"
+pins = { i2c_sda = 5, i2c_scl = 4, i2c_baud_khz = 50 }
+
+[[component]]
+declaration = "crates/yukumobotics-output/src/led/hardware.toml"
+enabled = true
+module = "yukumobotics_output::led::DECL"
+pins = { led = 48 }
+
+[[component]]
+declaration = "crates/yukumobotics-input/src/boot/hardware.toml"
+enabled = true
+module = "yukumobotics_input::boot_trigger::DECL"
+pins = { boot = 0 }
+
+[[component]]
+declaration = "crates/yukumobotics-input/src/inmp441/hardware.toml"
+enabled = true
+module = "yukumobotics_input::wake_mic::DECL"
+pins = { inmp441_sck = 15, inmp441_ws = 16, inmp441_sd = 17 }
+
+[[component]]
+declaration = "crates/yukumobotics-output/src/amp/hardware.toml"
+enabled = true
+module = "yukumobotics_output::speech::DECL"
+pins = { max98357a_bclk = 6, max98357a_lrc = 7, max98357a_din = 8, max98357a_sd = 47 }
+
+[[component]]
+declaration = "crates/yukumobotics-output/src/servo/hardware.toml"
+enabled = true
+module = "yukumobotics_output::servo::DECL"
+pins = { pca9685_oe = 18 }
+
+[[component]]
+declaration = "crates/yukumobotics-input/src/mpr121/hardware.toml"
+enabled = true
+module = "yukumobotics_input::mpr121_trigger::DECL"
+pins = { mpr121_irq = 9 }
+
+[[component]]
+declaration = "crates/yukumobotics-input/src/mpu6050/hardware.toml"
+enabled = true
+pins = { mpu6050_int = 10 }
+
+[[component]]
+declaration = "crates/yukumobotics-input/src/ld017/hardware.toml"
+enabled = true
+module = "yukumobotics_input::ld017_trigger::DECL"
+pins = { ld017_a_out = 11, ld017_b_out = 14, ld017_b_sda = 13, ld017_b_scl = 12 }
+
+[[component]]
+declaration = "crates/yukumobotics-input/src/battery/hardware.toml"
+pins = { battery_voltage = 1 }
+
+# 轴名和通道是候选映射。默认全部禁用，必须逐轴确认机械限位并在 Web 勾选校准。
+# CH0–3 默认 500 / 1500 / 2800 µs。CH4 仍用 1400 / 1500 / 1600。修改后重启生效。
+
+# 左臂。样例里的 armL，PCA9685 CH0。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 0
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1500
+# 给模型看的唯一轴名。
+name = "armL"
+# 轴说明，给模型和网页看。
+description = "左臂"
+
+# 左弹跳。样例里的 bounceL，PCA9685 CH1。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 1
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1500
+# 给模型看的唯一轴名。
+name = "bounceL"
+# 轴说明，给模型和网页看。
+description = "左弹跳"
+
+# 右臂。样例里的 armR，方向与左侧相反，PCA9685 CH2。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 2
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1500
+# 给模型看的唯一轴名。
+name = "armR"
+# 轴说明，给模型和网页看。
+description = "右臂，运动方向与左臂相反"
+
+# 右弹跳。样例里的 bounceR，方向与左侧相反，PCA9685 CH3。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 3
+# 最小脉宽，单位 µs。
+min_us = 500
+# 最大脉宽，单位 µs。
+max_us = 2800
+# 中间脉宽，单位 µs。
+mid_us = 1500
+# 给模型看的唯一轴名。
+name = "bounceR"
+# 轴说明，给模型和网页看。
+description = "右弹跳，运动方向与左弹跳相反"
+
+# 第五路暂留给 MG90S，实际机械轴和通道待核实。
+[[servo]]
+# PCA9685 通道，0 到 15。
+channel = 4
+# 最小脉宽，单位 µs。
+min_us = 1400
+# 最大脉宽，单位 µs。
+max_us = 1600
+# 中间脉宽，单位 µs。
+mid_us = 1500
+# 给模型看的唯一轴名。
+name = "aux"
+# 轴说明，给模型和网页看。
+description = "第五轴（待确认）"

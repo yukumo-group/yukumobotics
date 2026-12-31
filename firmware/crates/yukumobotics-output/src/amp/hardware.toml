@@ -1,0 +1,14 @@
+title = "MAX98357A"
+device = "max98357a"
+disabled = "播报"
+pins = [
+  { key = "max98357a_bclk", title = "MAX98357A BCLK", hint = "MAX98357A I2S 位时钟。" },
+  { key = "max98357a_lrc", title = "MAX98357A LRC", hint = "MAX98357A I2S 左右声道时钟。" },
+  { key = "max98357a_din", title = "MAX98357A DIN", hint = "MAX98357A I2S 数据输入。" },
+  { key = "max98357a_sd", title = "MAX98357A SD", hint = "经 U3 控制 SD。低电平关断。" },
+]
+
+[[settings]]
+path = "speech.dma_drain_ms"
+title = "功放尾音等待（ms）"
+hint = "队列排空后继续等待功放尾音的时间，单位 ms。"

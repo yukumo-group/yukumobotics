@@ -1,0 +1,10 @@
+title = "电池检测"
+pins = [
+  { key = "battery_voltage", title = "ADC", hint = "固定 GPIO1。", fixed = 1, typed = true },
+]
+
+[[settings]]
+path = "battery_trim_permille"
+title = "电压微调（‰）"
+hint = "电压校准系数，范围 900–1100。"
+integer = { default = 1000, min = 900, max = 1100 }

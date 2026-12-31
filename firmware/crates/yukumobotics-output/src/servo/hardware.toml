@@ -1,0 +1,7 @@
+title = "PCA9685"
+device = "pca9685"
+disabled = "pose 和 animation"
+uses_i2c = true
+pins = [
+  { key = "pca9685_oe", title = "PCA9685 OE", hint = "高电平关闭 PWM，舵机 V+ 仍有电。" },
+]

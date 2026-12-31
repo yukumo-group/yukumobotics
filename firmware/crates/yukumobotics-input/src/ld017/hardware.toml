@@ -1,0 +1,15 @@
+title = "LD017"
+device = "ld017"
+disabled = "雷达反馈"
+uses_i2c = true
+pins = [
+  { key = "ld017_a_out", title = "LD017 A OUT", hint = "雷达 A 感应输出。高电平表示有移动。" },
+  { key = "ld017_b_out", title = "LD017 B OUT", hint = "雷达 B 感应输出。高电平表示有移动。" },
+  { key = "ld017_b_sda", title = "LD017 B SDA", hint = "雷达 B 独立 I2C 数据线。" },
+  { key = "ld017_b_scl", title = "LD017 B SCL", hint = "雷达 B 独立 I2C 时钟线。" },
+]
+
+[[settings]]
+path = "feedback.radar"
+title = "雷达反馈颜色"
+hint = "雷达反馈颜色，RGB，逗号分隔。"

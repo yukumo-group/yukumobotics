@@ -1,0 +1,11 @@
+title = "BOOT"
+device = "boot"
+disabled = "BOOT 取消本轮"
+pins = [
+  { key = "boot", allow_gpio0 = true, title = "BOOT", hint = "取消键。低电平按下。" },
+]
+
+[[settings]]
+path = "agent.boot_debounce_ms"
+title = "按键消抖（ms）"
+hint = "BOOT 键消抖时间，单位 ms。按下后先停播再取消本轮。"

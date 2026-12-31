@@ -1,0 +1,12 @@
+title = "MPR121"
+device = "mpr121"
+disabled = "触摸反馈"
+uses_i2c = true
+pins = [
+  { key = "mpr121_irq", title = "MPR121 IRQ", hint = "MPR121 触摸中断脚。主程序用它等待触摸变化。" },
+]
+
+[[settings]]
+path = "feedback.touch"
+title = "触摸反馈颜色"
+hint = "触摸反馈颜色，RGB，逗号分隔。"
