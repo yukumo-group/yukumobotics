@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yukumo 配网</title>
+<style>
+html, body { background: #fff; color: #111; }
+body { font-family: sans-serif; margin: 16px auto; max-width: 520px; }
+h1 { font-size: 1.3rem; }
+.note { color: #555; font-size: 13px; line-height: 1.45; }
+label { display: block; margin: 12px 0; }
+input, select, button { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #bbb; background: #f4f4f4; color: #111; font: inherit; }
+button { margin-top: 8px; cursor: pointer; }
+#status { margin-top: 12px; white-space: pre-wrap; }
+#status a { color: #0645ad; }
+.ok { color: #0a5; }
+.err { color: #a30; }
+</style>
+</head>
+<body>
+<h1>连接家庭 Wi-Fi</h1>
+<p class="note">这台设备只能连 2.4 GHz。选好网络并提交后，请留在本页等待结果。成功后会出现局域网链接，页面会尝试自动跳转。若没有跳过去，请让手机回到家庭 Wi-Fi，再点链接。</p>
+<label>附近网络
+<select id="ssid"></select>
+</label>
+<label>或手填 SSID
+<input id="ssidManual" maxlength="32" autocomplete="off">
+</label>
+<label>密码
+<input id="pass" type="password" maxlength="64" autocomplete="off">
+</label>
+<button id="scan" type="button">重新扫描</button>
+<button id="join" type="button">连接</button>
+<p id="status">正在读取状态…</p>
+<script>
+const statusEl = document.getElementById('status');
+const ssidEl = document.getElementById('ssid');
+let jumping = false;
+function chosenSsid() {
+  const typed = document.getElementById('ssidManual').value.trim();
+  return typed || ssidEl.value;
+}
+function lanUrl(host) {
+  if (!host) return '';
+  if (/^[a-z0-9.-]+$/i.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    return 'http://' + host + '/';
+  }
+  return '';
+}
+function addLink(url, label) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.textContent = label || url;
+  statusEl.appendChild(a);
+}
+function tryJump(url) {
+  if (!url) return;
+  window.location.href = url;
+}
+function showSuccess(data) {
+  const local = lanUrl(data.local_name);
+  const byIp = lanUrl(data.ip);
+  statusEl.className = 'ok';
+  statusEl.textContent = '配网成功。请让手机回到家庭 Wi-Fi，然后打开：\n';
+  if (local) addLink(local);
+  if (byIp) {
+    statusEl.appendChild(document.createTextNode('\n如果打不开，改用 '));
+    addLink(byIp);
+  }
+  statusEl.appendChild(document.createTextNode('\n正在尝试自动跳转…'));
+  if (!jumping) {
+    jumping = true;
+    fetch('/api/wifi/provision/done', { method: 'POST' }).catch(() => {});
+    setTimeout(() => tryJump(byIp || local), 2000);
+    setTimeout(() => tryJump(local || byIp), 6000);
+    setTimeout(() => tryJump(byIp || local), 10000);
+  }
+}
+async function scan() {
+  statusEl.className = '';
+  statusEl.textContent = '正在扫描 2.4 GHz 网络…';
+  const res = await fetch('/api/wifi/scan');
+  if (!res.ok) throw new Error(await res.text());
+  const list = await res.json();
+  ssidEl.innerHTML = '';
+  for (const ap of list) {
+    const opt = document.createElement('option');
+    opt.value = ap.ssid;
+    opt.textContent = ap.ssid + '  ' + ap.rssi + ' dBm' + (ap.open ? '  开放' : '');
+    ssidEl.appendChild(opt);
+  }
+  statusEl.textContent = list.length ? '请选择家庭 Wi-Fi 并输入密码。' : '没有扫到网络，可手填 SSID。';
+}
+function render(data) {
+  if (data.phase === 'connecting') {
+    statusEl.className = '';
+    statusEl.textContent = '正在连接 ' + (data.sta_ssid || '') + ' …';
+    return;
+  }
+  if (data.phase === 'failed') {
+    statusEl.className = 'err';
+    statusEl.textContent = '连接失败：' + (data.error || '请检查密码后重试');
+    return;
+  }
+  if (data.provisioned && data.ip) {
+    showSuccess(data);
+    return;
+  }
+  if (data.ip && !data.portal) {
+    showSuccess(data);
+    return;
+  }
+  statusEl.className = '';
+  statusEl.textContent = '热点 ' + data.ap_ssid + ' 已开启。提交家庭 Wi-Fi 后，设备会返回局域网地址。';
+}
+async function poll() {
+  try {
+    const res = await fetch('/api/wifi/status');
+    if (res.ok) render(await res.json());
+  } catch (err) {}
+}
+document.getElementById('scan').onclick = () => scan().catch(err => {
+  statusEl.className = 'err';
+  statusEl.textContent = '扫描失败：' + err.message;
+});
+document.getElementById('join').onclick = async () => {
+  const ssid = chosenSsid();
+  if (!ssid) {
+    statusEl.className = 'err';
+    statusEl.textContent = '请选择或填写 SSID';
+    return;
+  }
+  jumping = false;
+  statusEl.className = '';
+  statusEl.textContent = '正在提交…';
+  const res = await fetch('/api/wifi/provision', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ ssid, pass: document.getElementById('pass').value })
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    statusEl.className = 'err';
+    statusEl.textContent = text;
+  }
+};
+scan().catch(() => {});
+poll();
+setInterval(poll, 1000);
+</script>
+</body>
+</html>

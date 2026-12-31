@@ -7,11 +7,15 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use esp_idf_svc::eventloop::{EspSystemEventLoop, Wait};
-use esp_idf_svc::netif::IpEvent;
+use esp_idf_svc::hal::modem::WifiModemPeripheral;
+use esp_idf_svc::ipv4::{
+    Configuration as IpConfiguration, Ipv4Addr, Mask, RouterConfiguration, Subnet,
+};
+use esp_idf_svc::netif::{EspNetif, IpEvent, NetifConfiguration, NetifStack};
 use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::wifi::{
-    AuthMethod, BlockingWifi, ClientConfiguration, Configuration, EspWifi, PowerSaveMode,
-    ScanMethod, WifiEvent,
+    AccessPointConfiguration, AuthMethod, BlockingWifi, ClientConfiguration, Configuration,
+    EspWifi, PowerSaveMode, ScanMethod, WifiDriver, WifiEvent,
 };
 use log::{info, warn};
 
@@ -31,6 +35,34 @@ fn cached_timeout() -> Duration {
 }
 const DHCP_TIMEOUT: Duration = Duration::from_secs(15);
 const STARTUP_ATTEMPTS: u32 = 8;
+pub(crate) const AP_ADDR: Ipv4Addr = Ipv4Addr::new(192, 168, 4, 1);
+
+pub fn create(
+    modem: impl WifiModemPeripheral + 'static,
+    sys_loop: EspSystemEventLoop,
+    nvs: EspDefaultNvsPartition,
+) -> Result<BlockingWifi<EspWifi<'static>>, String> {
+    let driver = WifiDriver::new(modem, sys_loop.clone(), Some(nvs))
+        .map_err(|err| format!("wifi driver: {err}"))?;
+    let sta = EspNetif::new(NetifStack::Sta).map_err(|err| format!("sta netif: {err}"))?;
+    let ap = EspNetif::new_with_conf(&ap_netif()).map_err(|err| format!("ap netif: {err}"))?;
+    let wifi = EspWifi::wrap_all(driver, sta, ap).map_err(|err| format!("wifi netif: {err}"))?;
+    BlockingWifi::wrap(wifi, sys_loop).map_err(|err| format!("wifi wrap: {err}"))
+}
+
+fn ap_netif() -> NetifConfiguration {
+    let mut conf = NetifConfiguration::wifi_default_router();
+    conf.ip_configuration = Some(IpConfiguration::Router(RouterConfiguration {
+        subnet: Subnet {
+            gateway: AP_ADDR,
+            mask: Mask(24),
+        },
+        dhcp_enabled: true,
+        dns: Some(AP_ADDR),
+        secondary_dns: None,
+    }));
+    conf
+}
 
 pub fn connect_wifi(
     wifi: &mut BlockingWifi<EspWifi<'static>>,
@@ -131,9 +163,30 @@ pub(crate) fn apply_config(
     wifi: &mut BlockingWifi<EspWifi<'static>>,
     channel: Option<u8>,
 ) -> Result<(), String> {
+    apply_mode(wifi, channel, false)
+}
+
+pub(crate) fn apply_mode(
+    wifi: &mut BlockingWifi<EspWifi<'static>>,
+    channel: Option<u8>,
+    softap: bool,
+) -> Result<(), String> {
+    let client = client_config(channel)?;
+    let configuration = if softap {
+        Configuration::Mixed(client, ap_config(channel.unwrap_or(1))?)
+    } else if secrets::wifi_ssid().is_empty() {
+        Configuration::AccessPoint(ap_config(1)?)
+    } else {
+        Configuration::Client(client)
+    };
+    wifi.set_configuration(&configuration)
+        .map_err(|err| format!("wifi set_configuration: {err}"))
+}
+
+fn client_config(channel: Option<u8>) -> Result<ClientConfiguration, String> {
     let ssid = secrets::wifi_ssid();
     let pass = secrets::wifi_pass();
-    let configuration = Configuration::Client(ClientConfiguration {
+    Ok(ClientConfiguration {
         ssid: ssid
             .as_str()
             .try_into()
@@ -150,9 +203,25 @@ pub(crate) fn apply_config(
         channel,
         scan_method: ScanMethod::FastScan,
         ..Default::default()
-    });
-    wifi.set_configuration(&configuration)
-        .map_err(|err| format!("wifi set_configuration: {err}"))
+    })
+}
+
+fn ap_config(channel: u8) -> Result<AccessPointConfiguration, String> {
+    let id = crate::identity::get();
+    Ok(AccessPointConfiguration {
+        ssid: id
+            .ap_ssid
+            .as_str()
+            .try_into()
+            .map_err(|_| "SoftAP SSID too long".to_string())?,
+        password: ""
+            .try_into()
+            .map_err(|_| "SoftAP password too long".to_string())?,
+        auth_method: AuthMethod::None,
+        channel,
+        max_connections: 4,
+        ..Default::default()
+    })
 }
 
 fn remember_ap(wifi: &BlockingWifi<EspWifi<'static>>, cache: &mut ApCache) {

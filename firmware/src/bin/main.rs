@@ -3,7 +3,7 @@
 //!
 //! INMP441 (I2S0): VDD=3V3, GND/L/R=GND, SCK=GPIO15, WS=GPIO16, SD=GPIO17。
 //! MAX98357A (I2S1): VIN=AMP_VDD, GND 共地, GAIN=NC, SD 经 U3/R12 接 GPIO47, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
-//! 板载 RGB: GPIO48。启动时蓝色呼吸，就绪后暗白光，听音绿光快呼吸。可选硬件失败改黄灯。
+//! 板载 RGB: GPIO48。启动时蓝色呼吸，配网时蓝灯闪烁，就绪后暗白光，听音绿光快呼吸。可选硬件失败改黄灯。
 //! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后可在局域网 /config 改。连上 Wi-Fi 后 / 是小车主页面。
 
 use std::thread;
@@ -13,13 +13,12 @@ use esp_idf_svc::eventloop::EspSystemEventLoop;
 use esp_idf_svc::hal::peripherals::Peripherals;
 use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::sys::{MALLOC_CAP_SPIRAM, heap_caps_get_total_size};
-use esp_idf_svc::wifi::{BlockingWifi, EspWifi};
 use log::{error, info, warn};
 use yukumobotics::board::bringup::{self, halt_core, mark_degraded};
 use yukumobotics::board::pins;
 use yukumobotics::config;
 use yukumobotics_cloud::secrets::{self};
-use yukumobotics_cloud::wifi::connect_wifi;
+use yukumobotics_cloud::wifi::{self, connect_wifi};
 use yukumobotics_input::WakeEngine;
 use yukumobotics_input::boot;
 use yukumobotics_input::record::{MAX_SAMPLES, PsramPcmBuffer};
@@ -69,6 +68,7 @@ fn main() {
         led_cfg.breathe_max,
         led_cfg.breathe_step_ms,
     );
+    spawn_portal_led(led.clone());
 
     let psram_total = unsafe { heap_caps_get_total_size(MALLOC_CAP_SPIRAM) };
     info!("Detected PSRAM: {} bytes", psram_total);
@@ -78,38 +78,59 @@ fn main() {
             "PSRAM unavailable; check board/module and sdkconfig.defaults PSRAM mode",
         );
     }
-    if let Err(err) = secrets::require_runtime_secrets() {
-        halt_core(&led, &err);
+    if let Some(err) = secrets::missing_voice_secrets() {
+        warn!("{err}; dialog stays offline until keys are saved");
     }
 
     let (wifi_modem, bt_modem) = p.modem.split();
-    let mut wifi = match EspWifi::new(wifi_modem, sys_loop.clone(), Some(nvs.clone()))
-        .and_then(|wifi| BlockingWifi::wrap(wifi, sys_loop.clone()))
-    {
+    let mut wifi = match wifi::create(wifi_modem, sys_loop.clone(), nvs.clone()) {
         Ok(wifi) => wifi,
         Err(err) => halt_core(&led, &format!("Wi-Fi driver: {err}")),
     };
-    if let Err(err) = connect_wifi(&mut wifi, nvs, &sys_loop) {
-        halt_core(&led, &err);
+    let mut sta_ready = false;
+    if secrets::wifi_ready() {
+        match connect_wifi(&mut wifi, nvs, &sys_loop) {
+            Ok(()) => sta_ready = true,
+            Err(err) => warn!("Wi-Fi STA: {err}; starting SoftAP provisioning"),
+        }
+    } else {
+        info!("Wi-Fi credentials missing; starting SoftAP provisioning");
     }
-    let ip_info = match wifi.wifi().sta_netif().get_ip_info() {
-        Ok(info) => info,
-        Err(err) => halt_core(&led, &format!("Wi-Fi DHCP: {err}")),
-    };
-    info!("Wi-Fi ready, DHCP: {ip_info:?}");
     yukumobotics_cloud::wifi_switch::hold(wifi, sys_loop.clone());
+    if !sta_ready {
+        if let Err(err) = yukumobotics_cloud::provision::start_portal() {
+            halt_core(&led, &format!("SoftAP: {err}"));
+        }
+    }
+    if let Err(err) = config::start_web() {
+        warn!("config web: {err}");
+    }
+    if !sta_ready {
+        info!("Waiting for provisioning; join the SoftAP shown above");
+        while yukumobotics_cloud::wifi_switch::sta_ip().is_none() {
+            thread::sleep(Duration::from_millis(300));
+        }
+    }
+    let ip = yukumobotics_cloud::wifi_switch::sta_ip().unwrap_or_else(|| "0.0.0.0".into());
+    if let Ok(parsed) = ip.parse() {
+        if let Err(err) = yukumobotics_cloud::start_mdns(parsed) {
+            warn!("mDNS: {err}");
+        }
+    }
+    if let Err(err) = yukumobotics_cloud::provision::spawn_supervisor() {
+        warn!("portal supervisor: {err}");
+    }
+    let id = yukumobotics_cloud::identity::get();
+    info!("Wi-Fi ready, http://{ip}/");
+    info!("mDNS http://{}/", id.local_name());
+    info!("config editor: http://{ip}/config");
+    info!("Hold BOOT 3s to start SoftAP provisioning");
     #[cfg(esp_idf_bt_nimble_enabled)]
     if let Err(err) = yukumobotics::cart::start(bt_modem) {
         warn!("cart ble: {err}");
     }
     #[cfg(not(esp_idf_bt_nimble_enabled))]
     drop(bt_modem);
-    if let Err(err) = config::start_web() {
-        warn!("config web: {err}");
-    } else {
-        info!("cart page: http://{}/", ip_info.ip);
-        info!("config editor: http://{}/config", ip_info.ip);
-    }
     diag::log_heap("after wifi");
 
     self_check();
@@ -135,7 +156,11 @@ fn main() {
     );
     if let Some(boot_pin) = hw.boot {
         let interrupt = dialog.interrupt_handle();
-        if let Err(err) = boot::spawn_watch(boot_pin, move || interrupt.interrupt()) {
+        if let Err(err) = boot::spawn_watch_with_long(
+            boot_pin,
+            move || interrupt.interrupt(),
+            || yukumobotics_cloud::provision::request_portal(),
+        ) {
             error!("BOOT: {err}; disabling BOOT cancel");
             mark_degraded(&hw.led);
         } else {
@@ -170,7 +195,7 @@ fn main() {
         diag::log_stacks("after capture");
         if hw.degraded {
             mark_degraded(&hw.led);
-        } else {
+        } else if !yukumobotics_cloud::provision::portal_active() {
             hw.led.solid(rgb(config::snapshot().led.idle));
         }
         speak_startup(&speech);
@@ -188,6 +213,38 @@ fn main() {
         speak_startup(&speech);
         idle_without_mic(&hw.led);
     }
+}
+
+fn spawn_portal_led(led: LedHandle) {
+    thread::Builder::new()
+        .name("portal-led".into())
+        .stack_size(4096)
+        .spawn(move || {
+            let mut portal_lit = false;
+            let mut ticks = 0u8;
+            loop {
+                let portal = yukumobotics_cloud::provision::portal_active();
+                if portal {
+                    if !portal_lit || ticks % 5 == 0 {
+                        let boot = rgb(config::snapshot().led.boot);
+                        led.blink(boot, 250, 250);
+                    }
+                    portal_lit = true;
+                    ticks = ticks.wrapping_add(1);
+                } else if portal_lit {
+                    let live = config::snapshot();
+                    if bringup::is_degraded() {
+                        led.solid(rgb(live.led.warn));
+                    } else {
+                        led.solid(rgb(live.led.idle));
+                    }
+                    portal_lit = false;
+                    ticks = 0;
+                }
+                thread::sleep(Duration::from_millis(200));
+            }
+        })
+        .ok();
 }
 
 fn speak_startup(speech: &yukumobotics_tts::SpeechEngine) {

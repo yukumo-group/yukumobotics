@@ -8,6 +8,7 @@ use std::sync::{Mutex, OnceLock};
 
 use serde::Serialize;
 
+pub use page::PAGE as CART_PAGE;
 pub use web::attach;
 
 static STATUS: OnceLock<Mutex<CartStatus>> = OnceLock::new();

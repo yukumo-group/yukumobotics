@@ -4,21 +4,7 @@ use esp_idf_svc::http::Method;
 use esp_idf_svc::http::server::EspHttpServer;
 use esp_idf_svc::io::Write;
 
-use super::page::PAGE;
-
 pub fn attach(server: &mut EspHttpServer<'_>) -> Result<(), String> {
-    server
-        .fn_handler("/", Method::Get, |request| {
-            request
-                .into_response(
-                    200,
-                    Some("OK"),
-                    &[("Content-Type", "text/html; charset=utf-8")],
-                )?
-                .write_all(PAGE.as_bytes())?;
-            Ok::<(), esp_idf_svc::io::EspIOError>(())
-        })
-        .map_err(|err| format!("http /: {err}"))?;
     server
         .fn_handler("/api/cart", Method::Get, |request| {
             let body = serde_json::to_vec(&super::snapshot()).unwrap_or_else(|_| b"{}".to_vec());

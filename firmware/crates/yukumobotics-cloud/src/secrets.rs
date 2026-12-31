@@ -144,6 +144,17 @@ pub fn persist(next: Secrets) -> Result<(), String> {
     Ok(())
 }
 
+pub fn persist_wifi(ssid: &str, pass: &str) -> Result<(), String> {
+    let mut next = snapshot();
+    next.wifi_ssid = ssid.to_string();
+    next.wifi_pass = pass.to_string();
+    persist(next)
+}
+
+pub fn wifi_ready() -> bool {
+    !snapshot().wifi_ssid.is_empty()
+}
+
 pub fn wifi_ssid() -> String {
     snapshot().wifi_ssid
 }
@@ -164,16 +175,13 @@ pub fn aqtk10_dev_key() -> String {
     snapshot().aqtk10_dev_key
 }
 
-pub fn require_runtime_secrets() -> Result<(), String> {
+pub fn missing_voice_secrets() -> Option<String> {
     let secrets = snapshot();
-    if secrets.wifi_ssid.is_empty() {
-        return Err("WIFI_SSID missing: set it in firmware/.env or the config page".into());
-    }
     if secrets.voice_api_key.is_empty() {
-        return Err("VOICE_API_KEY missing: set it in firmware/.env or the config page".into());
+        return Some("VOICE_API_KEY missing: set it in firmware/.env or the config page".into());
     }
     if secrets.deepseek_api_key.is_empty() {
-        return Err("DEEPSEEK_API_KEY missing: set it in firmware/.env or the config page".into());
+        return Some("DEEPSEEK_API_KEY missing: set it in firmware/.env or the config page".into());
     }
-    Ok(())
+    None
 }
