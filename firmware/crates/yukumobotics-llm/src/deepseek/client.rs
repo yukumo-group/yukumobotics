@@ -19,11 +19,11 @@ pub struct DeepseekConfig {
 
 impl DeepseekConfig {
     pub fn from_runtime() -> Self {
-        let live = yukumobotics_config::snapshot();
+        let settings = crate::settings::DEEPSEEK.get();
         Self {
-            model: live.deepseek.model,
-            timeout_ms: live.deepseek.timeout_ms,
-            max_reply_bytes: live.deepseek.max_reply_bytes,
+            model: settings.model,
+            timeout_ms: settings.timeout_ms,
+            max_reply_bytes: settings.max_reply_bytes,
         }
     }
 }

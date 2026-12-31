@@ -5,6 +5,5 @@ mod defaults_parts;
 pub mod devices_cfg;
 pub mod gpio_cfg;
 pub mod prompts;
-mod servo_defaults;
 
-pub use defaults::{RuntimeConfig, ServoAxis};
+pub use defaults::{AppConfig, ServoAxis};

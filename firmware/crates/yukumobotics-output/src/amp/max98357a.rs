@@ -92,7 +92,7 @@ impl Drop for Shutdown<'_> {
 }
 
 /// 基于 ESP-IDF I²S + DMA 的 MAX98357A 驱动。
-/// GAIN 默认 NC。GPIO47 经 U3 控制 SD，高电平打开，低电平关断。
+/// GAIN 默认 NC。SD 由调用方提供的引脚控制，高电平打开，低电平关断。
 pub struct Max98357a<'d> {
     sd: Shutdown<'d>,
     tx: I2sDriver<'d, I2sTx>,

@@ -3,7 +3,7 @@
 use super::koe;
 pub fn prepare_chunks(raw: &str) -> Result<Vec<String>, String> {
     let koe = koe::sanitize(raw)?;
-    split(&koe, yukumobotics_config::live::max_koe_bytes())
+    split(&koe, crate::settings::SPEECH.get().max_koe_bytes)
 }
 
 fn split(koe: &str, max: usize) -> Result<Vec<String>, String> {

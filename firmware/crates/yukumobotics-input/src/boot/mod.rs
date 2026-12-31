@@ -19,8 +19,7 @@ where
 }
 
 fn watch_boot(boot: PinDriver<'static, Input>, on_press: &mut dyn FnMut()) {
-    let debounce =
-        Duration::from_millis(yukumobotics_config::snapshot().agent.boot_debounce_ms as u64);
+    let debounce = Duration::from_millis(crate::settings::AGENT.get().boot_debounce_ms as u64);
     let mut press_since: Option<Instant> = None;
     let mut fired = false;
     loop {

@@ -59,7 +59,7 @@ pub fn validate_chunk(koe: &str) -> Result<(), String> {
     if koe.is_empty() {
         return Err("empty koe".into());
     }
-    if koe.len() > yukumobotics_config::live::max_koe_bytes() {
+    if koe.len() > crate::settings::SPEECH.get().max_koe_bytes {
         return Err(format!("koe too long: {} bytes", koe.len()));
     }
     if koe.contains('\0') {

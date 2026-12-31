@@ -25,7 +25,7 @@ pub fn execute(arguments: &str, led: &mut dyn LedSink) -> Result<String, String>
     let value = yukumobotics_core::schema::validate_limited(
         &parameters(),
         arguments,
-        yukumobotics_config::snapshot().agent.max_arg_bytes,
+        crate::settings::AGENT.get().max_arg_bytes,
     )?;
     let r = channel(&value, "r")?;
     let g = channel(&value, "g")?;

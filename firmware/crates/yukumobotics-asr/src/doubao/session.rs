@@ -20,15 +20,15 @@ const RESOURCE_ID: &str = asr::RESOURCE_ID;
 const SAMPLE_RATE: u32 = crate::tuning::audio::SAMPLE_RATE;
 const CHUNK_SAMPLES: usize = SAMPLE_RATE as usize * asr::CHUNK_MS as usize / 1000;
 fn connect_timeout() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().asr.connect_timeout_ms as u64)
+    Duration::from_millis(crate::settings::ASR.get().connect_timeout_ms as u64)
 }
 
 fn result_timeout() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().asr.result_timeout_ms as u64)
+    Duration::from_millis(crate::settings::ASR.get().result_timeout_ms as u64)
 }
 
 fn network_timeout() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().asr.network_timeout_ms as u64)
+    Duration::from_millis(crate::settings::ASR.get().network_timeout_ms as u64)
 }
 const MAX_WS_CHUNK: usize = asr::MAX_WS_CHUNK;
 const MAX_WS_FRAME: usize = asr::MAX_WS_FRAME;

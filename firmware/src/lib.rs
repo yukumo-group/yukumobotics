@@ -8,6 +8,7 @@ pub fn startup() {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
     board::interlock::init_output_interlock().expect("board output interlock");
+    config::runtime::bind_views();
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |panic| {
         let _ = board::interlock::disable_outputs();

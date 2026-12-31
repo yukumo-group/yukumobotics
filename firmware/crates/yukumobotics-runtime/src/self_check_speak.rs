@@ -53,7 +53,7 @@ pub fn check_speak() -> Result<(), String> {
     if speak
         .last
         .as_ref()
-        .is_none_or(|koe| koe.len() > yukumobotics_config::live::max_koe_bytes())
+        .is_none_or(|koe| koe.len() > crate::settings::SPEECH.get().max_koe_bytes)
     {
         return Err("split chunk exceeds max koe bytes".into());
     }

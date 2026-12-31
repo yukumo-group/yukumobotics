@@ -3,8 +3,8 @@
 use crate::aqtk::koe_chunk;
 
 pub fn prepare_chunks(raw: &str) -> Result<Vec<String>, String> {
-    if yukumobotics_config::live::tts_doubao() {
-        return split_text(raw, yukumobotics_config::live::max_koe_bytes());
+    if crate::settings::TTS.get().backend == "doubao" {
+        return split_text(raw, crate::settings::SPEECH.get().max_koe_bytes);
     }
     koe_chunk::prepare_chunks(raw)
 }

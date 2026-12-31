@@ -2,7 +2,6 @@
 
 use std::time::{Duration, Instant};
 
-use yukumobotics_config::snapshot;
 use yukumobotics_core::Event;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -32,7 +31,7 @@ impl FeedbackPolicy {
     }
 
     pub fn react(&mut self, event: &Event) -> Option<Feedback> {
-        let cfg = snapshot().feedback;
+        let cfg = crate::settings::FEEDBACK.get();
         let cooldown = Duration::from_millis(cfg.cooldown_ms as u64);
         let hold = Duration::from_millis(cfg.hold_ms as u64);
         match event {

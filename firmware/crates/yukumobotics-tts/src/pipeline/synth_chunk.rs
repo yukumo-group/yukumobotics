@@ -11,12 +11,12 @@ use yukumobotics_output::pcm::PcmChunk;
 pub(super) fn synthesize_chunk(koe: &str, turn_id: u32) -> Result<PcmChunk, String> {
     let started = Instant::now();
     let local_kana = turn_id == u32::MAX || turn_id == u32::MAX - 1;
-    let mut chunk = if yukumobotics_config::live::tts_doubao() && !local_kana {
+    let mut chunk = if crate::settings::TTS.get().backend == "doubao" && !local_kana {
         let pcm = crate::DoubaoTts.synthesize(koe, &yukumobotics_core::CancelToken::new())?;
         PcmChunk::from_samples(pcm).ok_or_else(|| "pcm empty".to_string())?
     } else {
         let wav = aqtk10::synthesize_utf8(
-            Aqtk10Voice::F1.with_vol(yukumobotics_config::live::speech_vol() as i32),
+            Aqtk10Voice::F1.with_vol(crate::settings::SPEECH.get().vol as i32),
             koe,
         )
         .map_err(|code| format!("aqtk {code}"))?;
@@ -26,7 +26,7 @@ pub(super) fn synthesize_chunk(koe: &str, turn_id: u32) -> Result<PcmChunk, Stri
     };
     let synth_ms = started.elapsed().as_millis();
     let audio_ms = chunk.duration_ms().max(1);
-    chunk.append_silence(yukumobotics_config::live::sentence_pause_ms());
+    chunk.append_silence(crate::settings::SPEECH.get().sentence_pause_ms);
     info!(
         "synth: koe={koe} ({} B) pcm={} samples synth={} ms audio={} ms rtf={:.3}",
         koe.len(),

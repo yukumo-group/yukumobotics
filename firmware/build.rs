@@ -1,7 +1,15 @@
 use std::fs;
 use std::time::SystemTime;
 
+#[path = "build/hardware_codegen.rs"]
+mod hardware_codegen;
+
 fn main() {
+    let root = std::path::Path::new(".");
+    let dest = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    let source = root.join("config.toml");
+    yukumobotics_build::defaults::generate_application(&source, &dest.join("config_gen.rs"));
+    hardware_codegen::generate(root, &dest);
     let component_files = [
         "components/micro_wake_word/CMakeLists.txt",
         "components/micro_wake_word/mww.cpp",

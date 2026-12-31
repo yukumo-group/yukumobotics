@@ -19,19 +19,15 @@ use super::secrets;
 use super::wifi_cache::ApCache;
 
 fn retry_delay() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().wifi.retry_delay_ms as u64)
+    Duration::from_millis(crate::settings::WIFI.get().retry_delay_ms as u64)
 }
 
 fn connect_timeout() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().wifi.connect_timeout_ms as u64)
+    Duration::from_millis(crate::settings::WIFI.get().connect_timeout_ms as u64)
 }
 
 fn cached_timeout() -> Duration {
-    Duration::from_millis(
-        yukumobotics_config::snapshot()
-            .wifi
-            .cached_connect_timeout_ms as u64,
-    )
+    Duration::from_millis(crate::settings::WIFI.get().cached_connect_timeout_ms as u64)
 }
 const DHCP_TIMEOUT: Duration = Duration::from_secs(15);
 const STARTUP_ATTEMPTS: u32 = 8;

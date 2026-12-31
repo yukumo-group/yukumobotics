@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::thread::Keyframe;
-use yukumobotics_config::ServoAxis;
+use crate::servo::ServoAxis;
 
 pub fn clamp_us(axis: &ServoAxis, us: u32) -> u32 {
     us.clamp(axis.min_us, axis.max_us)

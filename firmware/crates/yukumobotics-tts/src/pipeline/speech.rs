@@ -91,7 +91,7 @@ impl SpeechEngine {
             return Ok(());
         };
         let turn_id = self.live_turn();
-        let timeout = yukumobotics_config::live::drain_timeout_ms();
+        let timeout = crate::settings::SPEECH.get().drain_timeout_ms;
         synth.wait_idle(timeout)?;
         if turn_id == 0 || turn_id != self.live_turn() {
             return Ok(());

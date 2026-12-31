@@ -176,7 +176,7 @@ impl PlaybackHandle {
         drop(queue);
         // 软件队列排空后，I2S DMA 里还有尾音。等喇叭播完再进入跟听。
         thread::sleep(Duration::from_millis(
-            yukumobotics_config::snapshot().speech.dma_drain_ms.max(260) as u64,
+            crate::settings::SPEECH.get().dma_drain_ms.max(260) as u64,
         ));
         self.check_output()?;
         if turn_id != self.live_turn() {

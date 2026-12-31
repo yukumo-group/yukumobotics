@@ -21,7 +21,7 @@ const TEXT_FIRST_DOUBAO: &str = "\
 刚才调用了 speak，但没有先写出要播报的原文。请先在助手正文输出要说的完整内容，再调用 speak，text 必须对应这段原文。";
 
 pub fn continue_prompt() -> &'static str {
-    if yukumobotics_config::live::tts_doubao() {
+    if crate::settings::TTS.get().backend == "doubao" {
         CONTINUE_DOUBAO
     } else {
         CONTINUE_AQTK
@@ -29,7 +29,7 @@ pub fn continue_prompt() -> &'static str {
 }
 
 pub fn text_first_prompt() -> &'static str {
-    if yukumobotics_config::live::tts_doubao() {
+    if crate::settings::TTS.get().backend == "doubao" {
         TEXT_FIRST_DOUBAO
     } else {
         TEXT_FIRST_AQTK
@@ -37,13 +37,13 @@ pub fn text_first_prompt() -> &'static str {
 }
 
 pub fn prompt() -> String {
-    let cfg = yukumobotics_config::snapshot();
-    if cfg.tts.backend == "doubao"
-        && (cfg.prompts.speak == crate::aqtk::SPEAK || cfg.prompts.speak.contains("音译假名"))
+    let saved = crate::settings::PROMPTS.get().speak;
+    if crate::settings::TTS.get().backend == "doubao"
+        && (saved == crate::aqtk::SPEAK || saved.contains("音译假名"))
     {
         crate::doubao::SPEAK_TEXT.to_string()
     } else {
-        cfg.prompts.speak
+        saved
     }
 }
 
@@ -59,7 +59,7 @@ pub fn is_break(ch: char) -> bool {
 }
 
 pub fn parameters() -> Value {
-    if yukumobotics_config::live::tts_doubao() {
+    if crate::settings::TTS.get().backend == "doubao" {
         json!({
             "type": "object",
             "additionalProperties": false,
@@ -67,7 +67,7 @@ pub fn parameters() -> Value {
             "properties": {
                 "text": {
                     "type": "string",
-                    "maxLength": yukumobotics_config::live::max_speak_arg_bytes()
+                    "maxLength": crate::settings::SPEECH.get().max_speak_arg_bytes
                 }
             }
         })
@@ -79,7 +79,7 @@ pub fn parameters() -> Value {
             "properties": {
                 "koe": {
                     "type": "string",
-                    "maxLength": yukumobotics_config::live::max_speak_arg_bytes()
+                    "maxLength": crate::settings::SPEECH.get().max_speak_arg_bytes
                 }
             }
         })
@@ -90,7 +90,7 @@ pub fn execute(arguments: &str, speak: &mut dyn SpeakSink) -> Result<String, Str
     let value = yukumobotics_core::schema::validate_limited(
         &parameters(),
         arguments,
-        yukumobotics_config::live::max_speak_arg_bytes(),
+        crate::settings::SPEECH.get().max_speak_arg_bytes,
     )?;
     let line = speak_line(&value)?;
     let chunks = prepare_chunks(line)?;
@@ -108,7 +108,7 @@ pub fn execute(arguments: &str, speak: &mut dyn SpeakSink) -> Result<String, Str
 }
 
 fn speak_line(value: &Value) -> Result<&str, String> {
-    if yukumobotics_config::live::tts_doubao() {
+    if crate::settings::TTS.get().backend == "doubao" {
         value
             .get("text")
             .and_then(Value::as_str)

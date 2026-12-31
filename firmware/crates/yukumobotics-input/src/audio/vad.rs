@@ -13,31 +13,31 @@ const SPEECH_BLOCKS: u32 = utterance::SPEECH_BLOCKS as u32;
 const START_IGNORE_BLOCKS: usize = utterance::START_IGNORE_BLOCKS;
 
 fn min_record() -> Duration {
-    Duration::from_millis(yukumobotics_config::live::min_record_ms() as u64)
+    Duration::from_millis(crate::settings::UTTERANCE.get().min_record_ms as u64)
 }
 
 fn silence_end() -> Duration {
-    Duration::from_millis(yukumobotics_config::live::silence_end_ms() as u64)
+    Duration::from_millis(crate::settings::UTTERANCE.get().silence_end_ms as u64)
 }
 
 fn asr_stable_end() -> Duration {
-    Duration::from_millis(yukumobotics_config::live::asr_stable_end_ms() as u64)
+    Duration::from_millis(crate::settings::UTTERANCE.get().asr_stable_end_ms as u64)
 }
 
 fn no_speech() -> Duration {
-    Duration::from_millis(yukumobotics_config::live::no_speech_ms() as u64)
+    Duration::from_millis(crate::settings::UTTERANCE.get().no_speech_ms as u64)
 }
 
 fn follow_up_no_text() -> Duration {
-    Duration::from_millis(yukumobotics_config::live::follow_up_no_text_ms() as u64)
+    Duration::from_millis(crate::settings::UTTERANCE.get().follow_up_no_text_ms as u64)
 }
 
 fn min_speech_margin() -> u32 {
-    yukumobotics_config::live::min_speech_margin()
+    crate::settings::UTTERANCE.get().min_speech_margin
 }
 
 fn continue_margin() -> u32 {
-    yukumobotics_config::live::continue_margin()
+    crate::settings::UTTERANCE.get().continue_margin
 }
 
 pub struct Utterance {
@@ -61,7 +61,8 @@ pub struct AmbientNoise {
 impl AmbientNoise {
     pub fn new() -> Self {
         let block_ms = (BLOCK_SAMPLES as u32 * 1000 / SAMPLE_RATE).max(1);
-        let sample_every_blocks = (yukumobotics_config::live::noise_sample_interval_ms() / block_ms)
+        let sample_every_blocks = (crate::settings::UTTERANCE.get().noise_sample_interval_ms
+            / block_ms)
             .max(START_IGNORE_BLOCKS as u32) as usize;
         Self {
             noise: min_speech_margin(),

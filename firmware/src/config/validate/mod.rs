@@ -1,7 +1,7 @@
 //! 运行时配置的范围和舵机列表校验。
 
-use crate::prompts::{MAX_PROMPT, MAX_TOOL_PROMPT};
-use crate::schema::{RuntimeConfig, ServoAxis};
+use crate::config::prompts::{MAX_PROMPT, MAX_TOOL_PROMPT};
+use crate::config::schema::{AppConfig, ServoAxis};
 
 mod pins;
 
@@ -9,7 +9,7 @@ pub const MAX_SERVOS: usize = 16;
 pub const MAX_AXIS_NAME: usize = 32;
 pub const MAX_AXIS_DESC: usize = 96;
 
-pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
+pub fn check(cfg: &AppConfig) -> Result<(), String> {
     if cfg.servos.len() > MAX_SERVOS {
         return Err("too many servos".into());
     }
@@ -21,10 +21,8 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     if cfg.deepseek.model.trim().is_empty() {
         return Err("model empty".into());
     }
-    if !(900..=1100).contains(&cfg.battery_trim_permille) {
-        return Err("battery trim must be 900-1100 per mille".into());
-    }
-    if cfg.speech.vol > crate::MAX_VOLUME {
+    cfg.hardware.validate()?;
+    if cfg.speech.vol > yukumobotics_board::safety::MAX_VOLUME {
         return Err("vol out of range".into());
     }
     if cfg.tts.backend != "aqtk" && cfg.tts.backend != "doubao" {
@@ -47,7 +45,7 @@ pub fn check(cfg: &RuntimeConfig) -> Result<(), String> {
     Ok(())
 }
 
-fn check_prompts(cfg: &RuntimeConfig) -> Result<(), String> {
+fn check_prompts(cfg: &AppConfig) -> Result<(), String> {
     if cfg.prompts.role.trim().is_empty() || cfg.prompts.role.len() > MAX_PROMPT {
         return Err("role prompt length".into());
     }
@@ -59,7 +57,9 @@ fn check_prompts(cfg: &RuntimeConfig) -> Result<(), String> {
         ("pose", cfg.prompts.pose.as_str()),
         ("animation", cfg.prompts.animation.as_str()),
     ] {
-        if text.trim().is_empty() || text.len() > MAX_TOOL_PROMPT {
+        if text.len() > MAX_TOOL_PROMPT
+            || (text.trim().is_empty() && !crate::config::prompts::factory(name).is_empty())
+        {
             return Err(format!("{name} prompt length"));
         }
     }
@@ -83,7 +83,7 @@ fn check_axis(axis: &ServoAxis) -> Result<(), String> {
     if axis.description.len() > MAX_AXIS_DESC {
         return Err("axis description too long".into());
     }
-    if !crate::valid_limits(axis.min_us, axis.mid_us, axis.max_us) {
+    if !yukumobotics_board::safety::valid_limits(axis.min_us, axis.mid_us, axis.max_us) {
         return Err(format!("{} requires min < mid < max us", axis.name));
     }
     Ok(())

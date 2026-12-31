@@ -1,8 +1,8 @@
 //! V1246. OE is mandatory. Only calibrated channels may leave FULL_OFF.
+use crate::servo::ServoAxis;
 use std::thread;
 use std::time::Duration;
 use yukumobotics_board::safety;
-use yukumobotics_config::ServoAxis;
 
 use esp_idf_svc::hal::delay::TickType;
 use esp_idf_svc::hal::gpio::{Output, OutputPin, PinDriver};

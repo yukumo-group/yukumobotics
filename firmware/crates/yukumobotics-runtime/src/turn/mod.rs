@@ -87,7 +87,7 @@ pub fn run_turn(
         }
 
         validate_all(registry, &collected)?;
-        if speaking && speak_rounds >= yukumobotics_config::snapshot().agent.max_speak_rounds {
+        if speaking && speak_rounds >= crate::settings::AGENT.get().max_speak_rounds {
             info!("speak rounds reached, stop turn");
             history.push(Message::assistant_turn(
                 if line.is_empty() { None } else { Some(line) },

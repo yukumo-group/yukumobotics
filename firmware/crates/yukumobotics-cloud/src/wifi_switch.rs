@@ -58,15 +58,14 @@ pub fn reconnect() -> Result<(), String> {
 }
 
 fn retry_delay() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().wifi.retry_delay_ms as u64)
+    Duration::from_millis(crate::settings::WIFI.get().retry_delay_ms as u64)
 }
 
 fn try_connect(
     wifi: &mut BlockingWifi<EspWifi<'static>>,
     sys_loop: &EspSystemEventLoop,
 ) -> Result<(), String> {
-    let timeout =
-        Duration::from_millis(yukumobotics_config::snapshot().wifi.connect_timeout_ms as u64);
+    let timeout = Duration::from_millis(crate::settings::WIFI.get().connect_timeout_ms as u64);
     let dropped = Arc::new(AtomicBool::new(false));
     let flag = dropped.clone();
     let _subscription = sys_loop

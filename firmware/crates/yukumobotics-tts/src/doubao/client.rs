@@ -6,7 +6,6 @@ use esp_idf_svc::http::Method;
 use esp_idf_svc::http::client::{Configuration as HttpConfiguration, EspHttpConnection};
 use log::info;
 use serde_json::{Value, json};
-use yukumobotics_config::snapshot;
 use yukumobotics_core::CancelToken;
 
 use super::b64;
@@ -17,12 +16,12 @@ pub fn synthesize_pcm(text: &str, cancel: &CancelToken) -> Result<Vec<i16>, Stri
     if key.is_empty() {
         return Err("VOICE_API_KEY missing".into());
     }
-    let cfg = snapshot();
+    let tts = crate::settings::TTS.get();
     let body = json!({
         "user": { "uid": "yukumobotics" },
         "req_params": {
             "text": text,
-            "speaker": cfg.tts.speaker,
+            "speaker": tts.speaker,
             "audio_params": {
                 "format": "pcm",
                 "sample_rate": crate::tuning::audio::SAMPLE_RATE
@@ -34,12 +33,12 @@ pub fn synthesize_pcm(text: &str, cancel: &CancelToken) -> Result<Vec<i16>, Stri
     let headers = [
         ("Content-Type", "application/json"),
         ("X-Api-Key", key.as_str()),
-        ("X-Api-Resource-Id", cfg.tts.resource_id.as_str()),
+        ("X-Api-Resource-Id", tts.resource_id.as_str()),
         ("X-Api-Request-Id", request_id.as_str()),
     ];
     info!("tts: synthesize {} bytes", text.len());
-    let mut client = post(&cfg.tts.url, &headers, &payload, cfg.tts.timeout_ms)?;
-    let raw = read_all(&mut client, cfg.tts.max_response_bytes)?;
+    let mut client = post(&tts.url, &headers, &payload, tts.timeout_ms)?;
+    let raw = read_all(&mut client, tts.max_response_bytes)?;
     cancel.check()?;
     decode_stream(&raw)
 }

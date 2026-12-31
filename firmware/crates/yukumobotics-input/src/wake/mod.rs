@@ -13,7 +13,7 @@ use crate::tuning::wake;
 pub const PROBABILITY_CUTOFF: u8 = wake::PROBABILITY_CUTOFF;
 pub const SLIDING_WINDOW: usize = wake::SLIDING_WINDOW;
 fn cooldown() -> Duration {
-    Duration::from_millis(yukumobotics_config::live::wake_cooldown_ms() as u64)
+    Duration::from_millis(crate::settings::WAKE.get().cooldown_ms as u64)
 }
 
 pub struct WakeEngine {

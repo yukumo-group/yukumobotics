@@ -12,7 +12,7 @@ pub struct HistoryLimits {
 
 impl HistoryLimits {
     pub fn from_runtime() -> Self {
-        let agent = yukumobotics_config::snapshot().agent;
+        let agent = crate::settings::AGENT.get();
         Self {
             max_turns: agent.max_turns,
             max_history_bytes: agent.max_history_bytes,

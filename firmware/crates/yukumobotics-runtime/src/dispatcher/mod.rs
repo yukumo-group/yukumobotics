@@ -25,7 +25,7 @@ fn rgb(channels: [u8; 3]) -> Rgb {
 }
 
 fn idle_color(degraded: bool) -> Rgb {
-    let led = yukumobotics_config::snapshot().led;
+    let led = crate::settings::LED.get();
     if degraded {
         rgb(led.warn)
     } else {
@@ -34,19 +34,19 @@ fn idle_color(degraded: bool) -> Rgb {
 }
 
 fn wake_color() -> Rgb {
-    rgb(yukumobotics_config::snapshot().led.wake)
+    rgb(crate::settings::LED.get().wake)
 }
 
 fn busy_color() -> Rgb {
-    rgb(yukumobotics_config::snapshot().led.busy)
+    rgb(crate::settings::LED.get().busy)
 }
 
 fn error_color() -> Rgb {
-    rgb(yukumobotics_config::snapshot().led.error)
+    rgb(crate::settings::LED.get().error)
 }
 
 fn error_hold() -> Duration {
-    Duration::from_millis(yukumobotics_config::snapshot().led.error_hold_ms as u64)
+    Duration::from_millis(crate::settings::LED.get().error_hold_ms as u64)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -89,7 +89,7 @@ impl SharedLed {
     }
 
     pub fn listen(&self) {
-        let led_cfg = yukumobotics_config::snapshot().led;
+        let led_cfg = crate::settings::LED.get();
         if let Ok(mut last) = self.last.lock() {
             *last = wake_color();
         }
@@ -147,7 +147,7 @@ pub fn run(
             diag::log_stacks("after dialog");
             diag::log_heap("after dialog");
             if state != State::Listening && state != State::Idle {
-                follow_up = yukumobotics_config::live::follow_up();
+                follow_up = crate::settings::AGENT.get().follow_up;
                 state = if follow_up {
                     State::Listening
                 } else {
@@ -200,7 +200,7 @@ pub fn run(
             dialog_busy = true;
             dialog_busy_flag.store(true, Ordering::Relaxed);
             state = State::Thinking;
-            if yukumobotics_config::live::follow_up() && asr_prefetch.is_none() {
+            if crate::settings::AGENT.get().follow_up && asr_prefetch.is_none() {
                 asr_prefetch = Some(session::prefetch_asr());
             }
             continue;

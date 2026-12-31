@@ -9,7 +9,7 @@ use log::info;
 use serde::{Deserialize, Serialize};
 
 use crate::config::runtime;
-use crate::config::schema::RuntimeConfig;
+use crate::config::schema::AppConfig;
 use yukumobotics_cloud::secrets::{self, SecretsForm};
 use yukumobotics_cloud::wifi_switch;
 use yukumobotics_tts::aqtk as aqtk10;
@@ -24,7 +24,7 @@ struct WebConfig {
     #[serde(skip_deserializing)]
     battery_startup_mv: Option<u32>,
     #[serde(flatten)]
-    runtime: RuntimeConfig,
+    runtime: AppConfig,
     #[serde(default)]
     secrets: SecretsForm,
 }
@@ -71,6 +71,18 @@ pub fn start() -> Result<(), String> {
             Ok::<(), esp_idf_svc::io::EspIOError>(())
         })
         .map_err(|err| format!("http get modules: {err}"))?;
+    server
+        .fn_handler("/api/hardware", Method::Get, |request| {
+            request
+                .into_response(
+                    200,
+                    Some("OK"),
+                    &[("Content-Type", "application/json; charset=utf-8")],
+                )?
+                .write_all(crate::config::gpio_cfg::HARDWARE_JSON)?;
+            Ok::<(), esp_idf_svc::io::EspIOError>(())
+        })
+        .map_err(|err| format!("http get hardware: {err}"))?;
     server
         .fn_handler("/api/config", Method::Get, |request| {
             let body = serde_json::to_vec(&current_web()).unwrap_or_else(|_| b"{}".to_vec());

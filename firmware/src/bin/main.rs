@@ -16,8 +16,8 @@ use esp_idf_svc::sys::{MALLOC_CAP_SPIRAM, heap_caps_get_total_size};
 use esp_idf_svc::wifi::{BlockingWifi, EspWifi};
 use log::{error, info, warn};
 use yukumobotics::board::bringup::{self, halt_core, mark_degraded};
+use yukumobotics::board::pins;
 use yukumobotics::config;
-use yukumobotics_board::gpio_map;
 use yukumobotics_cloud::secrets::{self};
 use yukumobotics_cloud::wifi::connect_wifi;
 use yukumobotics_input::WakeEngine;
@@ -58,9 +58,9 @@ fn main() {
     secrets::init(Some(nvs.clone()));
     config::publish_provider_keys();
     // Rev.A takes regulated 5 V only. GPIO1 has no battery divider.
-    let (_gpio1, mut claimed) = gpio_map::claim(p.pins);
-    let led = bringup::start_led(claimed.led.take());
     let live = config::snapshot();
+    let (_gpio1, mut claimed) = pins::claim(p.pins, &live.pins, &live.devices);
+    let led = bringup::start_led(claimed.take("led"));
     let led_cfg = live.led;
     led.breathe(
         rgb(led_cfg.boot),

@@ -10,9 +10,9 @@ use esp_idf_svc::hal::i2s::I2sDriver;
 use esp_idf_svc::hal::units::FromValueType;
 use log::{error, info, warn};
 
+use super::pins::Claimed;
 use super::sensors;
 use crate::config::snapshot;
-use yukumobotics_board::gpio_map::Claimed;
 use yukumobotics_board::i2c_bus::SharedI2c;
 use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
 use yukumobotics_input::ld017::{Ld017, Ld017Config};
@@ -77,13 +77,13 @@ pub fn start_optional(
     let live = snapshot();
     let mut degraded = false;
 
-    let speech = if live.devices.max98357a {
+    let speech = if live.devices.enabled("max98357a") {
         match start_amp(
             i2s1,
-            claimed.max98357a_bclk.take(),
-            claimed.max98357a_lrc.take(),
-            claimed.max98357a_din.take(),
-            claimed.max98357a_sd.take(),
+            claimed.take("max98357a_bclk"),
+            claimed.take("max98357a_lrc"),
+            claimed.take("max98357a_din"),
+            claimed.take("max98357a_sd"),
         ) {
             Ok(engine) => engine,
             Err(err) => {
@@ -99,8 +99,8 @@ pub fn start_optional(
 
     let (servo, touch, radar) = start_i2c_devices(i2c0, i2c1, &mut claimed, &mut degraded);
 
-    let boot = if live.devices.boot {
-        match claimed.boot.take() {
+    let boot = if live.devices.enabled("boot") {
+        match claimed.take("boot") {
             Some(pin) => match PinDriver::input(pin, Pull::Up) {
                 Ok(driver) => Some(driver),
                 Err(err) => {
@@ -120,12 +120,12 @@ pub fn start_optional(
         None
     };
 
-    let capture = if live.devices.inmp441 {
+    let capture = if live.devices.enabled("inmp441") {
         match start_mic(
             i2s0,
-            claimed.inmp441_sck.take(),
-            claimed.inmp441_sd.take(),
-            claimed.inmp441_ws.take(),
+            claimed.take("inmp441_sck"),
+            claimed.take("inmp441_sd"),
+            claimed.take("inmp441_ws"),
         ) {
             Ok(handle) => Some(handle),
             Err(err) => {
@@ -198,18 +198,18 @@ fn start_i2c_devices(
     let mut touch = Mpr121Trigger::idle();
     let mut radar = Ld017Trigger::idle();
     if !live.devices.i2c_needed() {
-        if live.devices.pca9685 {
+        if live.devices.enabled("pca9685") {
             skip_optional("PCA9685", "pose and animation");
         }
-        if live.devices.mpr121 {
+        if live.devices.enabled("mpr121") {
             skip_optional("MPR121", "touch feedback");
         }
-        if live.devices.ld017 {
+        if live.devices.enabled("ld017") {
             skip_optional("LD017", "radar feedback");
         }
         return (idle_servos(), touch, radar);
     }
-    let (Some(sda), Some(scl)) = (claimed.i2c_sda.take(), claimed.i2c_scl.take()) else {
+    let (Some(sda), Some(scl)) = (claimed.take("i2c_sda"), claimed.take("i2c_scl")) else {
         fail_i2c_all("pin missing", degraded);
         return (idle_servos(), touch, radar);
     };
@@ -226,8 +226,8 @@ fn start_i2c_devices(
         }
     };
 
-    if live.devices.mpr121 {
-        match start_mpr121(i2c.clone(), claimed.mpr121_irq.take()) {
+    if live.devices.enabled("mpr121") {
+        match start_mpr121(i2c.clone(), claimed.take("mpr121_irq")) {
             Ok(trigger) => {
                 info!("MPR121 ready");
                 touch = trigger;
@@ -241,8 +241,8 @@ fn start_i2c_devices(
         skip_optional("MPR121", "touch feedback");
     }
 
-    if live.devices.mpu6050 {
-        match probe_mpu6050(&mut i2c.clone(), claimed.mpu6050_int.take()) {
+    if live.devices.enabled("mpu6050") {
+        match probe_mpu6050(&mut i2c.clone(), claimed.take("mpu6050_int")) {
             Ok(()) => info!("MPU6050 ready"),
             Err(err) => {
                 fail_optional("MPU6050", &err, "attitude sensing");
@@ -255,8 +255,8 @@ fn start_i2c_devices(
 
     let mut radar_a = None;
     let mut radar_b = None;
-    if live.devices.ld017 {
-        match start_radar_a(i2c.clone(), claimed.ld017_a_out.take()) {
+    if live.devices.enabled("ld017") {
+        match start_radar_a(i2c.clone(), claimed.take("ld017_a_out")) {
             Ok(pin) => {
                 info!("LD017 A ready");
                 radar_a = Some(pin);
@@ -268,9 +268,9 @@ fn start_i2c_devices(
         }
         match start_radar_b(
             i2c1,
-            claimed.ld017_b_sda.take(),
-            claimed.ld017_b_scl.take(),
-            claimed.ld017_b_out.take(),
+            claimed.take("ld017_b_sda"),
+            claimed.take("ld017_b_scl"),
+            claimed.take("ld017_b_out"),
         ) {
             Ok(pin) => {
                 info!("LD017 B ready");
@@ -296,16 +296,17 @@ fn start_i2c_devices(
         drop(i2c1);
     }
 
-    let servo = if !live.devices.pca9685 {
+    let servo = if !live.devices.enabled("pca9685") {
         skip_optional("PCA9685", "pose and animation");
         idle_servos()
     } else {
-        match start_pca(i2c, claimed.pca9685_oe.take()) {
-            Ok(pca) => motion::start(Some(pca)).unwrap_or_else(|err| {
-                fail_optional("PCA9685", &err, "pose and animation");
-                *degraded = true;
-                idle_servos()
-            }),
+        match start_pca(i2c, claimed.take("pca9685_oe")) {
+            Ok(pca) => motion::start(Some(pca), crate::config::runtime::calibrated_axes())
+                .unwrap_or_else(|err| {
+                    fail_optional("PCA9685", &err, "pose and animation");
+                    *degraded = true;
+                    idle_servos()
+                }),
             Err(err) => {
                 fail_optional("PCA9685", &err, "pose and animation");
                 *degraded = true;
@@ -346,7 +347,7 @@ fn start_radar_a(
     radar.init_with_retry(5).map_err(|err| err.to_string())?;
     radar
         .wait_idle(Duration::from_millis(
-            yukumobotics_config::board::ld017::SELF_CHECK_MS as u64 + 1000,
+            crate::config::board::ld017::SELF_CHECK_MS as u64 + 1000,
         ))
         .map_err(|err| err.to_string())?;
     Ok(radar.into_out())
@@ -366,7 +367,7 @@ fn start_radar_b(
         sda,
         scl,
         &I2cConfig::new().baudrate(
-            (yukumobotics_config::board::ld017::I2C_BAUD_KHZ as u32)
+            (crate::config::board::ld017::I2C_BAUD_KHZ as u32)
                 .kHz()
                 .into(),
         ),
@@ -376,7 +377,7 @@ fn start_radar_b(
     radar.init_with_retry(5).map_err(|err| err.to_string())?;
     radar
         .wait_idle(Duration::from_millis(
-            yukumobotics_config::board::ld017::SELF_CHECK_MS as u64 + 1000,
+            crate::config::board::ld017::SELF_CHECK_MS as u64 + 1000,
         ))
         .map_err(|err| err.to_string())?;
     Ok(radar.into_out())
@@ -397,24 +398,24 @@ fn probe_mpu6050(i2c: &mut SharedI2c, int: Option<AnyIOPin<'static>>) -> Result<
 }
 
 fn idle_servos() -> ServoHandle {
-    motion::start(None).unwrap_or_else(|err| {
+    motion::start(None, &[]).unwrap_or_else(|err| {
         error!("servo thread: {err}; pose and animation disabled");
-        motion::start(None).expect("servo thread")
+        motion::start(None, &[]).expect("servo thread")
     })
 }
 
 fn fail_i2c_all(err: &str, degraded: &mut bool) {
     let live = snapshot();
-    if live.devices.mpr121 {
+    if live.devices.enabled("mpr121") {
         fail_optional("MPR121", err, "touch input");
     }
-    if live.devices.mpu6050 {
+    if live.devices.enabled("mpu6050") {
         fail_optional("MPU6050", err, "attitude sensing");
     }
-    if live.devices.pca9685 {
+    if live.devices.enabled("pca9685") {
         fail_optional("PCA9685", err, "pose and animation");
     }
-    if live.devices.ld017 {
+    if live.devices.enabled("ld017") {
         fail_optional("LD017", err, "radar feedback");
     }
     *degraded = true;

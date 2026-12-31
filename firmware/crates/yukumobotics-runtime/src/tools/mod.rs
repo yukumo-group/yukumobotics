@@ -94,7 +94,7 @@ impl ToolRegistry {
     }
 
     pub fn specs(&self) -> Vec<ToolSpec> {
-        let prompts = yukumobotics_config::snapshot().prompts;
+        let prompts = crate::settings::PROMPTS.get();
         self.tools
             .iter()
             .map(|tool| {
@@ -157,10 +157,9 @@ fn tool_parameters(tool: &ToolEntry) -> serde_json::Value {
 }
 
 fn arg_limit(tool: &ToolEntry) -> usize {
-    let live = yukumobotics_config::snapshot();
     match tool.target {
-        ToolTarget::Speak => live.speech.max_speak_arg_bytes,
-        ToolTarget::LocalLed => live.agent.max_arg_bytes,
+        ToolTarget::Speak => crate::settings::SPEECH.get().max_speak_arg_bytes,
+        ToolTarget::LocalLed => crate::settings::AGENT.get().max_arg_bytes,
         ToolTarget::Pose => yukumobotics_output::tools::POSE_MAX_ARG_BYTES,
         ToolTarget::Animation => yukumobotics_output::tools::ANIMATION_MAX_ARG_BYTES,
     }

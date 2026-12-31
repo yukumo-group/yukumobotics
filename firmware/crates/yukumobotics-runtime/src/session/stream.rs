@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM};
 use log::warn;
 
-use yukumobotics_asr::AsrSession;
 use crate::tuning::asr;
+use yukumobotics_asr::AsrSession;
 use yukumobotics_input::record::SharedPcm;
 use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
