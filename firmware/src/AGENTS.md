@@ -11,4 +11,4 @@
 - [bin](bin/AGENTS.md)　主程序入口。实验入口在 [bin/demo](bin/demo/AGENTS.md)
 - [board](board/AGENTS.md)　板级装配；共用总线在 [yukumobotics-board](../crates/yukumobotics-board/AGENTS.md)，输入输出驱动分别在 input / output crate
 - [cart](cart/AGENTS.md)　ESP32 端 BLE 与控制页
-- [config](config/AGENTS.md)　配置入口与网页；结构、NVS 和校验在 [yukumobotics-config](../crates/yukumobotics-config/AGENTS.md)
+- [config](config/AGENTS.md)　配置入口与网页；应用拥有结构与校验；通用 NVS 存储在 [yukumobotics-config](../crates/yukumobotics-config/AGENTS.md)

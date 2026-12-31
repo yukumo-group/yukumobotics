@@ -1,3 +1,4 @@
+// 已标记退役：保留本版界面。下一版前端通过设备 REST API 实现遥控。
 const statusEl = document.getElementById('status');
 const msgEl = document.getElementById('msg');
 const speedEl = document.getElementById('speed');

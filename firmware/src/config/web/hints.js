@@ -1,3 +1,4 @@
+// 已标记退役：保留本版界面。下一版由 REST API 提供控件描述，前端负责渲染。
 const HINTS = {
   'utterance.min_record_ms': '判定开始说话后，至少再录这么久才允许因静音结束，单位 ms。',
   'utterance.silence_end_ms': '说话后连续静音多久结束本句，单位 ms。',

@@ -12,7 +12,7 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 /tmp/servo-tests
 ```
 
-联网前按 [.env.example](../../firmware/.env.example) 填写 Wi-Fi、语音识别和对话服务凭据，再编译。构建值写入固件，运行配置保存到 NVS。配置 blob 带 schema，旧记录会被忽略，需在 `/config` 重新保存或恢复出厂默认。不要发布包含凭据的固件或串口日志。控制与配置页只在受信网络使用。ASR 连接跳过服务端证书校验。
+联网前按 [.env.example](../../firmware/.env.example) 填写 Wi-Fi、语音识别和对话服务凭据，再编译。构建值写入固件，运行配置保存到 NVS。配置 blob 带 schema，旧 schema 的运行配置在首次启动时用本版默认值覆盖；当前 schema 的配置继续加载。不要发布包含凭据的固件或串口日志。控制与配置页只在受信网络使用。ASR 连接跳过服务端证书校验。
 
 ## 烧录与测试
 
@@ -37,7 +37,7 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 
 **不要用 `pca9685_demo` 或 `combo_demo` 做装机校准。** 两者会同时扫动 CH0–5，不检查校准标志，并强制把 CH0–3 的范围设为 500–2800 µs。
 
-主程序只使用启用 PCA9685 且已校准的轴。[出厂配置](../../firmware/config.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。默认均未校准。已有 NVS 配置可能覆盖默认值。
+主程序只使用启用 PCA9685 且已校准的轴。[硬件清单](../../firmware/hardware-components.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。默认均未校准。已有 NVS 配置可能覆盖默认值。
 
 1. 先不接舵机，检查复位时 OE 高、PWM 关闭。拆下连杆，在限流工装上逐只确定中位与小范围行程。
 2. 在串口打印的局域网地址打开 `/config`，逐轴填写脉宽，确认通道、方向与机械余量，再勾选校准、保存并重启。主程序中一次只启用一根已确认的轴。

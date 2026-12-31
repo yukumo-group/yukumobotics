@@ -4,7 +4,7 @@
 
 - [yukumobotics-core](yukumobotics-core/AGENTS.md)　共享类型、声明和 Provider 契约
 - [yukumobotics-platform](yukumobotics-platform/AGENTS.md)　线程启动
-- [yukumobotics-config](yukumobotics-config/AGENTS.md)　编译默认值、NVS 与校验
+- [yukumobotics-config](yukumobotics-config/AGENTS.md)　通用 NVS 存储与只读配置视图
 - [yukumobotics-build](yukumobotics-build/AGENTS.md)　构建期 env 写入
 - [yukumobotics-board](yukumobotics-board/AGENTS.md)　共用 GPIO 与 I²C
 - [yukumobotics-input](yukumobotics-input/AGENTS.md)　输入硬件、采集、录音、VAD 与唤醒

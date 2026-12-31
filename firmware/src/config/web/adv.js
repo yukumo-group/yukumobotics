@@ -1,3 +1,4 @@
+// 已标记退役：保留本版界面。下一版由 REST API 提供控件描述，前端负责渲染。
 const ADV_GROUPS = [
   { name: '高级', ids: ['pins', 'tools', 'context'] },
 ];
