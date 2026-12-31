@@ -30,19 +30,6 @@ const TAB_GROUPS = [
   { name: '网络', ids: ['wifi', 'web_port'] },
 ];
 
-const MODULE_SECTIONS = {
-  'wake-mic': 'wake',
-  led: 'led',
-  speech: 'speech',
-  servo: 'servos',
-  deepseek: 'deepseek',
-  'doubao-asr': 'asr',
-  'aqtk-tts': 'speech',
-  'doubao-tts': 'tts',
-  mpr121: 'feedback',
-  ld017: 'feedback',
-};
-
 const ROLE_GROUPS = [
   { name: '触发', roles: ['Trigger'] },
   { name: '执行', roles: ['Actuator'] },
@@ -50,14 +37,18 @@ const ROLE_GROUPS = [
 ];
 
 let modules = [];
+let hardware = [];
+let moduleFields = new Map();
+let hardwareSettings = new Set();
 
 function hint(id) {
   const text = HINTS[id];
   return text ? `<small class="hint">${escapeHtml(text)}</small>` : '';
 }
 
-function field(path, value) {
+function field(path, value, descriptor) {
   const id = path.join('.');
+  descriptor = descriptor || moduleFields.get(id);
   let input;
   if (typeof value === 'boolean') {
     input = `<input data-path="${id}" type="checkbox" ${value ? 'checked' : ''}>`;
@@ -68,11 +59,11 @@ function field(path, value) {
   } else {
     input = `<input data-path="${id}" value="${escapeHtml(String(value))}">`;
   }
-  if (['pins.battery_voltage', 'pins.pca9685_oe', 'pins.max98357a_sd'].includes(id)) {
+  if (descriptor?.fixed != null) {
     input = input.replace('<input ', '<input readonly ');
   }
-  const title = TITLES[id] || path[path.length - 1];
-  return `<label><span class="field-title">${escapeHtml(title)}</span>${input}${hint(id)}</label>`;
+  const title = descriptor?.title || TITLES[id] || path[path.length - 1];
+  return `<label><span class="field-title">${escapeHtml(title)}</span>${input}${descriptor?.hint ? `<small class="hint">${escapeHtml(descriptor.hint)}</small>` : hint(id)}</label>`;
 }
 
 function escapeHtml(text) {
@@ -93,7 +84,7 @@ function showTab(id) {
 function sectionBody(section, value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return Object.entries(value)
-      .filter(([key]) => !(section === 'deepseek' && key === 'prompt'))
+      .filter(([key]) => !hardwareSettings.has(`${section}.${key}`) && !(section === 'deepseek' && key === 'prompt'))
       .map(([key, item]) => field([section, key], item)).join('');
   }
   return field([section], value);
@@ -118,11 +109,12 @@ function groupsFromModules(data) {
     const ids = [];
     for (const module of modules) {
       if (!group.roles.includes(module.role)) continue;
-      const section = MODULE_SECTIONS[module.id];
-      if (!section || used.has(section)) continue;
-      if (section !== 'servos' && !(section in data)) continue;
-      used.add(section);
-      ids.push(section);
+      for (const section of module.sections) {
+        if (!section || used.has(section)) continue;
+        if (section !== 'servos' && !(section in data)) continue;
+        used.add(section);
+        ids.push(section);
+      }
     }
     if (ids.length) groups.push({ name: group.name, ids });
   }
@@ -209,10 +201,23 @@ function collect() {
 }
 
 async function load() {
-  const [configRes, moduleRes] = await Promise.all([fetch('/api/config'), fetch('/api/modules')]);
-  modules = moduleRes.ok ? await moduleRes.json() : [];
-  render(await configRes.json());
-  status.textContent = '已读取';
+  try {
+    const [data, declarations, groups] = await Promise.all(
+      ['/api/config', '/api/modules', '/api/hardware'].map(async url => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(url);
+        return response.json();
+      })
+    );
+    modules = declarations;
+    hardware = groups;
+    moduleFields = new Map(modules.flatMap(module => module.fields.map(field => [field.path, field])));
+    hardwareSettings = new Set(groups.flatMap(group => group.settings.map(field => field.path)));
+    render(data);
+    status.textContent = '已读取';
+  } catch (err) {
+    status.textContent = '读取配置失败：' + err.message;
+  }
 }
 
 document.getElementById('save').onclick = async () => {

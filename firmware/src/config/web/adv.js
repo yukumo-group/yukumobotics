@@ -18,34 +18,26 @@ function advancedHtml(data) {
   return { tabs, panels, ids };
 }
 
-const PIN_GROUPS = [
-  { id: 'general', title: 'General', enable: null, pins: ['i2c_sda', 'i2c_scl', 'i2c_baud_khz'] },
-  { id: 'ws2812', title: 'WS2812', enable: 'ws2812', pins: ['led'], disabled: '状态灯' },
-  { id: 'boot', title: 'BOOT', enable: 'boot', pins: ['boot'], disabled: 'BOOT 取消本轮' },
-  { id: 'inmp441', title: 'INMP441', enable: 'inmp441', pins: ['inmp441_sck', 'inmp441_ws', 'inmp441_sd'], disabled: '唤醒、录音和识别' },
-  { id: 'max98357a', title: 'MAX98357A', enable: 'max98357a', pins: ['max98357a_bclk', 'max98357a_lrc', 'max98357a_din', 'max98357a_sd'], disabled: '播报' },
-  { id: 'pca9685', title: 'PCA9685', enable: 'pca9685', pins: ['pca9685_oe'], disabled: 'pose 和 animation' },
-  { id: 'mpr121', title: 'MPR121', enable: 'mpr121', pins: ['mpr121_irq'], disabled: '触摸反馈' },
-  { id: 'mpu6050', title: 'MPU6050', enable: 'mpu6050', pins: ['mpu6050_int'], disabled: '姿态探测' },
-  { id: 'ld017', title: 'LD017', enable: 'ld017', pins: ['ld017_a_out', 'ld017_b_out', 'ld017_b_sda', 'ld017_b_scl'], disabled: '雷达反馈' },
-];
-
 function pinsPanel(data) {
   const pins = data.pins || {};
   const devices = data.devices || {};
-  const groups = PIN_GROUPS.map(group => {
-    const on = !group.enable || devices[group.enable] !== false;
-    const enable = group.enable
-      ? `<label><input data-path="devices.${group.enable}" data-device="${group.id}" type="checkbox" ${on ? 'checked' : ''}>启用</label>`
+  const groups = hardware.map(group => {
+    const on = !group.device || devices[group.device] !== false;
+    const enable = group.device
+      ? `<label><input data-path="devices.${group.device}" data-device="${group.device}" type="checkbox" ${on ? 'checked' : ''}>启用</label>`
       : '';
     const offHint = group.disabled
       ? `<p class="device-off">将禁用：${escapeHtml(group.disabled)}</p>`
       : '';
-    const fields = group.pins.map(key => field(['pins', key], pins[key])).join('');
-    return `<div class="device-group${on ? '' : ' off'}" data-device-group="${group.id}"><div class="device-head"><h3>${escapeHtml(group.title)}</h3>${enable}</div>${offHint}${fields}</div>`;
+    const fields = group.pins.map(pin => field(['pins', pin.key], pins[pin.key], pin)).join('')
+      + (group.settings || []).map(setting => {
+        const path = setting.path.split('.');
+        return field(path, path.reduce((value, key) => value[key], data), setting);
+      }).join('');
+    return `<div class="device-group${on ? '' : ' off'}" data-device-group="${group.device}"><div class="device-head"><h3>${escapeHtml(group.title)}</h3>${enable}</div>${offHint}${fields}</div>`;
   }).join('');
   return `<section class="panel" data-panel="pins"><h2>针脚</h2>
-    <p class="note">按设备编组。General 是共用 I2C，不算外围设备。GPIO1、18、47 始终保留。改错针脚可能导致设备失效。</p>
+    <p class="note">按设备编组。固定引脚始终保留。改错针脚可能导致设备失效。</p>
     ${groups}</section>`;
 }
 
