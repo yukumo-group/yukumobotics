@@ -11,7 +11,7 @@ use log::{info, warn};
 use super::synth_chunk::synthesize_chunk;
 use crate::aqtk as aqtk10;
 use crate::aqtk::koe;
-use yukumobotics_config::speech;
+use crate::tuning::speech;
 use yukumobotics_output::playback::PlaybackHandle;
 use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 

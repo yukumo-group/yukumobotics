@@ -23,3 +23,8 @@ pub use mpr121::trigger::{Mpr121Trigger, TOUCH_KOE};
 pub use wake::WakeEngine;
 pub use wake::mic as wake_mic;
 pub use wake::mic::WakeMicTrigger;
+
+#[allow(dead_code)] // Each consumer uses a subset of the generated tuning tables.
+pub(crate) mod tuning {
+    include!(concat!(env!("OUT_DIR"), "/tuning.rs"));
+}

@@ -7,7 +7,7 @@ use esp_idf_svc::hal::i2s::config::{
 use esp_idf_svc::hal::i2s::{I2sDriver, I2sRx};
 use esp_idf_svc::sys::EspError;
 
-use yukumobotics_config::audio;
+use crate::tuning::audio;
 
 /// DMA 中有效 PCM 所在的时隙。L/R 接 GND 时，实验已使用 First。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

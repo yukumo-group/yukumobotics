@@ -16,7 +16,7 @@ use esp_idf_svc::sys::{ESP_ERR_INVALID_ARG, ESP_ERR_INVALID_RESPONSE, EspError};
 use log::warn;
 use yukumobotics_board::i2c_bus::I2cBus;
 
-use yukumobotics_config::board::ld017;
+use crate::tuning::ld017;
 
 /// 7 位 I²C 地址。协议写死为 `0101000x`。
 pub const DEFAULT_ADDR: u8 = ld017::ADDR;

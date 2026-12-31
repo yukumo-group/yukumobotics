@@ -7,7 +7,7 @@ use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM};
 
 use super::dialog::Dialog;
 use super::dispatcher::SharedLed;
-use yukumobotics_config::agent;
+use crate::tuning::agent;
 use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 struct DialogJob {

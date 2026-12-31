@@ -7,7 +7,7 @@ pub mod word;
 
 use word::WakeWord;
 
-use yukumobotics_config::wake;
+use crate::tuning::wake;
 
 /// 约 0.80 * 255，放宽语速和声调后的起始阈值，板上可再调。
 pub const PROBABILITY_CUTOFF: u8 = wake::PROBABILITY_CUTOFF;

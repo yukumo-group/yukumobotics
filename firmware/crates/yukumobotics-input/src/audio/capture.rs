@@ -9,7 +9,7 @@ use log::{error, info, warn};
 
 use super::frame::CaptureFrame;
 use crate::inmp441::{Inmp441, pcm24_to_pcm16};
-use yukumobotics_config::capture;
+use crate::tuning::capture;
 use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 #[derive(Clone)]

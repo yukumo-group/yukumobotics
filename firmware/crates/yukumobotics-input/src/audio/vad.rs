@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use log::info;
 
 use super::record::{SAMPLE_RATE, SharedPcm};
-use yukumobotics_config::utterance;
+use crate::tuning::utterance;
 
 const MAX_RECORD_SECONDS: usize = utterance::MAX_RECORD_SECONDS;
 const BLOCK_SAMPLES: usize = utterance::BLOCK_SAMPLES;

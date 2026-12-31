@@ -17,3 +17,8 @@ pub use speak::{
     SpeakSink, execute as speak_execute, parameters as speak_parameters, prepare_chunks,
     prompt as speak_prompt,
 };
+
+#[allow(dead_code)] // Each consumer uses a subset of the generated tuning tables.
+pub(crate) mod tuning {
+    include!(concat!(env!("OUT_DIR"), "/tuning.rs"));
+}

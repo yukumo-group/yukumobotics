@@ -1719,6 +1719,9 @@ dependencies = [
 [[package]]
 name = "yukumobotics-build"
 version = "0.1.0"
+dependencies = [
+ "toml",
+]
 
 [[package]]
 name = "yukumobotics-cloud"
@@ -1763,6 +1766,7 @@ dependencies = [
  "esp-idf-svc",
  "log",
  "yukumobotics-board",
+ "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
  "yukumobotics-platform",
@@ -1789,8 +1793,10 @@ dependencies = [
  "embuild",
  "esp-idf-svc",
  "log",
+ "serde",
  "serde_json",
  "yukumobotics-board",
+ "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
  "yukumobotics-platform",
@@ -1815,6 +1821,7 @@ dependencies = [
  "serde",
  "serde_json",
  "yukumobotics-asr",
+ "yukumobotics-build",
  "yukumobotics-config",
  "yukumobotics-core",
  "yukumobotics-input",

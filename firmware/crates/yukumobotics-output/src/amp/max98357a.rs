@@ -6,7 +6,7 @@ use esp_idf_svc::hal::i2s::config::{
 use esp_idf_svc::hal::i2s::{I2s, I2sDriver, I2sTx};
 use esp_idf_svc::sys::EspError;
 
-use yukumobotics_config::audio;
+use crate::tuning::audio;
 
 const TX_CHUNK_BYTES: usize = audio::MAX98357A_TX_CHUNK_BYTES;
 

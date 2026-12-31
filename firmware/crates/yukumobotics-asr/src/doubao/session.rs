@@ -13,11 +13,11 @@ use esp_idf_svc::ws::client::{
 };
 use log::{info, warn};
 
-use yukumobotics_config::asr;
+use crate::tuning::asr;
 
 const ASR_URL: &str = asr::URL;
 const RESOURCE_ID: &str = asr::RESOURCE_ID;
-const SAMPLE_RATE: u32 = yukumobotics_config::audio::SAMPLE_RATE;
+const SAMPLE_RATE: u32 = crate::tuning::audio::SAMPLE_RATE;
 const CHUNK_SAMPLES: usize = SAMPLE_RATE as usize * asr::CHUNK_MS as usize / 1000;
 fn connect_timeout() -> Duration {
     Duration::from_millis(yukumobotics_config::snapshot().asr.connect_timeout_ms as u64)

@@ -28,3 +28,8 @@ pub use session::{AsrPrefetch, UtteranceResult, capture_utterance, prefetch_asr}
 pub use tools::ToolRegistry;
 pub use turn::{StreamCollect, run_turn};
 pub use yukumobotics_core::{Command, Event, Trigger};
+
+#[allow(dead_code)] // Each consumer uses a subset of the generated tuning tables.
+pub(crate) mod tuning {
+    include!(concat!(env!("OUT_DIR"), "/tuning.rs"));
+}

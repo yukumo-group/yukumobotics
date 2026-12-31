@@ -3,3 +3,6 @@ name = "yukumobotics-build"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
+
+[dependencies]
+toml = "0.8"

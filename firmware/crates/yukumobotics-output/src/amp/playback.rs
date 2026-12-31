@@ -10,7 +10,7 @@ use log::{error, info};
 
 use super::max98357a::Max98357a;
 use super::pcm::PcmChunk;
-use yukumobotics_config::speech;
+use crate::tuning::speech;
 use yukumobotics_platform::thread::{self as fw_thread, ThreadConfig};
 
 static FIRST_AUDIO_HOOK: OnceLock<fn()> = OnceLock::new();

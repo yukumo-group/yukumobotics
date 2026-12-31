@@ -20,9 +20,9 @@ pub struct Sg90Config {
 impl Default for Sg90Config {
     fn default() -> Self {
         Self {
-            min_pulse_us: yukumobotics_config::board::sg90::MIN_PULSE_US,
-            max_pulse_us: yukumobotics_config::board::sg90::MAX_PULSE_US,
-            max_angle_deg: yukumobotics_config::board::sg90::MAX_ANGLE_DEG,
+            min_pulse_us: crate::tuning::sg90::MIN_PULSE_US,
+            max_pulse_us: crate::tuning::sg90::MAX_PULSE_US,
+            max_angle_deg: crate::tuning::sg90::MAX_ANGLE_DEG,
         }
     }
 }
@@ -47,7 +47,7 @@ pub fn configure_timer<'d, T: LedcTimer + 'd>(
     LedcTimerDriver::new(
         timer,
         &TimerConfig::new()
-            .frequency((yukumobotics_config::board::sg90::PWM_HZ).Hz())
+            .frequency((crate::tuning::sg90::PWM_HZ).Hz())
             .resolution(Resolution::Bits14),
     )
 }

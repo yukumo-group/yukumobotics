@@ -9,7 +9,7 @@ use esp_idf_svc::hal::gpio::{Output, OutputPin, PinDriver};
 use esp_idf_svc::sys::{ESP_ERR_INVALID_ARG, ESP_ERR_INVALID_STATE, EspError};
 use yukumobotics_board::i2c_bus::I2cBus;
 
-use yukumobotics_config::board::pca9685;
+use crate::tuning::pca9685;
 
 const TIMEOUT: u32 = TickType::new_millis(50).ticks();
 

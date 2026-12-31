@@ -1,6 +1,6 @@
 //! 一块 16 kHz、16 bit、单声道 PCM。
 
-use yukumobotics_config::audio;
+use crate::tuning::audio;
 
 #[derive(Clone, Debug)]
 pub struct PcmChunk {

@@ -3,7 +3,7 @@
 use log::info;
 
 use super::http::{self, HttpPost};
-use yukumobotics_config::deepseek;
+use crate::tuning::deepseek;
 use yukumobotics_core::{
     CancelToken, ChatDecoder, ChatEvent, LlmProvider, Message, SseAssembler, ToolSpec,
 };

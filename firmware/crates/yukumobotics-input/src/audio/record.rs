@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use esp_idf_svc::sys::{MALLOC_CAP_8BIT, MALLOC_CAP_SPIRAM, heap_caps_free, heap_caps_malloc};
 
-use yukumobotics_config::{audio, utterance};
+use crate::tuning::{audio, utterance};
 
 pub const SAMPLE_RATE: u32 = audio::SAMPLE_RATE;
 const MAX_RECORD_SECONDS: usize = utterance::MAX_RECORD_SECONDS;

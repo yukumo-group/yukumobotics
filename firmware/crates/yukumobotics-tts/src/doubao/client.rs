@@ -25,7 +25,7 @@ pub fn synthesize_pcm(text: &str, cancel: &CancelToken) -> Result<Vec<i16>, Stri
             "speaker": cfg.tts.speaker,
             "audio_params": {
                 "format": "pcm",
-                "sample_rate": yukumobotics_config::audio::SAMPLE_RATE
+                "sample_rate": crate::tuning::audio::SAMPLE_RATE
             }
         }
     });
