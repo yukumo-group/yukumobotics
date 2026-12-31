@@ -1,6 +1,6 @@
 # 固件与底盘
 
-ESP32-S3 工程使用 Rust std、ESP-IDF 和 esp-idf-svc。下文及 Rust 子目录中的 Cargo 命令均在 `firmware/` 执行。UNO 另走 [PlatformIO](cart/HiwonderCart/AGENTS.md)。
+ESP32-S3 工程使用 Rust std、ESP-IDF 和 esp-idf-svc。下文及 Rust 子目录中的 Cargo 命令均在 `firmware/` 执行。UNO 另走 [PlatformIO](cart/HiwonderCart/AGENTS.md)。树莓派经 USB 给 Uno 烧录见 [hiwonder_pi.py](../tools/hiwonder_pi.py)。
 
 ## 构建与验证
 

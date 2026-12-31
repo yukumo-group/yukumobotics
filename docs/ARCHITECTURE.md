@@ -10,4 +10,4 @@
 共享类型、`ModuleDecl` 和 Provider / Trigger / Actuator 契约在 `yukumobotics-core`。应用从[硬件清单](../firmware/hardware-components.toml)装配整机配置、校验和服务视图，`yukumobotics-config` 提供通用 NVS 存储与只读视图；角色提示留在配置里，工具出厂 prompt 从已注册模块收集。共用 GPIO 与 I²C 在 `yukumobotics-board`。输入路径在 `yukumobotics-input`，播放、舵机线程和灯/动作工具在 `yukumobotics-output`。LLM、ASR 分别在 `yukumobotics-llm`、`yukumobotics-asr`。合成流水线、speak 契约、补全提示和流式分句在 `yukumobotics-tts`；假名处理只属于其中的 AquesTalk10 模块。
 事件轮询、对话调度、触摸/雷达反馈、工具回合和录音识别在 `yukumobotics-runtime`。应用包负责装配、硬件选型和网页。
 
-[运行时设计](software/AGENT-RUNTIME.md)和[离线行为](software/BEHAVIOR.md)包含规划项。当前硬件无需手机常驻。小车 BLE 是独立实验，见[协议限制](../firmware/cart/HiwonderCart/README.md)。
+[运行时设计](software/AGENT-RUNTIME.md)和[离线行为](software/BEHAVIOR.md)包含规划项。当前硬件无需手机常驻。小车可由 ESP32 经 BLE 透传控制，也可由树莓派经 USB 串口发送同一套整行命令，见[底盘协议](../firmware/cart/HiwonderCart/README.md)。

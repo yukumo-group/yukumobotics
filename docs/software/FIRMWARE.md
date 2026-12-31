@@ -16,7 +16,7 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 
 ## 烧录与测试
 
-断电拔 JP1，断开舵机和底盘电机电源。核对[接线](../hardware/WIRING.md)后运行 `cargo run --release --bin inmp441_demo`，按表替换入口。小车 BLE 端和 [UNO 实验](../../firmware/cart/HiwonderCart/README.md)协议不兼容，不要带电机联调。
+断电拔 JP1，断开舵机和底盘电机电源。核对[接线](../hardware/WIRING.md)后运行 `cargo run --release --bin inmp441_demo`，按表替换入口。小车按 [UNO 协议](../../firmware/cart/HiwonderCart/README.md)发送整行命令：ESP32 经 BLE 透传，树莓派也可经 USB 串口发送同一套命令。树莓派代烧录用仓库根目录的 `python3 tools/hiwonder_pi.py flash`。带电机联调前先断开电机供电，并确认超时停车。
 
 | 程序 | 观察项 |
 |---|---|
@@ -37,7 +37,7 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 
 **不要用 `pca9685_demo` 或 `combo_demo` 做装机校准。** 两者会同时扫动 CH0–5，不检查校准标志，并强制把 CH0–3 的范围设为 500–2800 µs。
 
-主程序只使用启用 PCA9685 且已校准的轴。[硬件清单](../../firmware/hardware-components.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。默认均未校准。已有 NVS 配置可能覆盖默认值。
+主程序只使用启用 PCA9685 且已校准的轴。[硬件清单](../../firmware/hardware-components.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。默认均未校准。已有 NVS 配置可能覆盖默认值。PCA9685 启动后，主程序按每路 250 ms 把已校准轴依次写到配置中位并保持；未校准轴不输出。取消本轮仍关闭 PWM。
 
 1. 先不接舵机，检查复位时 OE 高、PWM 关闭。拆下连杆，在限流工装上逐只确定中位与小范围行程。
 2. 在串口打印的局域网地址打开 `/config`，逐轴填写脉宽，确认通道、方向与机械余量，再勾选校准、保存并重启。主程序中一次只启用一根已确认的轴。
