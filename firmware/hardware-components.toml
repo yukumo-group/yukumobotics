@@ -56,7 +56,7 @@ pins = { ld017_a_out = 11, ld017_b_out = 14, ld017_b_sda = 13, ld017_b_scl = 12 
 declaration = "crates/yukumobotics-input/src/battery/hardware.toml"
 pins = { battery_voltage = 1 }
 
-# 轴名和通道是候选映射。默认全部禁用，必须逐轴确认机械限位并在 Web 勾选校准。
+# 启用 PCA9685 后，所有配置轴都可动作。首次测试前拆下连杆并确认通道与机械限位。
 # CH0–3 默认 500 / 1500 / 2800 µs。CH4 仍用 1400 / 1500 / 1600。修改后重启生效。
 
 # 左臂。样例里的 armL，PCA9685 CH0。

@@ -98,7 +98,7 @@ pub fn generate(root: &Path, dest: &Path) {
         description,
     } in manifest.servo
     {
-        writeln!(axes, "ServoAxis {{ calibrated: false, channel: {channel}, min_us: {min_us}, mid_us: {mid_us}, max_us: {max_us}, name: {name:?}.into(), description: {description:?}.into() }},").unwrap();
+        writeln!(axes, "ServoAxis {{ channel: {channel}, min_us: {min_us}, mid_us: {mid_us}, max_us: {max_us}, name: {name:?}.into(), description: {description:?}.into() }},").unwrap();
     }
     axes.push(']');
     fs::write(dest.join("servo_defaults.rs"), axes).unwrap();

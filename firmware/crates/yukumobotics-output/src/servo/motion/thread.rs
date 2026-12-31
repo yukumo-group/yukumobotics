@@ -18,6 +18,10 @@ pub use super::super::keyframe::Keyframe;
 const TICK: Duration = Duration::from_millis(safety::FRAME_MS);
 
 enum Command {
+    Center {
+        saved: Vec<ServoAxis>,
+        reply: Sender<Result<(), String>>,
+    },
     Pose {
         axes: Vec<(String, u32)>,
         reply: Sender<Result<(), String>>,
@@ -36,6 +40,15 @@ pub struct ServoHandle {
 }
 
 impl ServoHandle {
+    pub fn center(&self, saved: Vec<ServoAxis>) -> Result<(), String> {
+        self.ensure_ready()?;
+        let (reply, rx) = mpsc::channel();
+        self.tx
+            .send(Command::Center { saved, reply })
+            .map_err(|_| "servo thread stopped".to_string())?;
+        rx.recv().map_err(|_| "servo thread stopped".to_string())?
+    }
+
     pub fn pose(&self, axes: Vec<(String, u32)>) -> Result<(), String> {
         self.ensure_ready()?;
         let (reply, rx) = mpsc::channel();
@@ -91,14 +104,14 @@ fn run(
 ) {
     let Some(mut driver) = pca else { return };
     if axes.is_empty() {
-        warn!("no calibrated servos, OE stays high");
+        warn!("no configured servos, OE stays high");
         return;
     }
     if let Ok(mut flag) = ready.lock() {
         *flag = true;
     }
-    info!("{} calibrated servos ready, centering at boot", axes.len());
-    let result = drive(&mut driver, rx, axes);
+    info!("{} servos ready, PWM off until first command", axes.len());
+    let result = drive(&mut driver, rx, &mut axes.to_vec());
     if let Err(err) = driver.shutdown() {
         warn!("servo shutdown: {err}");
     }
@@ -113,30 +126,55 @@ fn run(
 fn drive(
     driver: &mut Pca9685<'static, SharedI2c>,
     rx: Receiver<Command>,
-    axes: &[ServoAxis],
+    axes: &mut [ServoAxis],
 ) -> Result<(), esp_idf_svc::sys::EspError> {
     let mut current = [0u32; 16];
-    for a in axes {
+    for a in axes.iter() {
         current[a.channel as usize] = a.mid_us;
     }
-    let mids = current;
+    let mut mids = current;
     let mut target = current;
-    // Center every calibrated axis at boot, one channel per 250 ms slot.
+    // First command: arm one configured channel per 250 ms slot.
     // Never sleep through an interrupt during the 250 ms startup slots.
     let mut started = 0;
     let mut last_start = Instant::now();
-    let mut pending = true;
+    let mut pending = false;
     let mut centered_logged = false;
     let mut playing: Option<(Instant, Vec<Keyframe>)> = None;
     let mut next = Instant::now() + TICK;
     let mut health = Instant::now();
-    let lookup = |name: &str| {
-        axes.iter()
-            .find(|a| a.name == name)
-            .ok_or_else(|| format!("unknown or uncalibrated axis {name}"))
-    };
     loop {
+        let lookup = |name: &str| {
+            axes.iter()
+                .find(|a| a.name == name)
+                .ok_or_else(|| format!("unknown axis {name}"))
+        };
         match rx.recv_timeout(next.saturating_duration_since(Instant::now())) {
+            Ok(Command::Center { saved, reply }) => {
+                // A new center can be tested without rebooting. Never apply a new
+                // channel map or go beyond the currently armed mechanical limits.
+                if saved.len() != axes.len()
+                    || axes.iter().zip(&saved).any(|(a, s)| {
+                        a.channel != s.channel
+                            || !safety::valid_limits(a.min_us, s.mid_us, a.max_us)
+                    })
+                {
+                    let _ = reply.send(Err("通道或限位已改变，请重启后测试".into()));
+                    continue;
+                }
+                for (index, (a, s)) in axes.iter_mut().zip(saved).enumerate() {
+                    a.mid_us = s.mid_us;
+                    mids[a.channel as usize] = s.mid_us;
+                    // Unarmed channels will start at the new midpoint, not the old one.
+                    if index >= started {
+                        current[a.channel as usize] = s.mid_us;
+                    }
+                }
+                target = mids;
+                playing = None;
+                pending = true;
+                let _ = reply.send(Ok(()));
+            }
             Ok(Command::Pose { axes: pose, reply }) => {
                 // Reject the whole request on a bad axis. Never partially apply it.
                 let mut staged = current;
@@ -217,7 +255,7 @@ fn drive(
             continue;
         }
         if !centered_logged {
-            info!("calibrated servos centered");
+            info!("servo channels armed");
             centered_logged = true;
         }
         if let Some((started, frames)) = &playing {
@@ -229,7 +267,7 @@ fn drive(
                 playing = None;
             }
         }
-        for a in axes {
+        for a in axes.iter() {
             let i = a.channel as usize;
             if current[i] != target[i] {
                 current[i] = safety::slew(current[i], target[i]);

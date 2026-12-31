@@ -3,11 +3,11 @@
 pub fn system_prompt() -> String {
     let prompts = crate::settings::PROMPTS.get();
     let mut axes = String::from("可操作舵机：");
-    let calibrated = crate::settings::CALIBRATED_AXES.get();
-    if calibrated.is_empty() {
+    let configured = crate::settings::SERVO_AXES.get();
+    if configured.is_empty() {
         axes.push_str("当前没有配置舵机。");
     } else {
-        for (index, axis) in calibrated.iter().enumerate() {
+        for (index, axis) in configured.iter().enumerate() {
             if index > 0 {
                 axes.push('；');
             }

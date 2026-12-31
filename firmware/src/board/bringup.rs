@@ -301,7 +301,7 @@ fn start_i2c_devices(
         idle_servos()
     } else {
         match start_pca(i2c, claimed.take("pca9685_oe")) {
-            Ok(pca) => motion::start(Some(pca), crate::config::runtime::calibrated_axes())
+            Ok(pca) => motion::start(Some(pca), crate::config::runtime::servo_axes())
                 .unwrap_or_else(|err| {
                     fail_optional("PCA9685", &err, "pose and animation");
                     *degraded = true;

@@ -1,4 +1,4 @@
-//! V1246. OE is mandatory. Only calibrated channels may leave FULL_OFF.
+//! V1246. OE is mandatory. Only configured channels may leave FULL_OFF.
 use crate::servo::ServoAxis;
 use std::thread;
 use std::time::Duration;
@@ -145,10 +145,7 @@ impl<'d, B: I2cBus> Pca9685<'d, B> {
         let mut expected = [LED_FULL_OFF; CHANNELS as usize];
         for (i, a) in axes.iter().enumerate() {
             let reg = led_reg(a.channel)?;
-            if !a.calibrated
-                || !safety::valid_limits(a.min_us, a.mid_us, a.max_us)
-                || mask & (1 << a.channel) != 0
-            {
+            if !safety::valid_limits(a.min_us, a.mid_us, a.max_us) || mask & (1 << a.channel) != 0 {
                 return Err(EspError::from_infallible::<ESP_ERR_INVALID_ARG>());
             }
             mask |= 1 << a.channel;
@@ -204,8 +201,7 @@ impl<'d, B: I2cBus> Pca9685<'d, B> {
         Ok(())
     }
 
-    /// Arm every listed channel together. Demo uses configured min/max even
-    /// when the axis is not yet marked calibrated.
+    /// Demo only: arm every listed channel together.
     fn start_axes_together(&mut self, axes: &[ServoAxis]) -> Result<(), EspError> {
         self.oe.set_high()?;
         if !self.initialized || axes.is_empty() || self.active != 0 {

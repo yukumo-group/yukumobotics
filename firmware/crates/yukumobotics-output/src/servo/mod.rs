@@ -13,8 +13,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServoAxis {
-    #[serde(default)]
-    pub calibrated: bool,
     pub channel: u8,
     pub min_us: u32,
     pub max_us: u32,

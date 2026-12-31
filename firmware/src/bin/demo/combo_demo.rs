@@ -266,7 +266,6 @@ fn demo_axes() -> Vec<ServoAxis> {
                 .find(|axis| axis.channel == channel)
                 .cloned()
                 .unwrap_or_else(|| ServoAxis {
-                    calibrated: false,
                     channel,
                     min_us: if channel <= 3 { 500 } else { 1400 },
                     max_us: if channel <= 3 { 2800 } else { 1600 },

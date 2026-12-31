@@ -8,13 +8,14 @@ use yukumobotics_config::store::{Load, Store};
 
 static STORE: OnceLock<Store> = OnceLock::new();
 
+// v3 的旧轴多一个布尔字段，Serde 忽略它即可保留已有中位、限位与其他配置。
 const SCHEMA: u32 = 3;
 
 pub use crate::config::schema::{AppConfig, ServoAxis};
 
 static BOOT_AXES: OnceLock<Vec<ServoAxis>> = OnceLock::new();
 
-pub fn calibrated_axes() -> &'static [ServoAxis] {
+pub fn servo_axes() -> &'static [ServoAxis] {
     BOOT_AXES.get().map(Vec::as_slice).unwrap_or_default()
 }
 
@@ -41,13 +42,11 @@ pub fn init(nvs: Option<esp_idf_svc::nvs::EspDefaultNvsPartition>) {
         }
         let _ = STORE.set(store);
     }
-    let servos_enabled = cfg.devices.enabled("pca9685");
-    let axes = cfg
-        .servos
-        .iter()
-        .filter(|a| servos_enabled && a.calibrated)
-        .cloned()
-        .collect();
+    let axes = if cfg.devices.enabled("pca9685") {
+        cfg.servos.clone()
+    } else {
+        Vec::new()
+    };
     let _ = BOOT_AXES.set(axes);
     let _ = STATE.set(Mutex::new(cfg));
 }
@@ -81,7 +80,7 @@ pub(crate) fn bind_views() {
     yukumobotics_runtime::settings::DEEPSEEK.bind(|| read(|cfg| cfg.deepseek.clone()));
     yukumobotics_runtime::settings::LED.bind(|| read(|cfg| cfg.led.clone()));
     yukumobotics_runtime::settings::SPEECH.bind(|| read(|cfg| cfg.speech.clone()));
-    yukumobotics_runtime::settings::CALIBRATED_AXES.bind(calibrated_axes);
+    yukumobotics_runtime::settings::SERVO_AXES.bind(servo_axes);
 }
 
 fn update(
