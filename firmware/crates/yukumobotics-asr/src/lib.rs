@@ -12,6 +12,7 @@ pub use doubao::{AsrSession, transcribe_and_print};
 static API_KEY: OnceLock<Mutex<String>> = OnceLock::new();
 
 pub const DECL: ModuleDecl = ModuleDecl::new("doubao-asr", ModuleRole::Asr)
+    .with_sections(&["asr"])
     .with_fields(&[
         ConfigField {
             path: "asr.connect_timeout_ms",

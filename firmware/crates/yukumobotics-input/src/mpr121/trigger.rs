@@ -9,8 +9,9 @@ pub const TOUCH_KOE: PromptTemplate = PromptTemplate {
     text: "ンー'。",
 };
 
-pub const DECL: ModuleDecl =
-    ModuleDecl::new("mpr121", ModuleRole::Trigger).with_prompts(&[TOUCH_KOE]);
+pub const DECL: ModuleDecl = ModuleDecl::new("mpr121", ModuleRole::Trigger)
+    .with_sections(&["feedback"])
+    .with_prompts(&[TOUCH_KOE]);
 
 pub struct Mpr121Trigger {
     rx: Receiver<u8>,

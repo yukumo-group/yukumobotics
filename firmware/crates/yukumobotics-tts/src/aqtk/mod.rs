@@ -38,6 +38,7 @@ pub const SPEAK_PROMPT: PromptTemplate = PromptTemplate {
 };
 
 pub const DECL: ModuleDecl = ModuleDecl::new("aqtk-tts", ModuleRole::Tts)
+    .with_sections(&["speech"])
     .with_fields(&[ConfigField {
         path: "speech.vol",
         title: "音量",

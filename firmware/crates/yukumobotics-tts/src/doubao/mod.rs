@@ -25,6 +25,7 @@ pub const SPEAK_PROMPT: PromptTemplate = PromptTemplate {
 };
 
 pub const DECL: ModuleDecl = ModuleDecl::new("doubao-tts", ModuleRole::Tts)
+    .with_sections(&["tts"])
     .with_fields(&[
         ConfigField {
             path: "tts.backend",

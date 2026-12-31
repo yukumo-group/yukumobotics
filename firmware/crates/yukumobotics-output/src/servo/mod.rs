@@ -21,8 +21,9 @@ pub const ANIMATION_PROMPT: PromptTemplate = PromptTemplate {
     text: ANIMATION,
 };
 
-pub const DECL: ModuleDecl =
-    ModuleDecl::new("servo", ModuleRole::Actuator).with_prompts(&[POSE_PROMPT, ANIMATION_PROMPT]);
+pub const DECL: ModuleDecl = ModuleDecl::new("servo", ModuleRole::Actuator)
+    .with_sections(&["servos"])
+    .with_prompts(&[POSE_PROMPT, ANIMATION_PROMPT]);
 
 pub struct ServoActuator<P, A, S>
 where

@@ -4,7 +4,8 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 use yukumobotics_core::{Event, ModuleDecl, ModuleRole, Trigger};
 
-pub const DECL: ModuleDecl = ModuleDecl::new("wake-mic", ModuleRole::Trigger);
+pub const DECL: ModuleDecl =
+    ModuleDecl::new("wake-mic", ModuleRole::Trigger).with_sections(&["wake", "utterance"]);
 
 #[derive(Clone, Copy, Debug)]
 pub enum MicNotice {

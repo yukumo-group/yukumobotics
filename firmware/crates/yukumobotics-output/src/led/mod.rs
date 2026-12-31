@@ -14,7 +14,9 @@ pub const PROMPT: PromptTemplate = PromptTemplate {
     text: SET_LED,
 };
 
-pub const DECL: ModuleDecl = ModuleDecl::new("led", ModuleRole::Actuator).with_prompts(&[PROMPT]);
+pub const DECL: ModuleDecl = ModuleDecl::new("led", ModuleRole::Actuator)
+    .with_sections(&["led"])
+    .with_prompts(&[PROMPT]);
 
 pub struct LedActuator {
     led: LedHandle,

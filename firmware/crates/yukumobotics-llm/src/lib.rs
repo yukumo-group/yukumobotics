@@ -12,6 +12,7 @@ pub use yukumobotics_core::{ChatDecoder, ChatEvent, ToolSpec};
 static API_KEY: OnceLock<Mutex<String>> = OnceLock::new();
 
 pub const DECL: ModuleDecl = ModuleDecl::new("deepseek", ModuleRole::Llm)
+    .with_sections(&["deepseek"])
     .with_fields(&[
         ConfigField {
             path: "deepseek.model",

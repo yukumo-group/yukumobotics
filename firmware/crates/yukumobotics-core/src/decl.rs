@@ -36,6 +36,7 @@ pub struct EnvKey {
 pub struct ModuleDecl {
     pub id: &'static str,
     pub role: ModuleRole,
+    pub sections: &'static [&'static str],
     pub fields: &'static [ConfigField],
     pub prompts: &'static [PromptTemplate],
     pub env_keys: &'static [EnvKey],
@@ -46,10 +47,16 @@ impl ModuleDecl {
         Self {
             id,
             role,
+            sections: &[],
             fields: &[],
             prompts: &[],
             env_keys: &[],
         }
+    }
+
+    pub const fn with_sections(mut self, sections: &'static [&'static str]) -> Self {
+        self.sections = sections;
+        self
     }
 
     pub const fn with_fields(mut self, fields: &'static [ConfigField]) -> Self {

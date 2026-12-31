@@ -9,8 +9,9 @@ pub const RADAR_KOE: PromptTemplate = PromptTemplate {
     text: "ン？。",
 };
 
-pub const DECL: ModuleDecl =
-    ModuleDecl::new("ld017", ModuleRole::Trigger).with_prompts(&[RADAR_KOE]);
+pub const DECL: ModuleDecl = ModuleDecl::new("ld017", ModuleRole::Trigger)
+    .with_sections(&["feedback"])
+    .with_prompts(&[RADAR_KOE]);
 
 #[derive(Clone, Copy, Debug)]
 pub struct RadarSample {

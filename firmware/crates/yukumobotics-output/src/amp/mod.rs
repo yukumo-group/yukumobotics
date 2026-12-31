@@ -6,7 +6,8 @@ pub mod playback;
 
 use yukumobotics_core::{Actuator, Command, ModuleDecl, ModuleRole};
 
-pub const DECL: ModuleDecl = ModuleDecl::new("speech", ModuleRole::Actuator);
+pub const DECL: ModuleDecl =
+    ModuleDecl::new("speech", ModuleRole::Actuator).with_sections(&["speech"]);
 
 pub struct SpeechActuator<F>
 where
