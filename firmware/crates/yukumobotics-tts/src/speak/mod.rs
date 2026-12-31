@@ -38,10 +38,13 @@ pub fn text_first_prompt() -> &'static str {
 
 pub fn prompt() -> String {
     let saved = crate::settings::PROMPTS.get().speak;
+    let stale_local = saved.contains("不要调用 speak") || saved.contains("本地会把正文转成语音");
     if crate::settings::TTS.get().backend == "doubao"
-        && (saved == crate::aqtk::SPEAK || saved.contains("音译假名"))
+        && (saved == crate::aqtk::SPEAK || saved.contains("音译假名") || stale_local)
     {
         crate::doubao::SPEAK_TEXT.to_string()
+    } else if stale_local {
+        crate::aqtk::SPEAK.to_string()
     } else {
         saved
     }
