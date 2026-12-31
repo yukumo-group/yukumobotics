@@ -20,9 +20,7 @@ const BAIDU_URL: &str = yukumobotics::config::demo::wifi::URL;
 const BODY_PREVIEW_BYTES: usize = yukumobotics::config::demo::wifi::BODY_PREVIEW_BYTES;
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let peripherals = Peripherals::take().unwrap();
     let sys_loop = EspSystemEventLoop::take().unwrap();

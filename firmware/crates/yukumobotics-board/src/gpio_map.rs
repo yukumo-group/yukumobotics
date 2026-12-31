@@ -65,31 +65,25 @@ pub fn claim(pins: Pins) -> (Gpio1<'static>, Claimed) {
     }
 }
 
-/// Rev.A dedicates these outputs even when a device is disabled. Preload the
-/// latches before enabling the pads. Hardware bias covers reset and power loss.
-pub fn safe_start() -> Result<(), esp_idf_svc::sys::EspError> {
-    use esp_idf_svc::sys::*;
-    const OE: gpio_num_t = 18;
-    const SD: gpio_num_t = 47;
-    // No peripheral driver owns these pins yet. On panic the process aborts,
-    // so a Drop guard alone would not make the hardware safe.
-    unsafe {
-        esp!(gpio_set_level(OE, 1))?;
-        esp!(gpio_set_level(SD, 0))?;
-        // Configure the GPIO mux as well as output enable before any bus probes.
-        esp!(gpio_config(&gpio_config_t {
-            pin_bit_mask: (1u64 << OE) | (1u64 << SD),
-            mode: gpio_mode_t_GPIO_MODE_OUTPUT,
-            ..Default::default()
-        }))?;
+pub struct BoardPins {
+    claimed: u64,
+}
+
+impl BoardPins {
+    pub fn new(pins: Pins) -> (Gpio1<'static>, Self) {
+        (pins.gpio1, Self { claimed: 0 })
     }
-    let previous = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |panic| {
-        unsafe {
-            gpio_set_level(OE, 1);
-            gpio_set_level(SD, 0);
-        }
-        previous(panic);
-    }));
-    Ok(())
+
+    pub fn take(&mut self, number: u8) -> AnyIOPin<'static> {
+        assert!(
+            matches!(number, 0 | 2 | 4..=18 | 21 | 38..=42 | 47..=48),
+            "GPIO{number} unavailable"
+        );
+        let bit = 1u64 << number;
+        assert_eq!(self.claimed & bit, 0, "GPIO{number} already claimed");
+        self.claimed |= bit;
+        // SAFETY: new consumes the HAL Pins singleton. GPIO1 is retained separately;
+        // all other tokens are dropped, and each allowed number is issued only once.
+        unsafe { AnyIOPin::steal(number) }
+    }
 }

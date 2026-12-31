@@ -132,44 +132,30 @@ impl PoseDetector {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let peripherals = Peripherals::take().unwrap();
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(peripherals.pins);
 
-    let _psram_pins = (
-        peripherals.pins.gpio27,
-        peripherals.pins.gpio28,
-        peripherals.pins.gpio29,
-        peripherals.pins.gpio30,
-        peripherals.pins.gpio31,
-        peripherals.pins.gpio32,
-        peripherals.pins.gpio33,
-        peripherals.pins.gpio34,
-        peripherals.pins.gpio35,
-        peripherals.pins.gpio36,
-        peripherals.pins.gpio37,
-    );
-
-    let mut led = Ws2812::new(peripherals.pins.gpio48).unwrap();
+    let mut led = Ws2812::new(board_pins.take(pins::LED)).unwrap();
     led.off().unwrap();
 
     let i2c = I2cDriver::new(
         peripherals.i2c0,
-        peripherals.pins.gpio4,
-        peripherals.pins.gpio5,
+        board_pins.take(pins::I2C_SDA),
+        board_pins.take(pins::I2C_SCL),
         &I2cConfig::new().baudrate((pins::I2C_BAUD_KHZ as u32).kHz().into()),
     )
     .unwrap();
 
     let mut imu = Mpu6050::new(i2c, Mpu6050Config::default())
-        .with_int(peripherals.pins.gpio10)
+        .with_int(board_pins.take(pins::MPU6050_INT))
         .unwrap();
     imu.init_with_retry(5).expect("MPU6050 init failed");
     info!(
-        "MPU6050 ready, WHO_AM_I=0x{:02X}, INT GPIO10, {} Hz",
+        "MPU6050 ready, WHO_AM_I=0x{:02X}, INT GPIO{}, {} Hz",
         imu.who_am_i(),
+        pins::MPU6050_INT,
         imu.config().sample_rate_hz
     );
 

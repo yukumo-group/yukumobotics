@@ -83,9 +83,7 @@ impl Sequencer {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
     if let Err(err) = run() {
         error!("combo demo stopped: {err}");
     }
@@ -93,6 +91,7 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let p = Peripherals::take().map_err(|err| format!("peripherals: {err}"))?;
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(p.pins);
     let sys_loop = EspSystemEventLoop::take().map_err(|err| format!("event loop: {err}"))?;
     let nvs = EspDefaultNvsPartition::take().map_err(|err| format!("nvs: {err}"))?;
     config::register_factory_modules();
@@ -101,13 +100,18 @@ fn run() -> Result<(), String> {
     config::publish_provider_keys();
 
     start_wifi_and_ble(p.modem, sys_loop, nvs)?;
-    start_servo_thread(p.i2c0, p.pins.gpio5, p.pins.gpio4, p.pins.gpio18)?;
+    start_servo_thread(
+        p.i2c0,
+        board_pins.take(pins::I2C_SDA),
+        board_pins.take(pins::I2C_SCL),
+        board_pins.take(pins::PCA9685_OE),
+    )?;
     start_audio_thread(
         p.i2s1,
-        p.pins.gpio6,
-        p.pins.gpio7,
-        p.pins.gpio8,
-        p.pins.gpio47,
+        board_pins.take(pins::MAX98357A_BCLK),
+        board_pins.take(pins::MAX98357A_LRC),
+        board_pins.take(pins::MAX98357A_DIN),
+        board_pins.take(pins::MAX98357A_SD),
     )?;
 
     info!("combo demo: servos + speaker + Wi-Fi + cart BLE");
@@ -163,9 +167,9 @@ fn start_wifi_and_ble(
 
 fn start_servo_thread(
     i2c0: esp_idf_svc::hal::i2c::I2C0<'static>,
-    sda: esp_idf_svc::hal::gpio::Gpio5<'static>,
-    scl: esp_idf_svc::hal::gpio::Gpio4<'static>,
-    oe: esp_idf_svc::hal::gpio::Gpio18<'static>,
+    sda: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
+    scl: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
+    oe: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
 ) -> Result<(), String> {
     let axes = demo_axes();
     for axis in &axes {
@@ -210,10 +214,10 @@ fn start_servo_thread(
 
 fn start_audio_thread(
     i2s1: esp_idf_svc::hal::i2s::I2S1<'static>,
-    bclk: esp_idf_svc::hal::gpio::Gpio6<'static>,
-    lrc: esp_idf_svc::hal::gpio::Gpio7<'static>,
-    din: esp_idf_svc::hal::gpio::Gpio8<'static>,
-    sd: esp_idf_svc::hal::gpio::Gpio47<'static>,
+    bclk: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
+    lrc: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
+    din: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
+    sd: esp_idf_svc::hal::gpio::AnyIOPin<'static>,
 ) -> Result<(), String> {
     fw_thread::spawn(
         ThreadConfig::new("combo-audio", 8192).with_prio(6),

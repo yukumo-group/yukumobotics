@@ -19,6 +19,7 @@ use std::ptr::NonNull;
 use std::slice;
 use std::thread;
 use std::time::{Duration, Instant};
+use yukumobotics::config::pins;
 
 use esp_idf_svc::hal::gpio::{AnyIOPin, Input, PinDriver, Pull};
 use esp_idf_svc::hal::i2s::I2sDriver;
@@ -117,11 +118,10 @@ fn playback_sample(sample: i16) -> i16 {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let p = Peripherals::take().unwrap();
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(p.pins);
 
     let psram_total = unsafe { heap_caps_get_total_size(MALLOC_CAP_SPIRAM) };
     info!("Detected PSRAM: {} bytes", psram_total);
@@ -140,27 +140,27 @@ fn main() {
         recording.len() * 1000 / SAMPLE_RATE as usize
     );
 
-    let boot = PinDriver::input(p.pins.gpio0, Pull::Up).unwrap();
-    let mut led = Ws2812::new(p.pins.gpio48).unwrap();
+    let boot = PinDriver::input(board_pins.take(pins::BOOT), Pull::Up).unwrap();
+    let mut led = Ws2812::new(board_pins.take(pins::LED)).unwrap();
 
     let mic_config = Inmp441Config::default().with_sample_rate(SAMPLE_RATE);
     let rx = I2sDriver::new_std_rx(
         p.i2s0,
         &mic_config.i2s_config(),
-        p.pins.gpio15,
-        p.pins.gpio17,
+        board_pins.take(pins::INMP441_SCK),
+        board_pins.take(pins::INMP441_SD),
         AnyIOPin::none(),
-        p.pins.gpio16,
+        board_pins.take(pins::INMP441_WS),
     )
     .unwrap();
     let mut mic = Inmp441::new(rx, mic_config);
 
     let mut amp = Max98357a::new(
         p.i2s1,
-        p.pins.gpio6,
-        p.pins.gpio7,
-        p.pins.gpio8,
-        p.pins.gpio47,
+        board_pins.take(pins::MAX98357A_BCLK),
+        board_pins.take(pins::MAX98357A_LRC),
+        board_pins.take(pins::MAX98357A_DIN),
+        board_pins.take(pins::MAX98357A_SD),
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),
     )
     .unwrap();

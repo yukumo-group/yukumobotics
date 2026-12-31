@@ -11,9 +11,7 @@ use yukumobotics_output::pca9685::Pca9685;
 const DEMO_CHANNELS: [u8; 6] = [0, 1, 2, 3, 4, 5];
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
     if let Err(err) = run() {
         log::error!("PCA demo stopped, outputs disabled: {err}");
     }
@@ -21,6 +19,7 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let p = Peripherals::take()?;
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(p.pins);
     config::register_factory_modules();
     runtime::init(Some(EspDefaultNvsPartition::take()?));
     let axes = demo_axes();
@@ -32,11 +31,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let i2c = I2cDriver::new(
         p.i2c0,
-        p.pins.gpio5,
-        p.pins.gpio4,
+        board_pins.take(pins::I2C_SDA),
+        board_pins.take(pins::I2C_SCL),
         &I2cConfig::new().baudrate(u32::from(pins::I2C_BAUD_KHZ).kHz().into()),
     )?;
-    let mut driver = Pca9685::new(i2c, p.pins.gpio18)?;
+    let mut driver = Pca9685::new(i2c, board_pins.take(pins::PCA9685_OE))?;
     driver.init_with_retry(3)?;
     info!("PCA demo: CH0-5 sweep min/max together");
     driver.demo_sweep(&axes)?;

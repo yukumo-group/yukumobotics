@@ -4,6 +4,7 @@
 
 use esp_idf_svc::hal::peripherals::Peripherals;
 use log::info;
+use yukumobotics::config::pins;
 use yukumobotics::config::{audio, demo};
 use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
 
@@ -71,18 +72,17 @@ impl Sequencer {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let peripherals = Peripherals::take().unwrap();
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(peripherals.pins);
 
     let amp = Max98357a::new(
         peripherals.i2s0,
-        peripherals.pins.gpio6,  // BCLK
-        peripherals.pins.gpio7,  // LRC / WS
-        peripherals.pins.gpio8,  // DIN on amplifier
-        peripherals.pins.gpio47, // SD, high enables the amp
+        board_pins.take(pins::MAX98357A_BCLK), // BCLK
+        board_pins.take(pins::MAX98357A_LRC),  // LRC / WS
+        board_pins.take(pins::MAX98357A_DIN),  // DIN on amplifier
+        board_pins.take(pins::MAX98357A_SD),   // SD, high enables the amp
         Max98357aConfig::default().with_sample_rate(SAMPLE_RATE),
     )
     .unwrap();

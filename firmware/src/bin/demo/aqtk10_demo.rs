@@ -5,6 +5,7 @@
 
 use std::thread;
 use std::time::Instant;
+use yukumobotics::config::pins;
 
 use esp_idf_svc::hal::peripherals::Peripherals;
 use esp_idf_svc::sys::{uxTaskGetStackHighWaterMark, xTaskGetCurrentTaskHandle};
@@ -14,9 +15,7 @@ use yukumobotics_output::max98357a::{Max98357a, Max98357aConfig};
 use yukumobotics_tts::aqtk::{self as aqtk10, Aqtk10Voice};
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let koe = demo::aqtk10::KOE;
     let stack = demo::aqtk10::TASK_STACK;
@@ -66,12 +65,13 @@ fn synthesize_and_play(koe: &str) {
     }
 
     let peripherals = Peripherals::take().unwrap();
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(peripherals.pins);
     let amp = Max98357a::new(
         peripherals.i2s0,
-        peripherals.pins.gpio6,
-        peripherals.pins.gpio7,
-        peripherals.pins.gpio8,
-        peripherals.pins.gpio47,
+        board_pins.take(pins::MAX98357A_BCLK),
+        board_pins.take(pins::MAX98357A_LRC),
+        board_pins.take(pins::MAX98357A_DIN),
+        board_pins.take(pins::MAX98357A_SD),
         Max98357aConfig::default().with_sample_rate(sample_rate),
     )
     .unwrap();

@@ -35,9 +35,7 @@ fn rgb(channels: [u8; 3]) -> Rgb {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let Ok(p) = Peripherals::take() else {
         error!("core hardware: peripherals unavailable; stop");

@@ -6,7 +6,7 @@ use esp_idf_svc::hal::gpio::AnyIOPin;
 use esp_idf_svc::hal::i2s::I2sDriver;
 use esp_idf_svc::hal::peripherals::Peripherals;
 use log::info;
-use yukumobotics::config::{audio, demo};
+use yukumobotics::config::{audio, demo, pins};
 use yukumobotics_input::inmp441::{Inmp441, Inmp441Config};
 use yukumobotics_input::level::{BrightnessFilter, RmsAccumulator};
 use yukumobotics_output::ws2812::{Hsv, Ws2812};
@@ -26,23 +26,22 @@ fn rms_to_brightness(rms: u32) -> u8 {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let p = Peripherals::take().unwrap();
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(p.pins);
 
-    let mut led = Ws2812::new(p.pins.gpio48).unwrap();
+    let mut led = Ws2812::new(board_pins.take(pins::LED)).unwrap();
     led.off().unwrap();
 
     let mic_config = Inmp441Config::default().with_sample_rate(SAMPLE_RATE);
     let rx = I2sDriver::new_std_rx(
         p.i2s0,
         &mic_config.i2s_config(),
-        p.pins.gpio15,
-        p.pins.gpio17,
+        board_pins.take(pins::INMP441_SCK),
+        board_pins.take(pins::INMP441_SD),
         AnyIOPin::none(),
-        p.pins.gpio16,
+        board_pins.take(pins::INMP441_WS),
     )
     .unwrap();
     let mic = Inmp441::new(rx, mic_config);

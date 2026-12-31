@@ -55,46 +55,41 @@ fn color_for(a: bool, b: bool) -> Rgb {
 }
 
 fn main() {
-    esp_idf_svc::sys::link_patches();
-    esp_idf_svc::log::EspLogger::initialize_default();
-    yukumobotics_board::gpio_map::safe_start().expect("Rev.A output interlock");
+    yukumobotics::startup();
 
     let peripherals = Peripherals::take().unwrap();
+    let (_, mut board_pins) = yukumobotics_board::gpio_map::BoardPins::new(peripherals.pins);
 
-    let _psram_pins = (
-        peripherals.pins.gpio27,
-        peripherals.pins.gpio28,
-        peripherals.pins.gpio29,
-        peripherals.pins.gpio30,
-        peripherals.pins.gpio31,
-        peripherals.pins.gpio32,
-        peripherals.pins.gpio33,
-        peripherals.pins.gpio34,
-        peripherals.pins.gpio35,
-        peripherals.pins.gpio36,
-        peripherals.pins.gpio37,
-    );
-
-    let mut led = Ws2812::new(peripherals.pins.gpio48).unwrap();
+    let mut led = Ws2812::new(board_pins.take(pins::LED)).unwrap();
     led.off().unwrap();
 
     let i2c_a = I2cDriver::new(
         peripherals.i2c0,
-        peripherals.pins.gpio5,
-        peripherals.pins.gpio4,
+        board_pins.take(pins::I2C_SDA),
+        board_pins.take(pins::I2C_SCL),
         &I2cConfig::new().baudrate((pins::I2C_BAUD_KHZ as u32).kHz().into()),
     )
     .unwrap();
     let i2c_b = I2cDriver::new(
         peripherals.i2c1,
-        peripherals.pins.gpio13,
-        peripherals.pins.gpio12,
+        board_pins.take(pins::LD017_B_SDA),
+        board_pins.take(pins::LD017_B_SCL),
         &I2cConfig::new().baudrate((board::ld017::I2C_BAUD_KHZ as u32).kHz().into()),
     )
     .unwrap();
 
-    let mut radar_a = Ld017::new(i2c_a, peripherals.pins.gpio11, Ld017Config::default()).unwrap();
-    let mut radar_b = Ld017::new(i2c_b, peripherals.pins.gpio14, Ld017Config::default()).unwrap();
+    let mut radar_a = Ld017::new(
+        i2c_a,
+        board_pins.take(pins::LD017_A_OUT),
+        Ld017Config::default(),
+    )
+    .unwrap();
+    let mut radar_b = Ld017::new(
+        i2c_b,
+        board_pins.take(pins::LD017_B_OUT),
+        Ld017Config::default(),
+    )
+    .unwrap();
 
     let a_ready = match radar_a.init_with_retry(5) {
         Ok(()) => {
