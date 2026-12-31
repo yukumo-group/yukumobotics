@@ -4,7 +4,7 @@
 //! INMP441 (I2S0): VDD=3V3, GND/L/R=GND, SCK=GPIO15, WS=GPIO16, SD=GPIO17。
 //! MAX98357A (I2S1): VIN=AMP_VDD, GND 共地, GAIN=NC, SD 经 U3/R12 接 GPIO47, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
 //! 板载 RGB: GPIO48。启动时蓝色呼吸，配网时蓝灯闪烁，就绪后暗白光，听音绿光快呼吸。可选硬件失败改黄灯。
-//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后可在局域网 /config 改。连上 Wi-Fi 后 / 是小车主页面。
+//! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后分别在 /config 和 /setup 修改。
 
 use std::thread;
 use std::time::Duration;
@@ -175,7 +175,7 @@ fn main() {
                 error!("wake word: {err}; disabling wake word, recording, and ASR");
                 mark_degraded(&hw.led);
                 speak_startup(&speech);
-                idle_without_mic(&hw.led);
+                dispatcher::run(None, dialog, hw.led, dialog_busy, true);
             }
         };
         info!(
@@ -188,7 +188,7 @@ fn main() {
                 error!("utterance buffer: PSRAM allocate failed; disabling recording and ASR");
                 mark_degraded(&hw.led);
                 speak_startup(&speech);
-                idle_without_mic(&hw.led);
+                dispatcher::run(None, dialog, hw.led, dialog_busy, true);
             }
         };
         diag::log_heap("after recording buffer");
@@ -200,18 +200,20 @@ fn main() {
         }
         speak_startup(&speech);
         dispatcher::run(
-            &capture,
-            &mut wake,
+            Some(dispatcher::VoiceInput {
+                capture: &capture,
+                wake: &mut wake,
+                recording: &mut recording,
+            }),
             dialog,
             hw.led,
-            &mut recording,
             dialog_busy,
             bringup::is_degraded() || hw.degraded,
         );
     } else {
         mark_degraded(&hw.led);
         speak_startup(&speech);
-        idle_without_mic(&hw.led);
+        dispatcher::run(None, dialog, hw.led, dialog_busy, true);
     }
 }
 
@@ -262,14 +264,6 @@ fn speak_startup(speech: &yukumobotics_tts::SpeechEngine) {
             }
         }
         Err(err) => warn!("startup speak: {err}"),
-    }
-}
-
-fn idle_without_mic(led: &LedHandle) -> ! {
-    warn!("microphone path offline; config page stays available");
-    loop {
-        let _ = led;
-        thread::sleep(Duration::from_secs(1));
     }
 }
 

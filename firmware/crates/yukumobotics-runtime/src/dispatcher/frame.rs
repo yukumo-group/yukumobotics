@@ -17,7 +17,6 @@ pub(super) struct FrameCtx<'a> {
     pub wake: &'a mut WakeEngine,
     pub preroll: &'a mut Vec<i16>,
     pub follow_up: &'a mut bool,
-    pub interrupt: &'a super::InterruptHandle,
     pub asr_prefetch: &'a mut Option<session::AsrPrefetch>,
     pub degraded: bool,
 }
@@ -44,12 +43,7 @@ pub(super) fn process_frame(frame: &CaptureFrame, ctx: &mut FrameCtx<'_>) -> boo
                 return true;
             }
         }
-        State::Listening => {}
-        State::Thinking | State::Speaking => {
-            if *ctx.state == State::Thinking && ctx.interrupt.is_playing() {
-                *ctx.state = State::Speaking;
-            }
-        }
+        State::Listening | State::Thinking | State::Speaking => {}
     }
     false
 }

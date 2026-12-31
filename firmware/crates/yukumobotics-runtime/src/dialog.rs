@@ -80,12 +80,8 @@ impl Dialog {
         if user_text.is_empty() {
             return Err("empty transcript".into());
         }
-        if super::context::take_clear() {
-            self.history.clear_turns();
-        }
         self.history.set_limits(HistoryLimits::from_runtime());
         self.history.set_system(prompt::system_prompt());
-        super::context::publish(&self.history);
         let turn_id = self.next_turn.fetch_add(1, Ordering::Relaxed);
         let cancel = CancelToken::new();
         if let Ok(mut slot) = self.cancel_slot.lock() {
@@ -93,6 +89,7 @@ impl Dialog {
         }
         self.speech.begin_turn(turn_id);
         self.history.push(Message::user(user_text));
+        super::context::publish(&self.history);
         let text = {
             let mut speak = EngineSpeak(&self.speech);
             let mut servo = EngineServo(self.servo.clone());
@@ -109,10 +106,15 @@ impl Dialog {
         let text = match text {
             Ok(text) => text,
             Err(err) => {
+                self.history.close_cancelled_turn();
+                super::context::publish(&self.history);
                 self.finish_turn(&cancel, true);
                 return Err(err);
             }
         };
+        // A completed model/tool turn remains valid even if the next message
+        // interrupts its audio. Show it before waiting for the speaker to drain.
+        super::context::publish(&self.history);
         if let Err(err) = self.speech.wait_done() {
             self.finish_turn(&cancel, true);
             return Err(err);
@@ -122,7 +124,6 @@ impl Dialog {
             return Err("cancelled".into());
         }
         self.finish_turn(&cancel, false);
-        super::context::publish(&self.history);
         info!("llm: done");
         Ok(text)
     }
@@ -131,8 +132,6 @@ impl Dialog {
         if failed || cancel.is_cancelled() {
             self.speech.interrupt();
             self.servo.stop();
-            self.history.close_cancelled_turn();
-            super::context::publish(&self.history);
         }
         if let Ok(mut slot) = self.cancel_slot.lock() {
             *slot = None;

@@ -7,8 +7,9 @@ use std::time::Duration;
 
 use log::{error, info};
 
-use super::dialog::{Dialog, InterruptHandle};
+use super::dialog::Dialog;
 use super::worker::DialogWorker;
+use crate::context::{self, Request};
 use crate::diag;
 use crate::session;
 use crate::tools::LedSink;
@@ -110,15 +111,19 @@ impl LedSink for SharedLed {
     }
 }
 
+pub struct VoiceInput<'a> {
+    pub capture: &'a CaptureHandle,
+    pub wake: &'a mut WakeEngine,
+    pub recording: &'a mut PsramPcmBuffer,
+}
+
 pub fn run(
-    capture: &CaptureHandle,
-    wake: &mut WakeEngine,
+    mut voice: Option<VoiceInput<'_>>,
     dialog: Dialog,
     led_hw: LedHandle,
-    recording: &mut PsramPcmBuffer,
     dialog_busy_flag: Arc<AtomicBool>,
     degraded: bool,
-) {
+) -> ! {
     let led = SharedLed::new(led_hw);
     let interrupt = dialog.interrupt_handle();
     let dialog_worker = DialogWorker::start(dialog).expect("dialog thread");
@@ -127,14 +132,20 @@ pub fn run(
     let mut follow_up = false;
     let mut preroll = Vec::new();
     let mut dialog_busy = false;
+    let mut web_turn = false;
     let mut idle_logged = false;
     let mut asr_prefetch = None;
     diag::log_stacks("dispatcher start");
 
     loop {
+        if state == State::Thinking && interrupt.is_playing() {
+            state = State::Speaking;
+            context::speaking();
+        }
         if dialog_busy && let Some(result) = dialog_worker.try_recv() {
             dialog_busy = false;
             dialog_busy_flag.store(false, Ordering::Relaxed);
+            context::finish(result.as_ref().err().map(String::as_str));
             match result {
                 Ok(_) => info!("llm: done"),
                 Err(err) if err == "cancelled" => info!("llm: interrupted"),
@@ -147,22 +158,49 @@ pub fn run(
             diag::log_stacks("after dialog");
             diag::log_heap("after dialog");
             if state != State::Listening && state != State::Idle {
-                follow_up = crate::settings::AGENT.get().follow_up;
+                // A web request must not turn on the microphone.
+                follow_up = !web_turn && crate::settings::AGENT.get().follow_up;
                 state = if follow_up {
                     State::Listening
                 } else {
-                    wake.arm_cooldown();
+                    if let Some(input) = voice.as_mut() {
+                        input.wake.arm_cooldown();
+                    }
                     State::Idle
                 };
                 idle_logged = false;
             }
         }
 
-        if state == State::Listening {
+        let request = context::take_request();
+        let text = if let Some(request) = request {
+            match request {
+                Request::Clear => {
+                    if let Err(err) = dialog_worker.clear() {
+                        context::finish(Some(&err));
+                    }
+                    continue;
+                }
+                Request::Text(text) => {
+                    web_turn = true;
+                    follow_up = false;
+                    preroll.clear();
+                    asr_prefetch = None;
+                    Some(text)
+                }
+            }
+        } else if state == State::Listening {
+            if !context::start_listening() {
+                state = State::Idle;
+                preroll.clear();
+                continue;
+            }
+            let input = voice.as_mut().expect("listening requires a microphone");
+            web_turn = false;
             led.listen();
             let captured = session::capture_utterance(
-                capture,
-                recording,
+                input.capture,
+                input.recording,
                 ambient.level(),
                 &preroll,
                 follow_up,
@@ -172,26 +210,40 @@ pub fn run(
             diag::log_stacks("after utterance");
             diag::log_heap("after utterance");
             let Some(text) = captured.text else {
+                context::finish(None);
                 follow_up = false;
-                wake.arm_cooldown();
+                input.wake.arm_cooldown();
                 state = State::Idle;
                 idle_logged = false;
                 continue;
             };
-            led.set_rgb(busy_color());
+            Some(text)
+        } else {
+            None
+        };
+        if let Some(text) = text {
+            // Drain the cancelled turn's completion before handing the very same
+            // worker a new turn. Never race two LLM/tool or speech pipelines.
             if dialog_busy {
                 interrupt.interrupt();
                 while dialog_worker.try_recv().is_none() {
                     thread::sleep(Duration::from_millis(10));
                 }
                 dialog_busy = false;
+            } else if interrupt.is_playing() {
+                interrupt.interrupt();
             }
+            led.set_rgb(busy_color());
             if let Err(err) = dialog_worker.submit(text, led.clone()) {
+                dialog_busy_flag.store(false, Ordering::Relaxed);
+                context::finish(Some(&err));
                 error!("dialog: {err}");
                 led.set_rgb(error_color());
                 thread::sleep(error_hold());
                 follow_up = false;
-                wake.arm_cooldown();
+                if let Some(input) = voice.as_mut() {
+                    input.wake.arm_cooldown();
+                }
                 state = State::Idle;
                 idle_logged = false;
                 asr_prefetch = None;
@@ -200,12 +252,21 @@ pub fn run(
             dialog_busy = true;
             dialog_busy_flag.store(true, Ordering::Relaxed);
             state = State::Thinking;
-            if crate::settings::AGENT.get().follow_up && asr_prefetch.is_none() {
+            if !web_turn && crate::settings::AGENT.get().follow_up && asr_prefetch.is_none() {
                 asr_prefetch = Some(session::prefetch_asr());
             }
             continue;
         }
 
+        let Some(input) = voice.as_mut() else {
+            if !idle_logged && state == State::Idle {
+                led.set_rgb(idle_color(degraded));
+                idle_logged = true;
+            }
+            thread::sleep(Duration::from_millis(40));
+            continue;
+        };
+        let capture = input.capture;
         let frame = match capture.recv_timeout(Duration::from_millis(40)) {
             Ok(Some(frame)) => frame,
             Ok(None) => continue,
@@ -220,10 +281,9 @@ pub fn run(
             idle_logged: &mut idle_logged,
             led: &led,
             ambient: &mut ambient,
-            wake,
+            wake: input.wake,
             preroll: &mut preroll,
             follow_up: &mut follow_up,
-            interrupt: &interrupt,
             asr_prefetch: &mut asr_prefetch,
             degraded,
         };

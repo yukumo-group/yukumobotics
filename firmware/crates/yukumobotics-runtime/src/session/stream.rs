@@ -125,7 +125,12 @@ fn asr_stream_loop(
 
 fn publish_transcript(transcript: &Mutex<String>, text: &str) {
     if let Ok(mut slot) = transcript.lock() {
+        if *slot == text {
+            return;
+        }
         slot.clear();
         slot.push_str(text);
+        drop(slot);
+        crate::context::preview(text);
     }
 }

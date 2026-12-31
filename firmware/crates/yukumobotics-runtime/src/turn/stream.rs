@@ -73,6 +73,7 @@ fn print_ready_text(collect: &mut StreamCollect, already_printed: &str) {
     }
     let text = collect.spoken_text().trim();
     if text != already_printed {
+        crate::context::preview(text);
         for line in text.lines() {
             let line = line.trim();
             if !line.is_empty() {
