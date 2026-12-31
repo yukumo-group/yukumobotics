@@ -1,0 +1,27 @@
+{
+  "name": "yukumobotics-web",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "pnpm run typecheck && vite build",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@m3ui-vue/m3ui-vue": "2.5.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.6.0"
+  },
+  "devDependencies": {
+    "@iconify-json/material-symbols": "^1.2.103",
+    "@tailwindcss/vite": "^4.2.0",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "tailwindcss": "^4.2.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.0",
+    "vue-tsc": "^3.4.5"
+  }
+}
