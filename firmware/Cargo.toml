@@ -127,6 +127,7 @@ extra_components = [
 
 [profile.release]
 opt-level = "s"
+incremental = true
 
 [profile.dev]
 debug = true

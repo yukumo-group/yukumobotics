@@ -19,7 +19,7 @@ cargo fmt --all -- --check
 - [Cargo 目标](.cargo/AGENTS.md)、`sdkconfig.defaults` 和 `rust-toolchain.toml` 决定平台。当前默认 240 MHz CPU、1000 Hz FreeRTOS tick、16 MB Flash、Octal PSRAM。调整栈大小时对照主任务、pthread 与各工作线程的独立配置。
 - 应用从 [硬件清单](hardware-components.toml) 生成本板引脚、设备开关、模块注册和配置字段。[运行参数](config.toml) 提供其他出厂值。
 - 改依赖时区分 Cargo.lock 与 ESP-IDF 组件锁。当前通过 Cargo 补丁使用本地 esp-idf-svc 以适配 NimBLE。更新前核对 GATT 客户端配置、上游版本和许可证。
-- `cargo run --release --bin <名称>` 调用 espflash 烧录并监视串口。仅在任务需要实机时执行，先看 [入口风险](src/bin/AGENTS.md)、[实验入口](src/bin/demo/AGENTS.md) 和 [供电顺序](../docs/hardware/POWER.md)。
+- `cargo run --release --bin <名称>` 调用 espflash 烧录并监视串口。只编主程序，不要 `--bins`。release 已开 incremental。仅在任务需要实机时执行，先看 [入口风险](src/bin/AGENTS.md)、[实验入口](src/bin/demo/AGENTS.md) 和 [供电顺序](../docs/hardware/POWER.md)。
 
 ## 参考
 

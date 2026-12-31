@@ -20,7 +20,10 @@ pub fn emit_env(keys: &[&str]) {
 fn load_dotenv() -> BTreeMap<String, String> {
     let mut values = BTreeMap::new();
     for path in dotenv_paths() {
-        println!("cargo:rerun-if-changed={}", path.display());
+        // 缺失文件不能写 rerun-if-changed，否则 Cargo 每次都重编。
+        if path.is_file() {
+            println!("cargo:rerun-if-changed={}", path.display());
+        }
         if let Ok(text) = fs::read_to_string(&path) {
             parse_dotenv(&text, &mut values);
         }
@@ -28,13 +31,19 @@ fn load_dotenv() -> BTreeMap<String, String> {
     values
 }
 
-fn dotenv_paths() -> [PathBuf; 3] {
-    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    [
-        manifest.join(".env"),
-        manifest.join("../../.env"),
-        manifest.join("../../../.env"),
-    ]
+fn dotenv_paths() -> Vec<PathBuf> {
+    let mut dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    let mut paths = Vec::new();
+    loop {
+        let candidate = dir.join(".env");
+        if !paths.contains(&candidate) {
+            paths.push(candidate);
+        }
+        if dir.join("sdkconfig.defaults").is_file() || !dir.pop() {
+            break;
+        }
+    }
+    paths
 }
 
 fn parse_dotenv(text: &str, values: &mut BTreeMap<String, String>) {
