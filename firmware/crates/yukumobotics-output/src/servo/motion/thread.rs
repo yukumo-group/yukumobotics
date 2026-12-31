@@ -97,7 +97,7 @@ fn run(
     if let Ok(mut flag) = ready.lock() {
         *flag = true;
     }
-    info!("{} calibrated servos ready", axes.len());
+    info!("{} calibrated servos ready, centering at boot", axes.len());
     let result = drive(&mut driver, rx, axes);
     if let Err(err) = driver.shutdown() {
         warn!("servo shutdown: {err}");
@@ -121,11 +121,12 @@ fn drive(
     }
     let mids = current;
     let mut target = current;
-    // Do not energize an idle robot just because it has calibration data.
+    // Center every calibrated axis at boot, one channel per 250 ms slot.
     // Never sleep through an interrupt during the 250 ms startup slots.
     let mut started = 0;
     let mut last_start = Instant::now();
-    let mut pending = false;
+    let mut pending = true;
+    let mut centered_logged = false;
     let mut playing: Option<(Instant, Vec<Keyframe>)> = None;
     let mut next = Instant::now() + TICK;
     let mut health = Instant::now();
@@ -175,6 +176,7 @@ fn drive(
                 playing = None;
                 pending = false;
                 started = 0;
+                centered_logged = false;
                 driver.shutdown()?;
                 current = mids;
                 target = mids;
@@ -213,6 +215,10 @@ fn drive(
             }
             next = Instant::now() + TICK;
             continue;
+        }
+        if !centered_logged {
+            info!("calibrated servos centered");
+            centered_logged = true;
         }
         if let Some((started, frames)) = &playing {
             let t = started.elapsed().as_millis().min(u32::MAX as u128) as u32;

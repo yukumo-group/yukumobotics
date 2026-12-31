@@ -78,7 +78,7 @@ document.getElementById('stop').onclick = () => {
     clearInterval(holdTimer);
     holdTimer = 0;
   }
-  send({ cmd: 'STOP' });
+  send({ cmd: 'HALT' });
 };
 document.getElementById('motor').onclick = () => {
   send({
