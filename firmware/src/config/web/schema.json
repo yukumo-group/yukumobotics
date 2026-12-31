@@ -1,0 +1,153 @@
+[
+  {
+    "id": "wifi", "title": "网络配置", "group": "接入",
+    "fields": [
+      {"path": "wifi.cached_connect_timeout_ms", "title": "缓存信道超时", "type": "number", "min": 0, "unit": "ms", "hint": "先尝试上次连接的信道，超时后扫描全部信道。"},
+      {"path": "wifi.connect_timeout_ms", "title": "连接超时", "type": "number", "min": 0, "unit": "ms", "hint": "单次连接超时后断开并重试。"},
+      {"path": "wifi.retry_delay_ms", "title": "重试间隔", "type": "number", "min": 0, "unit": "ms", "hint": "连接失败后等待多久再试。"},
+      {"path": "web_port", "title": "网页端口", "type": "number", "min": 1, "max": 65535, "hint": "局域网主页为 /，配置页为 /config。修改端口后需重启。"}
+    ]
+  },
+  {
+    "id": "secrets", "title": "服务密钥", "group": "接入",
+    "hint": "留空保留原密钥，每项最多 256 字节。更新密钥时需同时具备语音和 DeepSeek 密钥。",
+    "fields": [
+      {"path": "secrets.voice_api_key", "title": "豆包语音密钥", "type": "password", "hint": "语音识别和豆包语音合成共用。"},
+      {"path": "secrets.deepseek_api_key", "title": "DeepSeek 密钥", "type": "password", "hint": "用于对话请求。"},
+      {"path": "secrets.aqtk10_dev_key", "title": "AquesTalk10 开发密钥", "type": "password", "hint": "可选。未配置时按评价版运行。"}
+    ]
+  },
+  {
+    "id": "utterance", "title": "唤醒与录音", "group": "听音",
+    "fields": [
+      {"path": "wake.cooldown_ms", "title": "唤醒冷却", "type": "number", "min": 0, "unit": "ms", "hint": "唤醒或识别结束后，在冷却期内忽略再次唤醒。"},
+      {"path": "utterance.min_record_ms", "title": "最短录音时长", "type": "number", "min": 0, "unit": "ms", "hint": "检测到开口后，至少录满这段时间才允许因静音结束。"},
+      {"path": "utterance.silence_end_ms", "title": "句尾静音", "type": "number", "min": 0, "unit": "ms", "hint": "开口后连续静音多久结束本句。"},
+      {"path": "utterance.no_speech_ms", "title": "等待开口", "type": "number", "min": 0, "unit": "ms", "hint": "唤醒后一直未检测到说话，超时则放弃本轮。"},
+      {"path": "utterance.follow_up_no_text_ms", "title": "跟听无文本超时", "type": "number", "min": 0, "unit": "ms", "hint": "跟听时一直没有转写则结束本轮，仍在说话时不截断。"},
+      {"path": "utterance.asr_stable_end_ms", "title": "转写稳定时间", "type": "number", "min": 0, "unit": "ms", "hint": "已有转写且连续多久不再变化时结束本句。"},
+      {"path": "utterance.noise_sample_interval_ms", "title": "底噪采样间隔", "type": "number", "min": 0, "unit": "ms", "hint": "待命时每隔多久重新估计环境底噪。"},
+      {"path": "utterance.min_speech_margin", "title": "开口阈值增量", "type": "number", "min": 0, "hint": "在底噪上增加此值或底噪的一半，取较大者。"},
+      {"path": "utterance.continue_margin", "title": "持续说话阈值增量", "type": "number", "min": 0, "hint": "已开口后，持续说话的阈值相对底噪的最小增量。"}
+    ]
+  },
+  {
+    "id": "asr", "title": "语音识别", "group": "听音",
+    "fields": [
+      {"path": "asr.connect_timeout_ms", "title": "连接超时", "type": "number", "min": 0, "unit": "ms", "hint": "等待 WebSocket 握手的时间上限。"},
+      {"path": "asr.result_timeout_ms", "title": "结果超时", "type": "number", "min": 0, "unit": "ms", "hint": "发出最后一包音频后，等待最终转写的时间上限。"},
+      {"path": "asr.network_timeout_ms", "title": "网络超时", "type": "number", "min": 0, "unit": "ms", "hint": "识别连接的底层读写超时。"}
+    ]
+  },
+  {
+    "id": "deepseek", "title": "DeepSeek", "group": "对话",
+    "fields": [
+      {"path": "deepseek.model", "title": "模型", "type": "text", "hint": "Chat Completions 模型名，不能为空。"},
+      {"path": "deepseek.timeout_ms", "title": "请求超时", "type": "number", "min": 0, "unit": "ms", "hint": "整轮 HTTP 请求的时间上限。长文朗读时可能边播边接收。"},
+      {"path": "deepseek.max_reply_bytes", "title": "回复长度上限", "type": "number", "min": 0, "unit": "字节", "hint": "累计回复达到上限后不再追加。"}
+    ]
+  },
+  {
+    "id": "agent", "title": "角色与对话", "group": "对话",
+    "fields": [
+      {"path": "prompts.role", "title": "角色提示", "type": "textarea", "hint": "描述角色性格和特征，下一轮生效。必填，最多 4096 字节。"},
+      {"path": "agent.follow_up", "title": "自动跟听", "type": "switch", "hint": "播放结束后自动听下一句。"},
+      {"path": "agent.self_check", "title": "启动自检", "type": "switch", "hint": "启动时检查对话链路。"},
+      {"path": "agent.max_turns", "title": "保留轮数", "type": "number", "min": 0, "hint": "只保留最近的完整对话轮次。"},
+      {"path": "agent.max_history_bytes", "title": "历史总长度", "type": "number", "min": 0, "unit": "字节", "hint": "系统提示也计入总量。"},
+      {"path": "agent.max_message_bytes", "title": "单条消息上限", "type": "number", "min": 0, "unit": "字节", "hint": "用户、助手或工具消息超过上限时截断。"},
+      {"path": "agent.max_system_bytes", "title": "系统提示上限", "type": "number", "min": 0, "unit": "字节"},
+      {"path": "agent.turn_timeout_ms", "title": "单轮超时", "type": "number", "min": 0, "unit": "ms", "hint": "工具循环的总时间上限，含合成与播放排队。"},
+      {"path": "agent.max_tool_calls", "title": "工具调用次数", "type": "number", "min": 0, "hint": "每轮对话允许的最大调用次数。"},
+      {"path": "agent.max_speak_rounds", "title": "播报轮数", "type": "number", "min": 0, "hint": "超过 speak 轮数上限后结束本轮对话。"},
+      {"path": "agent.max_arg_bytes", "title": "单次工具参数上限", "type": "number", "min": 0, "unit": "字节"},
+      {"path": "agent.max_result_bytes", "title": "单次工具返回上限", "type": "number", "min": 0, "unit": "字节"},
+      {"path": "agent.boot_debounce_ms", "title": "按键消抖", "type": "number", "min": 0, "unit": "ms"}
+    ]
+  },
+  {
+    "id": "tts", "title": "语音合成", "group": "语音",
+    "fields": [
+      {"path": "tts.backend", "title": "合成后端", "type": "select", "hint": "AquesTalk10 在本地合成假名，豆包在云端合成原文。下一轮生效。",
+        "options": [{"value": "aqtk", "label": "AquesTalk10（本地）"}, {"value": "doubao", "label": "豆包（云端）"}]},
+      {"path": "tts.url", "title": "豆包合成地址", "type": "text", "hint": "语音合成 HTTP 地址，不能为空。"},
+      {"path": "tts.resource_id", "title": "豆包资源 ID", "type": "text"},
+      {"path": "tts.speaker", "title": "音色", "type": "text", "hint": "豆包发音人，不能为空。"},
+      {"path": "tts.timeout_ms", "title": "合成超时", "type": "number", "min": 0, "unit": "ms", "hint": "等待云端合成的时间上限。"},
+      {"path": "tts.max_response_bytes", "title": "单次合成响应上限", "type": "number", "min": 0, "unit": "字节"}
+    ]
+  },
+  {
+    "id": "speech", "title": "语音播放", "group": "语音",
+    "fields": [
+      {"path": "speech.vol", "title": "音量", "type": "slider", "min": 0, "max": 100, "step": 1, "hint": "AquesTalk10 合成音量。"},
+      {"path": "speech.sentence_pause_ms", "title": "句间停顿", "type": "number", "min": 0, "unit": "ms", "hint": "每句合成音频后追加的静音时长。"},
+      {"path": "speech.drain_timeout_ms", "title": "播放排空超时", "type": "number", "min": 0, "unit": "ms", "hint": "等待播放队列排空的时间上限。"},
+      {"path": "speech.max_koe_bytes", "title": "单次合成假名上限", "type": "number", "min": 0, "unit": "字节", "hint": "超长内容在本地分块。"},
+      {"path": "speech.max_speak_arg_bytes", "title": "单次 speak 参数上限", "type": "number", "min": 0, "unit": "字节"},
+      {"path": "speech.dma_drain_ms", "title": "功放尾音等待", "type": "number", "min": 0, "unit": "ms"}
+    ]
+  },
+  {
+    "id": "led", "title": "状态灯", "group": "硬件",
+    "fields": [
+      {"path": "led.boot", "title": "启动颜色", "type": "rgb", "hint": "启动时呼吸灯的峰值颜色。"},
+      {"path": "led.idle", "title": "待命颜色", "type": "rgb"},
+      {"path": "led.wake", "title": "听音颜色", "type": "rgb", "hint": "正在听用户说话时的峰值颜色。"},
+      {"path": "led.busy", "title": "等待识别颜色", "type": "rgb"},
+      {"path": "led.error", "title": "错误颜色", "type": "rgb", "hint": "识别或连接失败时显示。"},
+      {"path": "led.warn", "title": "警告颜色", "type": "rgb", "hint": "可选硬件故障或未接入时显示。"},
+      {"path": "led.boot_breathe_period_ms", "title": "启动呼吸周期", "type": "number", "min": 0, "unit": "ms"},
+      {"path": "led.listen_breathe_period_ms", "title": "听音呼吸周期", "type": "number", "min": 0, "unit": "ms"},
+      {"path": "led.breathe_step_ms", "title": "呼吸灯刷新间隔", "type": "number", "min": 0, "unit": "ms"},
+      {"path": "led.breathe_min", "title": "最低亮度", "type": "slider", "min": 0, "max": 255, "step": 1},
+      {"path": "led.breathe_max", "title": "最高亮度", "type": "slider", "min": 0, "max": 255, "step": 1, "hint": "峰值颜色按此亮度缩放。"},
+      {"path": "led.error_hold_ms", "title": "错误保持时间", "type": "number", "min": 0, "unit": "ms"}
+    ]
+  },
+  {
+    "id": "feedback", "title": "感应反馈", "group": "硬件",
+    "fields": [
+      {"path": "feedback.cooldown_ms", "title": "反馈冷却", "type": "number", "min": 0, "unit": "ms", "hint": "同类触摸或雷达事件再次触发反馈前的等待时间。"},
+      {"path": "feedback.hold_ms", "title": "灯光保持时间", "type": "number", "min": 0, "unit": "ms", "hint": "保持时间结束后恢复当前状态颜色。"},
+      {"path": "feedback.touch", "title": "触摸反馈颜色", "type": "rgb"},
+      {"path": "feedback.radar", "title": "雷达反馈颜色", "type": "rgb"}
+    ]
+  },
+  {
+    "id": "servos", "title": "舵机", "group": "硬件",
+    "hint": "最小脉宽 < 中位脉宽 < 最大脉宽。保存后可测试中位，通道和限位变更需重启。",
+    "action": {
+      "title": "回中测试 · 90°", "endpoint": "servos/center",
+      "confirm": "将按各轴已保存的中位脉宽逐轴输出并保持。请先拆下连杆，确认机械行程安全。"
+    },
+    "fields": [],
+    "list": {
+      "path": "servos", "max": 16, "unique": "channel", "label": "name",
+      "defaults": {"channel": 0, "min_us": 1400, "mid_us": 1500, "max_us": 1600, "name": "axis", "description": ""},
+      "fields": [
+        {"path": "channel", "title": "通道", "type": "number", "min": 0, "max": 15, "hint": "PCA9685 通道不可重复。"},
+        {"path": "name", "title": "轴名", "type": "text", "hint": "仅限英文字母、数字和下划线，1–32 个字符，不可重复。"},
+        {"path": "description", "title": "轴说明", "type": "text", "hint": "供模型参考，最多 96 字节。"},
+        {"path": "min_us", "title": "最小脉宽", "type": "number", "min": 0, "unit": "µs"},
+        {"path": "mid_us", "title": "中位脉宽", "type": "number", "min": 0, "unit": "µs"},
+        {"path": "max_us", "title": "最大脉宽", "type": "number", "min": 0, "unit": "µs"}
+      ]
+    }
+  },
+  {
+    "id": "pins", "title": "设备与针脚", "group": "高级",
+    "hint": "启用的设备不能共用 GPIO，固定针脚始终保留。针脚设置错误可能导致设备失效。修改针脚或硬件开关后需重启。",
+    "fields": []
+  },
+  {
+    "id": "tools", "title": "工具提示", "group": "高级",
+    "hint": "模型根据提示决定何时调用工具。已注册工具的提示不能为空，修改后下一轮生效。",
+    "fields": [
+      {"path": "prompts.speak", "title": "播报（speak）", "type": "textarea", "hint": "口播和假名规则，最多 4096 字节。"},
+      {"path": "prompts.set_led", "title": "灯光（set_led）", "type": "textarea", "hint": "最多 1024 字节。"},
+      {"path": "prompts.pose", "title": "姿态（pose）", "type": "textarea", "hint": "最多 1024 字节。"},
+      {"path": "prompts.animation", "title": "动作（animation）", "type": "textarea", "hint": "最多 1024 字节。"}
+    ]
+  }
+]

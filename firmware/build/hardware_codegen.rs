@@ -5,6 +5,9 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
+#[path = "web_schema.rs"]
+mod web_schema;
+
 #[derive(Deserialize)]
 struct Manifest {
     component: Vec<Selection>,
@@ -116,6 +119,7 @@ pub fn generate(root: &Path, dest: &Path) {
     let mut roles = String::new();
     let mut bindings = String::new();
     let mut groups = vec![];
+    let mut components = vec![];
     let mut setting_paths = BTreeSet::new();
     let mut accessors = String::new();
     let mut owned_settings = vec![];
@@ -232,6 +236,7 @@ pub fn generate(root: &Path, dest: &Path) {
             }
         }
         groups.push(serde_json::json!({"device":component.device,"title":component.title,"disabled":component.disabled,"pins":descriptors,"settings":component.settings}));
+        components.push(component);
     }
     assert!(
         manifest.startup_pins.is_subset(&keys),
@@ -295,4 +300,5 @@ pub fn generate(root: &Path, dest: &Path) {
         serde_json::to_vec(&groups).unwrap(),
     )
     .unwrap();
+    web_schema::generate(root, dest, &components, &manifest.startup_pins);
 }
