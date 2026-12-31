@@ -128,6 +128,11 @@ enum LedCmd {
         max: u8,
         step_ms: u32,
     },
+    Blink {
+        color: Rgb,
+        on_ms: u32,
+        off_ms: u32,
+    },
 }
 
 /// 后台刷新 WS2812。启动呼吸和听音快呼吸不依赖主循环。
@@ -169,6 +174,16 @@ impl LedHandle {
             });
         }
     }
+
+    pub fn blink(&self, color: Rgb, on_ms: u32, off_ms: u32) {
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(LedCmd::Blink {
+                color,
+                on_ms,
+                off_ms,
+            });
+        }
+    }
 }
 
 fn led_loop(led: &mut Ws2812<'static>, rx: Receiver<LedCmd>) {
@@ -179,6 +194,9 @@ fn led_loop(led: &mut Ws2812<'static>, rx: Receiver<LedCmd>) {
         let wait = match cmd {
             LedCmd::Solid(_) => Duration::from_millis(200),
             LedCmd::Breathe { step_ms, .. } => Duration::from_millis(step_ms.max(1) as u64),
+            LedCmd::Blink { on_ms, off_ms, .. } => {
+                Duration::from_millis(on_ms.min(off_ms).max(1) as u64)
+            }
         };
         match rx.recv_timeout(wait) {
             Ok(next) => {
@@ -204,6 +222,19 @@ fn apply_led(led: &mut Ws2812<'static>, cmd: LedCmd, started: Instant) {
         } => {
             let level = breathe_level(started.elapsed().as_millis() as u32, period_ms, min, max);
             scale_rgb(color, level, max)
+        }
+        LedCmd::Blink {
+            color,
+            on_ms,
+            off_ms,
+        } => {
+            let on = on_ms.max(1);
+            let period = on.saturating_add(off_ms.max(1));
+            if (started.elapsed().as_millis() as u32) % period < on {
+                color
+            } else {
+                Rgb::OFF
+            }
         }
     };
     let _ = led.set_rgb(color);
