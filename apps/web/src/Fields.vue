@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
-import { MColorPicker, MSlider, MSwitch, MTextField, MTooltip } from '@m3ui-vue/m3ui-vue'
+import { MColorPicker, MSelect, MSlider, MSwitch, MTextField, MTooltip } from '@m3ui-vue/m3ui-vue'
 import { fromHex, read, toHex, type Config, type Field, type FieldValue } from './config'
 
 const props = withDefaults(defineProps<{ fields: Field[]; data: Config; prefix?: string }>(), { prefix: '' })
@@ -24,7 +24,7 @@ function pick(field: Field, hex: string) {
     <div v-for="field in fields" :key="prefix + field.path" class="field"
       :class="`field-${field.type}`" @focusout="emit('finish')">
       <div class="caption">
-        <label v-if="field.type === 'switch' || field.type === 'select'" :for="id + field.path">{{ field.title }}</label>
+        <label v-if="field.type === 'switch'" :for="id + field.path">{{ field.title }}</label>
         <span v-else aria-hidden="true" class="truncate">{{ field.title }}</span>
         <MTooltip v-if="field.hint" :text="field.hint" :delay="0"
           :model-value="activeHint === field.path" @update:model-value="activeHint = $event ? field.path : undefined">
@@ -44,10 +44,10 @@ function pick(field: Field, hex: string) {
         :min="field.min" :max="field.max" :step="field.step" :disabled="field.readonly"
         :model-value="read<number>(data, field.path)" @update:model-value="update(field, $event)"
         @change="emit('finish')" />
-      <select v-else-if="field.type === 'select'" :id="id + field.path" :value="read(data, field.path)" :disabled="field.readonly"
-        @change="update(field, ($event.target as HTMLSelectElement).value)">
-        <option v-for="option in field.options" :key="option.value" :value="option.value">{{ option.label }}</option>
-      </select>
+      <MSelect v-else-if="field.type === 'select'" :id="id + field.path" tonal variant="filled"
+        label-position="inside" label-always-minimized mode="auto" :label="field.title"
+        :options="field.options ?? []" :model-value="read(data, field.path)" :disabled="field.readonly"
+        @update:model-value="update(field, $event as string)" @blur="emit('finish')" />
       <MColorPicker v-else-if="field.type === 'rgb'" tonal variant="filled" mode="auto"
         :label="field.title" :model-value="toHex(read(data, field.path))" :disabled="field.readonly"
         @update:model-value="pick(field, $event)" @blur="emit('finish')" />
@@ -80,5 +80,5 @@ function pick(field: Field, hex: string) {
 .field:not(.field-switch, .field-slider) .help { translate: 0 -1.5px; }
 .field:not(.field-slider) .caption > .truncate { visibility: hidden; }
 .field.field-rgb .caption { left: 52px; right: 48px; }
-select { width: 100%; height: 56px; background: var(--color-surface-container); border-radius: 12px; padding: 16px 16px 0; }
+.field-select .caption { right: 48px; }
 </style>

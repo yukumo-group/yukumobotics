@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { MButton, MIconButton, MTransition, useConfirm, useToast, useUndo } from '@m3ui-vue/m3ui-vue'
+import { MButton, MIconButton, MSwitch, MTransition, useConfirm, useToast, useUndo } from '@m3ui-vue/m3ui-vue'
 import { api, errorMessage, report } from './api'
 import { addRow, edit, fields, invalid, read, write, type Config, type Field, type FieldValue, type Section } from './config'
 import Fields from './Fields.vue'
@@ -27,6 +27,10 @@ const saved = shallowRef<Config>()
 const draft = shallowRef<Config>()
 const dirty = computed(() => JSON.stringify(saved.value) !== JSON.stringify(draft.value))
 const rows = computed(() => active.value?.list && draft.value ? read<Config[]>(draft.value, active.value.list.path) : [])
+const blocks = computed(() => (active.value?.blocks ?? []).map(block => {
+  const enable = block.fields.find(field => field.type === 'switch' && field.path.startsWith('devices.'))
+  return { ...block, enable, fields: enable ? block.fields.filter(field => field !== enable) : block.fields }
+}))
 let editing: { key?: string; next: Config } | undefined
 
 function finish() { editing = undefined }
@@ -181,10 +185,17 @@ async function save() {
                 <Glyph name="center_focus_strong" :size="20" />{{ active.action.title }}
               </MButton>
               <Fields v-if="active.fields.length" class="surface" :fields="active.fields" :data="draft" @edit="update" @finish="finish" />
-              <section v-for="block in active.blocks" :key="block.title" class="surface">
-                <h2>{{ block.title }}</h2>
-                <p v-if="block.hint" class="note">{{ block.hint }}</p>
-                <Fields class="mt-4" :fields="block.fields" :data="draft" @edit="update" @finish="finish" />
+              <section v-for="block in blocks" :key="block.title" class="surface">
+                <header class="block-head" @focusout="finish">
+                  <div class="min-w-0">
+                    <h2>{{ block.title }}</h2>
+                    <p v-if="block.hint" class="note">{{ block.hint }}</p>
+                  </div>
+                  <MSwitch v-if="block.enable" :icon="false" :aria-label="block.title + '启用'"
+                    :model-value="read<boolean>(draft, block.enable.path)" :disabled="block.enable.readonly"
+                    @update:model-value="update(block.enable, $event, '')" />
+                </header>
+                <Fields v-if="block.fields.length" class="mt-4" :fields="block.fields" :data="draft" @edit="update" @finish="finish" />
               </section>
               <template v-if="active.list">
                 <section v-for="(row, i) in rows" :key="i" class="surface">
@@ -220,6 +231,7 @@ aside { flex-shrink: 0; width: 214px; padding: 0 14px 28px; background: var(--co
 .nav-heading { position: sticky; top: 0; z-index: 1; background: inherit; padding: 28px 0 8px; }
 aside.collapsed { width: 78px; }
 .editor { flex: 1; min-width: 0; padding: 0 max(4vw, (100% - 876px) / 2) 48px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .toolbar { position: sticky; top: 0; z-index: 2; background: var(--color-surface); }
 @media (max-width: 800px) {
   .settings { height: auto; }

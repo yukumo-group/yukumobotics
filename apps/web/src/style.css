@@ -31,7 +31,7 @@ body { margin: 0; }
 button, select { cursor: pointer; }
 button:disabled { opacity: .48; cursor: default; }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
-h1 { font-size: 30px; font-weight: 550; letter-spacing: -.025em; }
+h1 { font-size: 30px; font-weight: 550; letter-spacing: -.025em; line-height: 1.25; }
 h2 { font-size: 18px; font-weight: 550; }
 main { margin-left: 96px; }
 main > .m3-transition { overflow: clip; }
