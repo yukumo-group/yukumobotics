@@ -1,4 +1,4 @@
-//! ASR 推流线程：可复用思考期间预连好的 WebSocket。
+//! ASR 推流线程：可复用播放排空期间预连好的 WebSocket。
 
 use std::sync::{Arc, Mutex};
 use std::thread;

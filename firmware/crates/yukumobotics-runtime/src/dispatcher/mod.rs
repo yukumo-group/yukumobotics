@@ -142,6 +142,16 @@ pub fn run(
             state = State::Speaking;
             context::speaking();
         }
+        // Prefetch the follow-up ASR socket only after the LLM HTTPS session
+        // closes. Opening both TLS sessions together exhausts internal RAM.
+        if dialog_busy
+            && !web_turn
+            && crate::settings::AGENT.get().follow_up
+            && !interrupt.llm_busy()
+            && asr_prefetch.is_none()
+        {
+            asr_prefetch = Some(session::prefetch_asr());
+        }
         if dialog_busy && let Some(result) = dialog_worker.try_recv() {
             dialog_busy = false;
             dialog_busy_flag.store(false, Ordering::Relaxed);
@@ -234,7 +244,9 @@ pub fn run(
                 interrupt.interrupt();
             }
             led.set_rgb(busy_color());
+            interrupt.set_llm_busy(true);
             if let Err(err) = dialog_worker.submit(text, led.clone()) {
+                interrupt.set_llm_busy(false);
                 dialog_busy_flag.store(false, Ordering::Relaxed);
                 context::finish(Some(&err));
                 error!("dialog: {err}");
@@ -252,9 +264,6 @@ pub fn run(
             dialog_busy = true;
             dialog_busy_flag.store(true, Ordering::Relaxed);
             state = State::Thinking;
-            if !web_turn && crate::settings::AGENT.get().follow_up && asr_prefetch.is_none() {
-                asr_prefetch = Some(session::prefetch_asr());
-            }
             continue;
         }
 

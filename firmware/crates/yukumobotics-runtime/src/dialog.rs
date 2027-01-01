@@ -1,6 +1,6 @@
 //! 一轮对话：写入 user，跑工具循环，再等播放排空。纯文本由回合循环打印。
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use log::info;
@@ -19,6 +19,7 @@ pub struct InterruptHandle {
     speech: SpeechEngine,
     servo: ServoHandle,
     cancel: Arc<Mutex<Option<CancelToken>>>,
+    llm_busy: Arc<AtomicBool>,
 }
 
 impl InterruptHandle {
@@ -35,6 +36,14 @@ impl InterruptHandle {
     pub fn is_playing(&self) -> bool {
         self.speech.is_playing()
     }
+
+    pub fn llm_busy(&self) -> bool {
+        self.llm_busy.load(Ordering::Relaxed)
+    }
+
+    pub fn set_llm_busy(&self, busy: bool) {
+        self.llm_busy.store(busy, Ordering::Relaxed);
+    }
 }
 
 pub struct Dialog {
@@ -42,6 +51,7 @@ pub struct Dialog {
     registry: ToolRegistry,
     next_turn: AtomicU32,
     cancel_slot: Arc<Mutex<Option<CancelToken>>>,
+    llm_busy: Arc<AtomicBool>,
     speech: SpeechEngine,
     servo: ServoHandle,
     llm: Box<dyn LlmProvider>,
@@ -54,6 +64,7 @@ impl Dialog {
             history: History::new(prompt::system_prompt()),
             next_turn: AtomicU32::new(1),
             cancel_slot: Arc::new(Mutex::new(None)),
+            llm_busy: Arc::new(AtomicBool::new(false)),
             speech,
             servo,
             llm,
@@ -72,12 +83,14 @@ impl Dialog {
             speech: self.speech.clone(),
             servo: self.servo.clone(),
             cancel: Arc::clone(&self.cancel_slot),
+            llm_busy: Arc::clone(&self.llm_busy),
         }
     }
 
     pub fn reply(&mut self, user_text: &str, led: &mut dyn LedSink) -> Result<String, String> {
         let user_text = user_text.trim();
         if user_text.is_empty() {
+            self.llm_busy.store(false, Ordering::Relaxed);
             return Err("empty transcript".into());
         }
         self.history.set_limits(HistoryLimits::from_runtime());
@@ -90,6 +103,7 @@ impl Dialog {
         self.speech.begin_turn(turn_id);
         self.history.push(Message::user(user_text));
         super::context::publish(&self.history);
+        self.llm_busy.store(true, Ordering::Relaxed);
         let text = {
             let mut speak = EngineSpeak(&self.speech);
             let mut servo = EngineServo(self.servo.clone());
@@ -103,6 +117,7 @@ impl Dialog {
                 &cancel,
             )
         };
+        self.llm_busy.store(false, Ordering::Relaxed);
         let text = match text {
             Ok(text) => text,
             Err(err) => {
