@@ -9,7 +9,7 @@ include <../backpack/stand_parts.scad>
 use <power_base.scad>
 include <pack_sizes.scad>
 use <../backpack/electronics_c.scad>
-view_mode = "assembled"; // [assembled,exploded,electronics,carrier,desktop,base,wiring]
+view_mode = "exploded"; // [assembled,exploded,electronics,carrier,desktop,base,wiring]
 show_access = false;
 second_deck = false;
 deck_length = 270;
@@ -27,7 +27,7 @@ board_y = pack_origin.y + case_board.y;
 board_top = pack_origin.z + case_board.z;
 $fn = 32;
 $vpr = view_mode=="carrier" ? [90,0,180] : [69,0,149];
-$vpt = view_mode=="carrier" ? [37,0,-35] : (view_mode=="exploded" ? [45,55,85] : [0,22,70]);
+$vpt = view_mode=="carrier" ? [-37,0,-35] : (view_mode=="exploded" ? [45,55,85] : [0,22,70]);
 $vpd = view_mode=="carrier" ? 235 : (view_mode=="exploded" ? 1160 : (view_mode=="electronics"?590:945));
 
 gap = view_mode=="exploded" ? 55 : 0;
@@ -61,13 +61,16 @@ module mechanism(){
 module loom(){
     for(i=[0:4],j=[0:2]){
         p=servo_exit(i,j);
-        x=pack_origin.x+case_board.x+p.x;
+        x=pack_origin.x+board_xyz(p).x;
         z=board_top-p.y;
         y=12+(i-2)*1.3;
-        bend=function(a) [x,y+5-5*sin(a),z-5+5*cos(a)];
-        jumper([x,board_y+p.z,z],bend(0),servo_color(j),.48);
+        // Cross over above the frame, keeping the original left-hand wire slot.
+        exit_x=x-18.62;
+        bend=function(a) [exit_x,y+5-5*sin(a),z-5+5*cos(a)];
+        jumper([x,board_y+p.z,z],[x,26,z],servo_color(j),.48);
+        jumper([x,26,z],bend(0),servo_color(j),.48);
         for(a=[0:15:75]) jumper(bend(a),bend(a+15),servo_color(j),.48);
-        jumper(bend(90),[x,y,88.5],servo_color(j),.48);
+        jumper(bend(90),[exit_x,y,88.5],servo_color(j),.48);
     }
 }
 module pack(){
@@ -78,7 +81,7 @@ module pack(){
 }
 module sides(){
     // External speaker only. Radar placement and spacer length are user-selected.
-    translate([pack_origin.x-case_width/2-3,pack_origin.y+speaker_y+gap*2,pack_origin.z+speaker_z]) rotate([0,-90,0]){
+    translate([pack_origin.x+case_width/2+3,pack_origin.y+speaker_y+gap*2,pack_origin.z+speaker_z]) rotate([0,90,0]){
         block([-13.5,-13.5,0],[27,27,9],"#192531");
         post([0,0,9],26,3,"#364454");
         post([0,0,12],19,.5,"silver");
@@ -98,16 +101,17 @@ else if(view_mode=="test_seat") seat_c();
 else if(view_mode=="test_neck") translate([0,0,upper_shift]) neck_c();
 else if(view_mode=="test_regulator") ubec();
 else if(view_mode=="test_sides") sides();
-else if(view_mode=="test_stand") union(){cheeks();shell();lid(imu_on_board);}
+else if(view_mode=="test_stand") union(){cheeks();shell();lid();}
 else if(view_mode=="test_tray") power_payload();
 else if(view_mode=="test_base") power_base();
 else if(view_mode=="test_frame") frame_envelope();
 else if(view_mode=="test_remote") translate(pack_origin) board_pose() carrier_c(false,0,false);
+else if(view_mode=="test_keys") translate(pack_origin) board_pose() key_access();
 else if(view_mode=="test_ports") translate(pack_origin) board_pose() case_ports();
 else if(view_mode=="test_carrier") translate(pack_origin) board_pose() carrier_c(false,0,imu_on_board);
 else if(view_mode=="test_pca") translate(pack_origin) board_pose() pca_c();
 else if(view_mode=="test_limit") translate(pack_origin) board_pose() pca_limit();
-else if(view_mode=="carrier") rotate([-90,0,0]) {
+else if(view_mode=="carrier") mirror([1,0,0]) rotate([-90,0,0]) {
     carrier_c(show_access,0,imu_on_board); pca_c(show_access); servo_power();
 }
 else {

@@ -22,9 +22,14 @@ module nut_pocket(roof){
             circle(r=nut_slot_width/sqrt(3),$fn=6);
 }
 
+// H3-H6. Two tapered pins locate the board without overconstraining four holes.
+module board_corners(){
+    for(s=[-1,1],t=[-1,1])
+        translate([s*33.5,0,case_height/2+t*29]) children();
+}
 module case_shell(){
-    pcb_seat=case_board.y-9-1.6;
-    difference(){
+    // Port dimensions below are in component-side view (USB down).
+    mirror([1,0,0]) difference(){
         union(){
             difference(){
                 case_face(0,case_depth);
@@ -38,17 +43,16 @@ module case_shell(){
                     along_y(case_depth-9,9) circle(r=lid_pad_r);
                 }
             }
-            // The PCB sits on 9 mm spacers behind a 1.6 mm substrate.
-            boss_depth=pcb_seat-1;
-            for(x=[-33.5,33.5],z=[6.5,64.5]){
-                along_y(1,boss_depth) translate([x,z]) circle(d=8);
-                translate([x-1.5,1,z<case_height/2?1:64]) cube([3,boss_depth,6]);
-            }
+            board_corners() along_y(1,pcb_seat-1) circle(d=5.2);
+            for(s=[-1,1]) translate([s*33.5,pcb_seat-.1,case_height/2-s*29])
+                rotate([-90,0,0]){
+                    cylinder(d=1.9,h=.9);
+                    translate([0,0,.8]) cylinder(d1=1.9,d2=1.2,h=.6);
+                }
         }
-        // Load PCB nuts from the empty interior and lid nuts from outside.
+        // Only the cover takes nuts, all accessible from outside.
         for(s=[-1,1]) scale([s,1,1]){
-            for(z=[6.5,64.5]) translate([-33.5,pcb_seat,z]) nut_pocket(2.4);
-            for(z=lid_screw_z) translate([lid_screw_x,case_depth,z]) nut_pocket(2);
+            for(z=lid_screw_z) translate([lid_screw_x,case_depth,z]) nut_pocket(1.8);
             for(z=case_mount_z)
                 along_x(37,10) translate([case_mount_y,z]) circle(d=2.5);
         }
@@ -57,9 +61,9 @@ module case_shell(){
                 translate([speaker_y+i*speaker_pitch.x/2,speaker_z+j*speaker_pitch.y/2])
                     circle(d=speaker_bore);
         // Bounded connector windows with continuous rails along the lid.
-        translate([38,30,30.5]) cube([6,14,12]);
+        translate([38,29,29.5]) cube([6,17,14]);
         // X start, Y start, width, depth: dual USB, J20, J8.
-        for(w=[[-30,40,27,12],[4,23,11,11],[17,31,13,12]])
+        for(w=[[-30.5,39,29,15],[4,22,11,13],[17,30,13,15]])
             translate([w.x,w.y,-1]) cube([w[2],w[3],4]);
         // Keep the ESP antenna and the MPR loom in separate roof openings.
         translate([-31,38,68]) cube([30,12,5]);
@@ -73,20 +77,33 @@ module case_shell(){
                     translate([x,z]) circle(r=1);
     }
 }
-module case_lid(imu_open=true,engrave=true) translate([0,case_depth,0]){
+// Identical through cuts in both sheets. The uninterrupted land under the
+// lettering is printed before the recessed contours, with no bridging.
+module lid_sheet(backing=false,engrave=true){
+    assert(face_t-engraving_depth >= .79 && backing_t >= .79);
+    stop_length=case_depth-case_board.y-pcb_play;
+    y=backing ? 0 : backing_t;
+    t=backing ? backing_t : face_t;
     difference(){
         union(){
-            case_face(0,1.6);
-            lid_corners() along_y(0,1.6) circle(r=lid_pad_r);
+            case_face(y,t);
+            lid_corners() along_y(y,t) circle(r=lid_pad_r);
+            if(backing) board_corners() along_y(-stop_length,stop_length+.2) circle(d=4.6);
         }
-        // Artwork is supplied in outside view, with Z up.
-        if(engrave && $children) along_y(1.2,.6) mirror([1,0]) children();
-
-        if(imu_open) along_y(-1,4) translate([25.5,8.5]) square([7,25]);
-        lid_corners() along_y(-1,4) circle(d=2.5);
-        // Short vents below, continuous relief opposite the antenna above.
-        for(x=[-18:6:18]) translate([x-1,-1,13]) cube([2,5,10]);
-        along_y(-1,4) hull() for(x=[-29,-3],z=[57,64]) translate([x,z]) circle(r=2);
-        along_y(-1,4) translate([7,35.2]) circle(d=7);
+        if(!backing && engrave && $children)
+            along_y(lid_t-engraving_depth,engraving_depth+.2) mirror([1,0]) children();
+        lid_corners() along_y(-1,lid_t+2) circle(d=2.6);
+        // The upright MPU stays inside the closed cover.
+        // X right as seen from the rear, Z up. One opening exposes both keys.
+        mirror([1,0,0]) along_y(-1,lid_t+2){
+            hull() for(x=[-17,-5],z=[25,38]) translate([x,z]) circle(r=2);
+            for(x=[-18:6:18]) translate([x-1,5]) square([2,8]);
+            hull() for(x=[-29,-3],z=[57,64]) translate([x,z]) circle(r=2);
+            translate([7,35.2]) circle(d=7);
+        }
     }
+}
+module case_lid(engrave=true,separation=0) translate([0,case_depth,0]){
+    lid_sheet(backing=true);
+    translate([0,separation,0]) lid_sheet(engrave=engrave) children();
 }

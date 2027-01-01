@@ -6,14 +6,14 @@ use <../backpack/enclosure_c.scad>
 module shell(){translate(pack_origin) case_shell();}
 // Read from outside the backpack. Keep clear of the mic, antenna and IMU.
 module lid_art(){
-    translate([-22,52]) rotate(180) import("chen.svg",center=true);
-    translate([-9,45]) resize([45,6]) text("YukumoBotics",font="Liberation Sans:style=Bold");
-    translate([1,36]) resize([23,4.5]) text("dafeiyu",font="Liberation Sans:style=Bold Italic");
-    translate([-21,27]) resize([58,3.6])
-        text("https://github.com/yukumo-group",font="Liberation Sans:style=Bold");
+    translate([24,49]) rotate(180) scale(1.4) offset(delta=-.035) import("chen.svg",center=true);
+    translate([-36,44]) resize([45,7]) text("YukumoBotics",spacing=1.07,font="Liberation Sans:style=Bold");
+    translate([-1,24.5]) resize([27,5.4]) text("dafeiyu",spacing=1.08,font="Liberation Sans:style=Bold Italic");
+    translate([-35,16.8]) resize([70,4.9])
+        text("https://github.com/yukumo-group",spacing=1.13,font="Liberation Sans:style=Bold");
 }
-module lid(imu_open=true,engrave=true){
-    translate(pack_origin) case_lid(imu_open,engrave) lid_art();
+module lid(engrave=true){
+    translate(pack_origin) case_lid(engrave) lid_art();
 }
 $fn=32;
 module side_hole(y,z,d=2.5){

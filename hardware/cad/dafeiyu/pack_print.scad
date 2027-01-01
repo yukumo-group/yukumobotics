@@ -1,18 +1,20 @@
 include <pack_sizes.scad>
 use <pack_c.scad>
+use <../backpack/enclosure_c.scad>
 use <motion_c.scad>
-part="shell"; // [shell,lid,cheek,main,cranks,stabilizer,base,cap,flat,nut_fit]
-engrave=true; // recess the dafeiyu artwork on either lid
-// Actual right-hand corners, clipped below the nut seats and laid flat.
-if(part=="nut_fit") for(i=[0,1]){
-    start=i?case_depth-9:case_board.y-9-1.6-9;
-    translate([i*24-34,0,-start]) rotate([90,0,0]) intersection(){
-        translate(-pack_origin) shell();
-        translate([26,start,-2]) cube([19,9,14]);
-    }
+part="shell"; // [shell,lid,backing,cheek,main,cranks,stabilizer,base,cap,flat,nut_fit,key_tool]
+engrave=true; // recess the dafeiyu artwork
+// Small coupon from a lid corner, including the side-entry M2 slot.
+if(part=="nut_fit") translate([-34,0,9-case_depth]) rotate([90,0,0]) intersection(){
+    translate(-pack_origin) shell();
+    translate([26,case_depth-9,-2]) cube([19,9,14]);
 }
 if(part=="shell") translate([0,0,-pack_origin.y]) rotate([90,0,0]) shell();
-if(part=="lid") translate([0,0,-pack_origin.y-case_depth]) rotate([90,0,0]) lid(true,engrave);
+// Print both. Their mating faces are flat on the bed; artwork and posts face up.
+if(part=="lid" || part=="flat")
+    translate([0,0,-backing_t]) rotate([90,0,0]) lid_sheet(engrave=engrave) lid_art();
+if(part=="backing")
+    translate([0,0,backing_t]) rotate([-90,0,0]) lid_sheet(backing=true);
 if(part=="cheek") translate([0,0,44.5]) rotate([0,90,0]) cheek();
 if(part=="main") frame_main();
 use <../chassis/bounce_bracket.scad>
@@ -33,4 +35,11 @@ if(part=="base") union(){
     power_base();
 }
 if(part=="cap") cuff_half(true);
-if(part=="flat") translate([0,0,-pack_origin.y-case_depth]) rotate([90,0,0]) lid(false,engrave);
+// Print twice. Opposite offsets let two fingers operate the keys together.
+if(part=="key_tool") linear_extrude(2.4) union(){
+    hull() for(x=[1.2,26]) translate([x,0]) circle(r=1.2,$fn=24);
+    hull(){
+        translate([24,0]) circle(r=1.2,$fn=24);
+        for(x=[32,46]) translate([x,4]) circle(r=5,$fn=32);
+    }
+}

@@ -14,7 +14,8 @@ module carrier_c(access=false,spread=0,imu=true){
         polygon(pcb_outline);
         for(p=pcb_holes) translate(p) circle(d=2.5);
     }
-    for(i=[0:7]) let(p=pcb_holes[i]){
+    // H3-H6 rest on the shell. Only the amp and PCA have loose spacers.
+    for(i=[0,1,6,7]) let(p=pcb_holes[i]){
         post([p.x,p.y,i<2?0:-10.6],4.3,9,"silver");
         post([p.x,p.y,i<2?10.65:0],4,1.5,"silver");
     }
@@ -46,7 +47,11 @@ module carrier_c(access=false,spread=0,imu=true){
         block([b.x,b.y,z],[b[2],b[3],1.6],b==body_AMP?"#9548ac":"#1e3045");
     block([12.5,body_ESP32.y+10,z+1.6],[17,18,3],"silver");
     block([body_ESP32.x,body_ESP32.y,z+1.6],[body_ESP32[2],6,.4],"#ceaa58");
-    block([17,body_ESP32.y+34,z+1.6],[8,8,1.3],"#121622");
+    // Approximate centres from the assembled board, referenced to J1/J2.
+    for(p=keys_xy()){
+        block([p.x-2,p.y-1.6,z+1.6],[4,3.2,1.4],"silver");
+        post([p.x,p.y,z+3],2.6,.6,"ivory");
+    }
     for(x=[10.5,22]) block([x,body_ESP32.y+body_ESP32[3]-7,z+1.6],[8,7,2.2],"silver");
     for(x=[J1.x,J2.x],i=[0:21]) post([x,J1.y+2.54*i,z+1.6],1.35,.4,"gold");
     for(i=[0:11]) post([J16.x-2.54*i,J16.y,z+1.6],1.5,.6,"gold");
@@ -67,9 +72,13 @@ module carrier_c(access=false,spread=0,imu=true){
 
     }
 }
+function keys_xy()=[[25.8,33.3],[25.8,38.5]]; // RST, BOOT
+module key_access(){
+    for(p=keys_xy()) translate([p.x,p.y,12.6]) cylinder(d=6,h=25,$fn=32);
+}
 // Approximate straight plug access, in PCB coordinates. Test at zero spread.
 module case_ports(){
-    translate([10,63.5,10]) cube([22,24,7]);
+    translate([8,63.5,7]) cube([26,24,12]);
     translate([74,27,0]) cube([18,9,8]);
     translate([56,65,0]) cube([9,18,8]);
     translate([42,65,-8]) cube([8,18,7]);

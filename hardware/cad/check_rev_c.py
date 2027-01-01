@@ -46,9 +46,29 @@ def main(tmp):
         jobs[f"rise{delta}"] = f"translate([0,0,lift(1,10,{delta})]) cube(1);"
     with ThreadPoolExecutor(4) as pool:
         tasks = {n: pool.submit(part,n,expr) for n,expr in jobs.items()}
-        for n in ("ports","loom","remote","base","carrier","pca","limit","neck","seat","tray","regulator","sides"):
+        for sheet in ("lid", "backing"):
+            tasks["print_" + sheet] = pool.submit(
+                export, tmp, "print_" + sheet, f"include <{cad}/pack_print.scad>",
+                "-D", f'part="{sheet}"')
+        for n in ("keys","ports","loom","remote","base","carrier","pca","limit","neck","seat","tray","regulator","sides"):
             tasks[n] = pool.submit(assembly,n)
         solids = {n:task.result() for n,task in tasks.items()}
+    # Test print orientation separately: the assembled solid also fits upside
+    # down on the bed, but the lettering then starts as loose islands.
+    face, backing = solids["print_lid"], solids["print_backing"]
+    footprint = backing.rotate((180, 0, 0)).slice(-0.1)
+    assert len(footprint.decompose()) == 1, "backing must start flat"
+    for height in (0.1, 0.3, 0.5, 0.7):
+        base = face.slice(height)
+        assert len(base.decompose()) == 1, "isolated features under the engraving"
+        assert (base - footprint).area() + (footprint - base).area() < 0.01, "lid cutouts differ"
+    assert 0 < face.slice(1.1).area() < footprint.area(), "missing top engraving"
+    # Independent of board_pose: looking at the back (+Y), USB is on
+    # the viewer's left (+X), and the side-facing J13 exits towards -X.
+    ports = solids["ports"].decompose()
+    assert any(p.bounding_box()[0] > 0 and p.bounding_box()[2] < 60 for p in ports), "USB reversed"
+    assert any(p.bounding_box()[0] < -50 for p in ports), "J13 reversed"
+    assert solids["keys"].bounding_box()[0] > 0, "ESP keys reversed"
     ok = True
     def test(a,b):
         nonlocal ok
@@ -59,7 +79,8 @@ def main(tmp):
         "cheeks":"main drives neck sides",
         "sides":"carrier pca",
         "main":"drives neck",
-        "lid":"carrier sides", "flat":"remote sides",
+        "lid":"carrier remote sides pca", "flat":"remote sides",
+        "keys":"lid shell",
         "seat":"tray regulator",
         "base":"tray regulator",
         "tray":"regulator",
@@ -68,6 +89,11 @@ def main(tmp):
     }.items():
         for b in others.split():
             test(a,b)
+    # Slide the assembled PCB through the lid nut bosses, straight along Y.
+    for offset in (1, 5, 12, 18, 24, 28, 31, 36, 44, 52, 58):
+        for part_name in ("carrier", "pca"):
+            ok &= check(f"insert {part_name} +{offset}", solids["shell"],
+                        solids[part_name].translate((0,offset,0)))
     for angle in (-30,0,18):
         for b in ("main","neck","drives","cheeks","shell","sides"):
             test(f"ring{angle}", b)
