@@ -211,8 +211,9 @@ fn led_loop(led: &mut Ws2812<'static>, rx: Receiver<LedCmd>) {
 }
 
 fn apply_led(led: &mut Ws2812<'static>, cmd: LedCmd, started: Instant) {
+    let limit = crate::settings::LED.get().breathe_max;
     let color = match cmd {
-        LedCmd::Solid(color) => color,
+        LedCmd::Solid(color) => clamp(color, limit),
         LedCmd::Breathe {
             color,
             period_ms,
@@ -220,6 +221,9 @@ fn apply_led(led: &mut Ws2812<'static>, cmd: LedCmd, started: Instant) {
             max,
             ..
         } => {
+            let color = clamp(color, limit);
+            let max = max.min(limit);
+            let min = min.min(max);
             let level = breathe_level(started.elapsed().as_millis() as u32, period_ms, min, max);
             scale_rgb(color, level, max)
         }
@@ -231,13 +235,18 @@ fn apply_led(led: &mut Ws2812<'static>, cmd: LedCmd, started: Instant) {
             let on = on_ms.max(1);
             let period = on.saturating_add(off_ms.max(1));
             if (started.elapsed().as_millis() as u32) % period < on {
-                color
+                clamp(color, limit)
             } else {
                 Rgb::OFF
             }
         }
     };
     let _ = led.set_rgb(color);
+}
+
+fn clamp(color: Rgb, max: u8) -> Rgb {
+    let (r, g, b) = super::color::clamp_brightness(color.r, color.g, color.b, max);
+    Rgb::new(r, g, b)
 }
 
 fn scale_rgb(color: Rgb, level: u8, max: u8) -> Rgb {

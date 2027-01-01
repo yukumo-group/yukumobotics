@@ -90,18 +90,19 @@
   },
   {
     "id": "led", "title": "状态灯", "group": "硬件",
+    "hint": "颜色按所选 RGB 显示，便于辨认色相。灯珠输出时最亮通道不超过最高亮度。",
     "fields": [
-      {"path": "led.boot", "title": "启动颜色", "type": "rgb", "hint": "启动时呼吸灯的峰值颜色。"},
+      {"path": "led.boot", "title": "启动颜色", "type": "rgb", "hint": "启动时呼吸灯的颜色。"},
       {"path": "led.idle", "title": "待命颜色", "type": "rgb"},
-      {"path": "led.wake", "title": "听音颜色", "type": "rgb", "hint": "正在听用户说话时的峰值颜色。"},
+      {"path": "led.wake", "title": "听音颜色", "type": "rgb", "hint": "正在听用户说话时的颜色。"},
       {"path": "led.busy", "title": "等待识别颜色", "type": "rgb"},
       {"path": "led.error", "title": "错误颜色", "type": "rgb", "hint": "识别或连接失败时显示。"},
       {"path": "led.warn", "title": "警告颜色", "type": "rgb", "hint": "可选硬件故障或未接入时显示。"},
       {"path": "led.boot_breathe_period_ms", "title": "启动呼吸周期", "type": "number", "min": 0, "unit": "ms"},
       {"path": "led.listen_breathe_period_ms", "title": "听音呼吸周期", "type": "number", "min": 0, "unit": "ms"},
       {"path": "led.breathe_step_ms", "title": "呼吸灯刷新间隔", "type": "number", "min": 0, "unit": "ms"},
-      {"path": "led.breathe_min", "title": "最低亮度", "type": "slider", "min": 0, "max": 255, "step": 1},
-      {"path": "led.breathe_max", "title": "最高亮度", "type": "slider", "min": 0, "max": 255, "step": 1, "hint": "峰值颜色按此亮度缩放。"},
+      {"path": "led.breathe_min", "title": "最低亮度", "type": "slider", "min": 0, "max": 255, "step": 1, "hint": "呼吸灯最暗时的亮度。"},
+      {"path": "led.breathe_max", "title": "最高亮度", "type": "slider", "min": 0, "max": 255, "step": 1, "hint": "状态灯、反馈灯和 set_led 的最亮通道不超过此值。"},
       {"path": "led.error_hold_ms", "title": "错误保持时间", "type": "number", "min": 0, "unit": "ms"}
     ]
   },
@@ -110,8 +111,8 @@
     "fields": [
       {"path": "feedback.cooldown_ms", "title": "反馈冷却", "type": "number", "min": 0, "unit": "ms", "hint": "同类触摸或雷达事件再次触发反馈前的等待时间。"},
       {"path": "feedback.hold_ms", "title": "灯光保持时间", "type": "number", "min": 0, "unit": "ms", "hint": "保持时间结束后恢复当前状态颜色。"},
-      {"path": "feedback.touch", "title": "触摸反馈颜色", "type": "rgb"},
-      {"path": "feedback.radar", "title": "雷达反馈颜色", "type": "rgb"}
+      {"path": "feedback.touch", "title": "触摸反馈颜色", "type": "rgb", "hint": "灯珠亮度不超过状态灯的最高亮度。"},
+      {"path": "feedback.radar", "title": "雷达反馈颜色", "type": "rgb", "hint": "灯珠亮度不超过状态灯的最高亮度。"}
     ]
   },
   {

@@ -1,5 +1,6 @@
 //! 板载 RGB 执行器。
 
+pub mod color;
 pub mod tool;
 pub mod ws2812;
 

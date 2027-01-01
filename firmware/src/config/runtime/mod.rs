@@ -74,6 +74,7 @@ pub(crate) fn bind_views() {
     yukumobotics_input::settings::AGENT.bind(|| read(|cfg| cfg.agent.clone()));
     yukumobotics_output::settings::SPEECH.bind(|| read(|cfg| cfg.speech.clone()));
     yukumobotics_output::settings::AGENT.bind(|| read(|cfg| cfg.agent.clone()));
+    yukumobotics_output::settings::LED.bind(|| read(|cfg| cfg.led.clone()));
     yukumobotics_runtime::settings::PROMPTS.bind(|| read(|cfg| cfg.prompts.clone()));
     yukumobotics_runtime::settings::FEEDBACK.bind(|| read(|cfg| cfg.feedback.clone()));
     yukumobotics_runtime::settings::AGENT.bind(|| read(|cfg| cfg.agent.clone()));
