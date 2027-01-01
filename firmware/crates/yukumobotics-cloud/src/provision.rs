@@ -1,4 +1,4 @@
-//! SoftAP 配网状态。本轮配网成功后短暂保留热点，再自动关闭。
+//! SoftAP 离线模式与配网状态。无 STA 时保持热点；连上家庭网后短暂保留再关闭。
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -112,6 +112,7 @@ pub fn start_portal() -> Result<(), String> {
     }
     let id = identity::get();
     info!("SoftAP SSID: {} (open)", id.ap_ssid);
+    info!("Offline UI: http://{ip}/");
     info!("Provisioning page: http://{ip}/setup");
     Ok(())
 }
@@ -191,14 +192,31 @@ pub fn submit(ssid: &str, pass: &str) -> Result<(), String> {
 pub fn wait_until_online() {
     let mut ready_at: Option<Instant> = None;
     let mut saw_provisioned = false;
+    let mut last_sta_ip = String::new();
     loop {
+        let sta_ip = wifi_switch::sta_ip();
+        if let Some(ip) = sta_ip.as_deref() {
+            if ip != last_sta_ip {
+                if let Ok(parsed) = ip.parse() {
+                    let _ = mdns::start(parsed);
+                }
+                last_sta_ip = ip.to_string();
+            }
+        } else {
+            last_sta_ip.clear();
+            if !portal_active() {
+                if let Err(err) = start_portal() {
+                    warn!("SoftAP start: {err}");
+                }
+            }
+        }
         if REQUEST.swap(false, Ordering::SeqCst) && !portal_active() {
             if let Err(err) = start_portal() {
                 warn!("SoftAP start: {err}");
             }
         }
         if portal_active() {
-            let online = wifi_switch::sta_ip().is_some();
+            let online = sta_ip.is_some();
             let provisioned = PROVISIONED.load(Ordering::SeqCst);
             if provisioned && !saw_provisioned {
                 ready_at = Some(Instant::now());
@@ -207,23 +225,16 @@ pub fn wait_until_online() {
             if online {
                 let since = *ready_at.get_or_insert_with(Instant::now);
                 let provisioned = PROVISIONED.load(Ordering::SeqCst);
-                let hold = if provisioned {
-                    AP_HOLD
-                } else if STARTED_ONLINE.load(Ordering::SeqCst) {
+                let started_online = STARTED_ONLINE.load(Ordering::SeqCst);
+                let close_requested =
+                    CLOSE.load(Ordering::SeqCst) && provisioned && since.elapsed() >= AP_CLOSE_MIN;
+                // 离线热点在 STA 恢复后关闭；已联网时手动打开的热点走更长超时。
+                let hold = if started_online && !provisioned {
                     AP_HOLD_ONLINE
                 } else {
                     AP_HOLD
                 };
-                let close_requested =
-                    CLOSE.load(Ordering::SeqCst) && provisioned && since.elapsed() >= AP_CLOSE_MIN;
-                if close_requested || (provisioned && since.elapsed() >= hold) {
-                    stop_portal();
-                    ready_at = None;
-                    saw_provisioned = false;
-                } else if !provisioned
-                    && STARTED_ONLINE.load(Ordering::SeqCst)
-                    && since.elapsed() >= AP_HOLD_ONLINE
-                {
+                if close_requested || since.elapsed() >= hold {
                     stop_portal();
                     ready_at = None;
                     saw_provisioned = false;

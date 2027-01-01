@@ -21,7 +21,7 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 
 | 程序 | 观察项 |
 |---|---|
-| yukumobotics | 说 `fumofumo` 后录音并识别，经多轮历史和工具循环调用 DeepSeek，可 `set_led`、分块 `speak`、`pose` 和 `animation`。无 Wi-Fi 凭据或 STA 失败时开启开放热点 `Yukumo-xxxx`，配网期间板载灯闪烁，手机加入后打开 `http://192.168.4.1/setup`。配网成功后页面给出局域网链接并尝试跳转，热点随后关闭，灯回到常态。连上 Wi-Fi 后局域网 `/` 是小车主页面，`/config` 是配置页，并发布 `yukumo-xxxx.local`。长按 BOOT 3 秒可再次进入配网。ESP32-S3 作为 BLE 主机连接车上 HiWonder BLE 模块，网页指令经透传发给 Arduino。说完后可按配置自动再听下一句。播放或思考期间短按 BOOT 取消本轮。触摸或雷达会闪灯；对话空闲时再播本地短句，不打断当前轮次。串口打印转写和确认后的纯文本。默认 `tts.backend=aqtk` 时喇叭按假名块朗读；改成 `doubao` 后 `speak` 改交原文 |
+| yukumobotics | 说 `fumofumo` 后录音并识别，经多轮历史和工具循环调用 DeepSeek，可 `set_led`、分块 `speak`、`pose` 和 `animation`。无 Wi-Fi 凭据、STA 失败或家庭网断开时进入离线模式：开放热点 `Yukumo-xxxx`，板载灯闪烁，手机加入后打开 `http://192.168.4.1/` 即可使用遥控、对话、设置和配网。云端识别与对话在未联网时保持未就绪。配网成功后页面给出局域网链接并尝试跳转，热点随后关闭，灯回到常态。连上 Wi-Fi 后局域网 `/` 是小车主页面，`/config` 是配置页，并发布 `yukumo-xxxx.local`。长按 BOOT 3 秒可再次打开热点改网。ESP32-S3 作为 BLE 主机连接车上 HiWonder BLE 模块，网页指令经透传发给 Arduino。说完后可按配置自动再听下一句。播放或思考期间短按 BOOT 取消本轮。触摸或雷达会闪灯；对话空闲时再播本地短句，不打断当前轮次。串口打印转写和确认后的纯文本。默认 `tts.backend=aqtk` 时喇叭按假名块朗读；改成 `doubao` 后 `speak` 改交原文 |
 | wifi_demo | 连接 2.4 GHz Wi-Fi 并 GET https://www.baidu.com |
 | aqtk10_demo | 本地 AquesTalk10 合成 `こんにちは` 并用 MAX98357A 播放，串口打印 WAV 大小、采样率、合成耗时和线程栈余量 |
 | aqtk10_bench | 本地 AquesTalk10 合成测速和栈压测，串口打印 init、逐句耗时、RTF、堆和栈余量。2026-12-22 上板结果见 [AQTK10-BENCH.md](AQTK10-BENCH.md) |
@@ -41,9 +41,9 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 **升级注意：启用 PCA9685 后，全部配置轴都可动作。** 旧版 NVS 的校准勾选不再生效。主程序启动时关闭 PWM，首次回中或动作指令按每路 250 ms 依次启用并保持，取消本轮仍关闭 PWM。[硬件清单](../../firmware/hardware-components.toml)中 CH0–3 对应左臂、左起伏、右臂、右起伏，CH4 预留。不需要的通道请从配置删除并重启。
 
 1. 先不接舵机，检查复位时 OE 高、PWM 关闭。拆下连杆，在限流工装上逐只确定中位与小范围行程。
-2. 关闭配网热点，在 `/config` 的「舵机」中逐轴填写脉宽。保存后点「回中测试 · 90°」，确认后各轴按各自的 `mid_us` 回中并保持。90° 是中位标称值，不是角度测量。通道和限位变更需重启。一次只接一根舵机确认方向与机械余量。
+2. 在局域网或离线热点打开 `/config` 的「舵机」，逐轴填写脉宽。保存后点「回中测试 · 90°」，确认后各轴按各自的 `mid_us` 回中并保持。90° 是中位标称值，不是角度测量。通道和限位变更需重启。一次只接一根舵机确认方向与机械余量。
 3. [软件检查](../../firmware/crates/yukumobotics-board/src/safety.rs)只要求最小值 < 中位 < 最大值，步进上限为每 20 ms 改变 80 µs。配置中的宽范围不能用作机械限位。装连杆后再收窄，手动检查全程。OE 无法切断舵机电源。
 
 ## 运行时
 
-[语音链路](../ARCHITECTURE.md)在板上采集、唤醒和合成。配置页可修改服务、音量、设备和轴参数。在「设置 → 网络配置」中开启配网热点，选择 Wi-Fi、填写密码并点「连接」。热点入口 `/setup` 也会直接打开此页。修改 GPIO、设备开关、端口与舵机配置后重启以使所有改动生效。启动与取消时检查 GPIO18 和 GPIO47，先在低音量下测试 Rev.C 的固定接地增益。
+[语音链路](../ARCHITECTURE.md)在板上采集、唤醒和合成。配置页可修改服务、音量、设备和轴参数。离线模式在主导航打开「配网」；已联网时在「设置 → 网络配置」开启热点，选择 Wi-Fi、填写密码并点「连接」。修改 GPIO、设备开关、端口与舵机配置后重启以使所有改动生效。启动与取消时检查 GPIO18 和 GPIO47，先在低音量下测试 Rev.C 的固定接地增益。

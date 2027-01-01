@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { onBeforeUnmount, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, provide, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { MNavigationBar, MNavigationRail, MTransition, useTheme } from '@m3ui-vue/m3ui-vue'
+import { lanReady, useWifi } from './useWifi'
 
-const props = defineProps<{ routes: { name: string; path: string; icon: string }[] }>()
-const tabs = props.routes.map(({ name, path, icon }) => ({ label: name, value: path, to: path, icon }))
+const props = defineProps<{
+  routes: { name: string; path: string; icon: string }[]
+  setupRoute: { name: string; path: string; icon: string }
+}>()
+useWifi()
+const route = useRoute()
+const router = useRouter()
+const tabs = computed(() => [...props.routes, ...(lanReady.value ? [] : [props.setupRoute])]
+  .map(({ name, path, icon }) => ({ label: name, value: path, to: path, icon })))
 const query = matchMedia('(max-width: 800px)')
 const mobile = ref(query.matches)
 function resize() { mobile.value = query.matches }
@@ -11,6 +20,9 @@ query.addEventListener('change', resize)
 onBeforeUnmount(() => query.removeEventListener('change', resize))
 provide('mobile', mobile)
 useTheme().theme.value = 'light'
+watch(lanReady, ready => {
+  if (ready && route.path === '/setup') router.replace({ path: '/config', hash: '#wifi' })
+})
 </script>
 
 <template>

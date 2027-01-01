@@ -25,8 +25,7 @@ export function useConversation() {
       view.value = await api('context/live', 'GET', undefined, { signal: AbortSignal.timeout(5000) })
       offline.value = ''
     } catch (err) {
-      offline.value = err instanceof Error && err.message === '请先关闭配网热点'
-        ? err.message : '连接中断，正在重试…'
+      offline.value = '连接中断，正在重试…'
     } finally {
       reading.value = false
       if (!closed) {

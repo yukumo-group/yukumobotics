@@ -1,4 +1,4 @@
-//! 局域网网页。`/` 是小车主页面，`/config` 是配置页，`/setup` 是配网页。
+//! 局域网与离线热点网页。`/` 是小车主页面，`/config` 是配置页，`/setup` 是配网页。
 
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -44,13 +44,7 @@ pub fn start(servo: &'static OnceLock<ServoHandle>) -> Result<(), String> {
     };
     let mut server = EspHttpServer::new(&conf).map_err(|err| format!("http server: {err}"))?;
     server
-        .fn_handler("/", Method::Get, move |request| {
-            if provision::portal_active() {
-                redirect_setup(request, port)
-            } else {
-                html(request)
-            }
-        })
+        .fn_handler("/", Method::Get, html)
         .map_err(|err| format!("http /: {err}"))?;
     for path in ["/setup", "/config", "/context"] {
         server
@@ -111,9 +105,7 @@ pub fn start(servo: &'static OnceLock<ServoHandle>) -> Result<(), String> {
                 return Ok(());
             }
             let config = runtime::snapshot();
-            let result = if provision::portal_active() {
-                Err("请先关闭配网热点".to_string())
-            } else if !config.devices.enabled("pca9685") || config.servos.is_empty() {
+            let result = if !config.devices.enabled("pca9685") || config.servos.is_empty() {
                 Err("舵机未启用或未配置".to_string())
             } else if let Some(handle) = servo.get() {
                 handle.center(config.servos)
@@ -234,7 +226,7 @@ pub fn start(servo: &'static OnceLock<ServoHandle>) -> Result<(), String> {
     server
         .fn_handler("/*", Method::Get, move |request| {
             if provision::portal_active() {
-                redirect_setup(request, port)
+                redirect_home(request, port)
             } else {
                 request
                     .into_response(404, Some("Not Found"), &[])?
@@ -264,12 +256,12 @@ fn html(
     Ok(())
 }
 
-fn redirect_setup(
+fn redirect_home(
     request: Request<&mut esp_idf_svc::http::server::EspHttpConnection<'_>>,
     port: u16,
 ) -> Result<(), EspIOError> {
     let ip = wifi_switch::ap_ip().unwrap_or_else(|| "192.168.4.1".into());
-    let location = format!("http://{ip}:{port}/setup");
+    let location = format!("http://{ip}:{port}/");
     request
         .into_response(
             302,
@@ -279,7 +271,7 @@ fn redirect_setup(
                 ("Content-Type", "text/plain; charset=utf-8"),
             ],
         )?
-        .write_all(b"Redirect to the captive portal")?;
+        .write_all(b"Redirect to the device UI")?;
     Ok(())
 }
 

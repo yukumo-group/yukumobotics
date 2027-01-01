@@ -5,7 +5,6 @@ use esp_idf_svc::http::server::{EspHttpServer, ws::EspHttpWsDetachedSender};
 use esp_idf_svc::io::{EspIOError, Write};
 use esp_idf_svc::ws::FrameType;
 use std::sync::{Arc, Mutex, mpsc};
-use yukumobotics_cloud::provision;
 use yukumobotics_platform::thread::{self, ThreadConfig};
 use yukumobotics_runtime::context;
 
@@ -18,19 +17,14 @@ pub fn attach(server: &mut EspHttpServer<'_>) -> Result<(), String> {
     for path in ["/api/context", "/api/context/live"] {
         server
             .fn_handler(path, Method::Get, move |request| {
-                // Do not expose transcripts on the open provisioning AP.
-                let (status, body) = if provision::portal_active() {
-                    (403, "请先关闭配网热点".as_bytes().to_vec())
+                let data = if path == "/api/context" {
+                    serde_json::to_vec(&context::snapshot())
                 } else {
-                    let data = if path == "/api/context" {
-                        serde_json::to_vec(&context::snapshot())
-                    } else {
-                        serde_json::to_vec(&context::live())
-                    };
-                    match data {
-                        Ok(bytes) => (200, bytes),
-                        Err(_) => (500, b"cannot encode conversation".to_vec()),
-                    }
+                    serde_json::to_vec(&context::live())
+                };
+                let (status, body) = match data {
+                    Ok(bytes) => (200, bytes),
+                    Err(_) => (500, b"cannot encode conversation".to_vec()),
                 };
                 let mime = if status == 200 {
                     "application/json; charset=utf-8"
@@ -51,9 +45,7 @@ pub fn attach(server: &mut EspHttpServer<'_>) -> Result<(), String> {
     for path in ["/api/context", "/api/context/send"] {
         server
             .fn_handler(path, Method::Post, move |mut request| {
-                let (status, message) = if provision::portal_active() {
-                    (403, "请先关闭配网热点")
-                } else if path == "/api/context" {
+                let (status, message) = if path == "/api/context" {
                     match context::request_clear() {
                         Ok(()) => (202, "已请求清空"),
                         Err(err) => (409, err),

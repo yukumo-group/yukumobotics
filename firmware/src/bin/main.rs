@@ -3,7 +3,7 @@
 //!
 //! INMP441 (I2S0): VDD=3V3, GND/L/R=GND, SCK=GPIO15, WS=GPIO16, SD=GPIO17。
 //! MAX98357A (I2S1): VIN=AMP_VDD, GND 共地, GAIN=NC, SD 经 U3/R12 接 GPIO47, BCLK=GPIO6, LRC=GPIO7, DIN=GPIO8。
-//! 板载 RGB: GPIO48。启动时蓝色呼吸，配网时蓝灯闪烁，就绪后暗白光，听音绿光快呼吸。可选硬件失败改黄灯。
+//! 板载 RGB: GPIO48。启动时蓝色呼吸，离线热点蓝灯闪烁，就绪后白光，听音绿光快呼吸。可选硬件失败改橙灯。灯珠亮度受最高亮度限制。
 //! 密钥与 Wi-Fi 出厂值来自 firmware/.env，运行后分别在 /config 和 /setup 修改。
 
 use std::thread;
@@ -91,10 +91,10 @@ fn main() {
     if secrets::wifi_ready() {
         match connect_wifi(&mut wifi, nvs, &sys_loop) {
             Ok(()) => sta_ready = true,
-            Err(err) => warn!("Wi-Fi STA: {err}; starting SoftAP provisioning"),
+            Err(err) => warn!("Wi-Fi STA: {err}; starting offline SoftAP"),
         }
     } else {
-        info!("Wi-Fi credentials missing; starting SoftAP provisioning");
+        info!("Wi-Fi credentials missing; starting offline SoftAP");
     }
     yukumobotics_cloud::wifi_switch::hold(wifi, sys_loop.clone());
     if !sta_ready {
@@ -102,31 +102,30 @@ fn main() {
             halt_core(&led, &format!("SoftAP: {err}"));
         }
     }
-    // 配网需要先启动 HTTP 服务，舵机在可选外设初始化后才可用。
+    // 离线热点上也要先开网页，舵机在可选外设初始化后才可用。
     static SERVO: std::sync::OnceLock<yukumobotics_output::ServoHandle> =
         std::sync::OnceLock::new();
     if let Err(err) = config::start_web(&SERVO) {
         warn!("config web: {err}");
     }
-    if !sta_ready {
-        info!("Waiting for provisioning; join the SoftAP shown above");
-        while yukumobotics_cloud::wifi_switch::sta_ip().is_none() {
-            thread::sleep(Duration::from_millis(300));
+    if let Some(ip) = yukumobotics_cloud::wifi_switch::sta_ip() {
+        if let Ok(parsed) = ip.parse() {
+            if let Err(err) = yukumobotics_cloud::start_mdns(parsed) {
+                warn!("mDNS: {err}");
+            }
         }
-    }
-    let ip = yukumobotics_cloud::wifi_switch::sta_ip().unwrap_or_else(|| "0.0.0.0".into());
-    if let Ok(parsed) = ip.parse() {
-        if let Err(err) = yukumobotics_cloud::start_mdns(parsed) {
-            warn!("mDNS: {err}");
-        }
+        let id = yukumobotics_cloud::identity::get();
+        info!("Wi-Fi ready, http://{ip}/");
+        info!("mDNS http://{}/", id.local_name());
+        info!("config editor: http://{ip}/config");
+    } else {
+        let ap = yukumobotics_cloud::wifi_switch::ap_ip().unwrap_or_else(|| "192.168.4.1".into());
+        info!("Offline mode, join the SoftAP then open http://{ap}/");
+        info!("Provisioning page: http://{ap}/setup");
     }
     if let Err(err) = yukumobotics_cloud::provision::spawn_supervisor() {
         warn!("portal supervisor: {err}");
     }
-    let id = yukumobotics_cloud::identity::get();
-    info!("Wi-Fi ready, http://{ip}/");
-    info!("mDNS http://{}/", id.local_name());
-    info!("config editor: http://{ip}/config");
     info!("Hold BOOT 3s to start SoftAP provisioning");
     #[cfg(esp_idf_bt_nimble_enabled)]
     if let Err(err) = yukumobotics::cart::start(bt_modem) {
