@@ -122,6 +122,27 @@ fn run_bench() {
         log_stack(koe);
     }
 
+    for text in [
+        "我在听。",
+        "请重新连接，正在调节音量。",
+        "银行正在播放音乐。",
+    ] {
+        let started = Instant::now();
+        for _ in 0..repeats {
+            std::hint::black_box(aqtk10::mandarin::chunks(text, 128).unwrap());
+        }
+        let lookup_us = started.elapsed().as_micros() / repeats as u128;
+        let started = Instant::now();
+        let chunks = aqtk10::koe_chunk::prepare_chunks(text).expect("Mandarin bench frontend");
+        info!(
+            "mandarin {text}: lookup+render avg {lookup_us} us, full frontend {} us, {} chunks",
+            started.elapsed().as_micros(),
+            chunks.len()
+        );
+        for chunk in chunks {
+            bench_phrase(&chunk, repeats);
+        }
+    }
     stress_lengths();
     for case in STRESS {
         stress_case(case.name, case.koe);

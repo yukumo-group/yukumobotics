@@ -5,6 +5,7 @@ pub mod koe;
 pub mod koe_chunk;
 pub mod koe_mora;
 pub mod koe_table;
+pub mod mandarin;
 
 use std::sync::{Mutex, OnceLock};
 
@@ -18,7 +19,7 @@ pub use engine::{
 
 static DEV_KEY: OnceLock<Mutex<String>> = OnceLock::new();
 
-pub const SPEAK: &str = "\
+pub(crate) const LEGACY_SPEAK: &str = "\
 向用户播报。用户听不到纯文本，每轮必须先在助手正文写出要播报的完整原文，再调用本工具。\
 原文用要说的那种语言书写：中文就写汉字，朗读诗词也先写出原诗。不要只交 speak。\
 用户听不到这段原文，喇叭只播 koe。原文用来固定要说的话，并留在对话历史里。\
@@ -31,6 +32,12 @@ koe 必须对应刚才写出的原文，不能另写一套，必须是对应语�
 可用假名和 、。？ 及 ' / ; + ,。不要用 ・。句末用。或？。超长 koe 本地会拆块，不要一句一次调用。\
 本轮要说的话一次 speak 完。工具返回已播报后结束本轮，不要重复自我介绍或重说同一件事。\
 用户说继续时，根据历史里上次写出的原文，从没念完的地方接着写原文并 speak。没听清就先写「我在听。」再 speak：ウォー'ザイティン。";
+
+pub const SPEAK: &str = "\
+向用户播报。每轮先在助手正文写出完整原文，再调用一次 speak。\
+中文把同一句原文放在 koe 里，例如「我在听。」。设备会在板上查拼音并生成油库里拟音。\
+日语和其他语言用音译假名，可用 AQ10 重音和句切记号。超长输入会在板上分块。\
+工具返回已播报后结束本轮，避免重复播报。";
 
 pub const SPEAK_PROMPT: PromptTemplate = PromptTemplate {
     id: "speak",
@@ -82,12 +89,27 @@ impl AqtkTts {
 impl TtsProvider for AqtkTts {
     fn synthesize(&mut self, input: &str, cancel: &CancelToken) -> Result<Vec<i16>, String> {
         cancel.check()?;
-        let wav = synthesize_utf8(self.voice, input).map_err(|code| format!("aqtk {code}"))?;
-        let bytes = wav.as_bytes();
-        let pcm = wav_pcm16_mono(bytes).ok_or_else(|| "wav pcm missing".to_string())?;
-        Ok(pcm
-            .chunks_exact(2)
-            .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
-            .collect())
+        let mut samples = Vec::new();
+        if mandarin::has_hanzi(input) {
+            for chunk in koe_chunk::prepare_chunks(input)? {
+                cancel.check()?;
+                self.append_pcm(&chunk, &mut samples)?;
+            }
+        } else {
+            self.append_pcm(input, &mut samples)?;
+        }
+        Ok(samples)
+    }
+}
+
+impl AqtkTts {
+    fn append_pcm(&self, koe: &str, samples: &mut Vec<i16>) -> Result<(), String> {
+        let wav = synthesize_utf8(self.voice, koe).map_err(|code| format!("aqtk {code}"))?;
+        let pcm = wav_pcm16_mono(wav.as_bytes()).ok_or_else(|| "wav pcm missing".to_string())?;
+        samples.extend(
+            pcm.chunks_exact(2)
+                .map(|pair| i16::from_le_bytes([pair[0], pair[1]])),
+        );
+        Ok(())
     }
 }

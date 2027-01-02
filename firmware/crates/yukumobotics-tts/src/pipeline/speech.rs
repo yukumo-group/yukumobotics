@@ -76,7 +76,10 @@ impl SpeechEngine {
             return Ok(());
         }
         self.begin_turn(LOCAL_TURN);
-        self.submit_koe(koe)
+        for chunk in crate::aqtk::koe_chunk::prepare_chunks(koe)? {
+            self.submit_koe(&chunk)?;
+        }
+        Ok(())
     }
 
     pub fn submit_koe(&self, koe: &str) -> Result<(), String> {

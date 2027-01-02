@@ -21,7 +21,7 @@ rustc +stable --edition=2024 --test crates/yukumobotics-board/src/safety.rs -o /
 
 | 程序 | 观察项 |
 |---|---|
-| yukumobotics | 说 `fumofumo` 后录音并识别，经多轮历史和工具循环调用 DeepSeek，可 `set_led`、分块 `speak`、`pose` 和 `animation`。无 Wi-Fi 凭据、STA 失败或家庭网断开时进入离线模式：开放热点 `Yukumo-xxxx`，板载灯闪烁，手机加入后打开 `http://192.168.4.1/` 即可使用遥控、对话、设置和配网。云端识别与对话在未联网时保持未就绪。配网成功后页面给出局域网链接并尝试跳转，热点随后关闭，灯回到常态。连上 Wi-Fi 后局域网 `/` 是小车主页面，`/config` 是配置页，并发布 `yukumo-xxxx.local`。长按 BOOT 3 秒可再次打开热点改网。ESP32-S3 作为 BLE 主机连接车上 HiWonder BLE 模块，网页指令经透传发给 Arduino。说完后可按配置自动再听下一句。播放或思考期间短按 BOOT 取消本轮。触摸或雷达会闪灯；对话空闲时再播本地短句，不打断当前轮次。串口打印转写和确认后的纯文本。默认 `tts.backend=aqtk` 时喇叭按假名块朗读；改成 `doubao` 后 `speak` 改交原文 |
+| yukumobotics | 说 `fumofumo` 后录音并识别，经多轮历史和工具循环调用 DeepSeek，可 `set_led`、分块 `speak`、`pose` 和 `animation`。无 Wi-Fi 凭据、STA 失败或家庭网断开时进入离线模式：开放热点 `Yukumo-xxxx`，板载灯闪烁，手机加入后打开 `http://192.168.4.1/` 即可使用遥控、对话、设置和配网。云端识别与对话在未联网时保持未就绪。配网成功后页面给出局域网链接并尝试跳转，热点随后关闭，灯回到常态。连上 Wi-Fi 后局域网 `/` 是小车主页面，`/config` 是配置页，并发布 `yukumo-xxxx.local`。长按 BOOT 3 秒可再次打开热点改网。ESP32-S3 作为 BLE 主机连接车上 HiWonder BLE 模块，网页指令经透传发给 Arduino。说完后可按配置自动再听下一句。播放或思考期间短按 BOOT 取消本轮。触摸或雷达会闪灯；对话空闲时再播本地短句，不打断当前轮次。串口打印转写和确认后的纯文本。默认 `tts.backend=aqtk` 时 `speak.koe` 接受中文原文，由板上查拼音并生成油库里拟音，也可直接传假名；改成 `doubao` 后 `speak` 改交原文 |
 | wifi_demo | 连接 2.4 GHz Wi-Fi 并 GET https://www.baidu.com |
 | aqtk10_demo | 本地 AquesTalk10 合成 `こんにちは` 并用 MAX98357A 播放，串口打印 WAV 大小、采样率、合成耗时和线程栈余量 |
 | aqtk10_bench | 本地 AquesTalk10 合成测速和栈压测，串口打印 init、逐句耗时、RTF、堆和栈余量。2026-12-22 上板结果见 [AQTK10-BENCH.md](AQTK10-BENCH.md) |

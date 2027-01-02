@@ -12,7 +12,7 @@ pub const NAME: &str = "speak";
 pub const MAX_NUDGES: u32 = 3;
 
 const CONTINUE_AQTK: &str = "\
-刚才已经写出要播报的原文，但没有 speak。不要重复那段原文，直接调用 speak，把同一段话写成对应语言的假名。假名按语句连续书写，不要用顿号把每个字隔开。";
+刚才已经写出要播报的原文，但没有 speak。不要重复那段原文，直接调用 speak，中文把同一段原文写入 koe，其他语言用对应的假名。";
 const CONTINUE_DOUBAO: &str = "\
 刚才已经写出要播报的原文，但没有 speak。不要重复那段原文，直接调用 speak，把同一段话写入 text。";
 const TEXT_FIRST_AQTK: &str = "\
@@ -43,7 +43,7 @@ pub fn prompt() -> String {
         && (saved == crate::aqtk::SPEAK || saved.contains("音译假名") || stale_local)
     {
         crate::doubao::SPEAK_TEXT.to_string()
-    } else if stale_local {
+    } else if stale_local || saved == crate::aqtk::LEGACY_SPEAK {
         crate::aqtk::SPEAK.to_string()
     } else {
         saved
@@ -57,7 +57,7 @@ pub trait SpeakSink {
 pub fn is_break(ch: char) -> bool {
     matches!(
         ch,
-        '、' | '。' | '？' | '！' | ',' | '.' | '?' | '!' | '/' | ';' | '+' | '@'
+        '，' | '；' | '、' | '。' | '？' | '！' | ',' | '.' | '?' | '!' | '/' | ';' | '+' | '@'
     )
 }
 

@@ -2,6 +2,12 @@
 
 use super::koe;
 pub fn prepare_chunks(raw: &str) -> Result<Vec<String>, String> {
+    if super::mandarin::has_hanzi(raw) {
+        return super::mandarin::chunks(raw, crate::settings::SPEECH.get().max_koe_bytes)?
+            .iter()
+            .map(|chunk| koe::prepare(chunk))
+            .collect();
+    }
     let koe = koe::sanitize(raw)?;
     split(&koe, crate::settings::SPEECH.get().max_koe_bytes)
 }
