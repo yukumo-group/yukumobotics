@@ -32,7 +32,7 @@ endif()
 
 idf_component_register(
     SRCS
-        "${AQTK10_DECOMP}"
+        "${CMAKE_CURRENT_LIST_DIR}/generated/decomp_esp.c"
         "${AQTK10_WASM_API}"
         "${AQTK10_ESP_IMAGE}"
     INCLUDE_DIRS
@@ -42,6 +42,8 @@ idf_component_register(
 )
 
 if(NOT CMAKE_SCRIPT_MODE_FILE)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${AQTK10_GEN_IMAGE}" "${AQTK10_DECOMP}" "${AQTK10_ENGINE}/port/src/image.c")
     # 反编译 C 依赖 LP64 槽位和整数/指针混用，按 wasm32 移植同样关掉这些诊断。
     target_compile_options(${COMPONENT_LIB} PRIVATE
         -std=gnu11

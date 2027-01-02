@@ -1,4 +1,4 @@
-/* ESP32 打包用 shim：沿用 aquestalk10 反编译类型，数据镜像改为运行期指针。 */
+/* ESP32 打包用 shim：沿用 aquestalk10 反编译类型，数据镜像存入 PSRAM。 */
 #ifndef AQTK10_SHIM_H
 #define AQTK10_SHIM_H
 
@@ -33,8 +33,7 @@ typedef void code;
 #define CONCAT62(a, b) ((unsigned long long)((((unsigned long long)(unsigned short)(a)) << 16) | (unsigned short)(b)))
 #define CONCAT71(a, b) ((unsigned long long)((((unsigned long long)(unsigned char)(a)) << 8) | (unsigned char)(b)))
 
-/* Original data layout: image offset == original VMA - 0x100000.
- * decomp.c 通过带引号的 #include "shim.h" 使用引擎目录里的声明，必须保持数组。 */
+/* 生成器把引擎地址和重定位条目转换为紧凑镜像内的偏移。 */
 extern unsigned char aq_image[];
 
 typedef struct {
